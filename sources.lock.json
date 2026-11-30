@@ -542,7 +542,7 @@
       "executable": false
     },
     "DEPLOY.md": {
-      "sha256": "4fedd151851c33f4ef41fccb06a80f54b79c6114672c54953dd42c9897159a93",
+      "sha256": "6d631f08e633462732318d227105f6d38f5f843b2a21bbed0af72de028dc5312",
       "executable": false
     },
     "DIVERGENCE.md": {
@@ -3546,7 +3546,7 @@
       "executable": false
     },
     "scripts/installer/hosting.mjs": {
-      "sha256": "eb49237a19e660492597bc3637bcc9c59fceafc36173cb352ca270e056e88177",
+      "sha256": "6e4203d5a9cd7ac719c1f37177769150bb33926271fba8e13f500726bcf3b229",
       "executable": false
     },
     "scripts/installer/local.mjs": {
