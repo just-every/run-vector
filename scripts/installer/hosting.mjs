@@ -1,4 +1,5 @@
 import {parseAddress} from '../../vendor/base/mail/src/core/validation.mjs';
+import {validateRerConfig} from '../../vendor/base/mail/src/adapters/rer/contract.mjs';
 import {validatePublicConfiguration,validateSuppliedSecrets} from '../deployment/input-validation.mjs';
 import declaration from '../../deploy.json' with {type:'json'};
 import { prepareSettings } from '@runeditrun/rer/adapter-settings';
@@ -7,19 +8,30 @@ import { publicNames } from './definition.mjs';
 import { join } from 'node:path';
 export const hostingDeclaration = '.rer/deploy/declaration.json';
 export const hostingSecrets = './.rer/deploy/secrets.env';
+// The providers the Worker sends with (src/core/platform/mail.ts); none turns outbound mail off.
+const mailProviders = ['sendgrid', 'resend', 'rer', 'none'];
 export async function prepareHosting(context, env) {
- const mailOff = env.MAIL_PROVIDER === 'none';
+ const provider = env.MAIL_PROVIDER?.trim() || declaration.vars.MAIL_PROVIDER;
+ if (!mailProviders.includes(provider)) {context.store.report(`MAIL_PROVIDER must be one of ${mailProviders.join(', ')}. See DEPLOY.md.`);throw context.fail('deploy');}
+ const mailOff = provider === 'none';
  const names = mailOff ? publicNames.filter(key => key !== 'MAIL_FROM') : publicNames;
  const missing=names.filter(key=>typeof env[key]!=='string'||!env[key].trim());
  if (missing.length) {context.store.report(`Missing ${missing.join(', ')}. See DEPLOY.md.`);throw context.fail('deploy');}
  validatePublicConfiguration(env, names);
  const mailKey = mailOff ? undefined : env.MAIL_API_KEY ?? env.SENDGRID_API_KEY;
  validateSuppliedSecrets({SESSION_SECRET:env.SESSION_SECRET,MAIL_API_KEY:mailKey});
+ const relayUrl = env.MAIL_RELAY_URL?.trim() ?? '';
+ if (provider === 'rer') {
+  try { validateRerConfig({relayUrl}); }
+  catch {context.store.report('MAIL_PROVIDER=rer needs the HTTPS MAIL_RELAY_URL that mail.sender gives. See DEPLOY.md.');throw context.fail('deploy');}
+ }
  const secretContext={...context};
  await prepareSettings(secretContext,{secrets:{file:hostingSecrets,generate:env.SESSION_SECRET?[]:['SESSION_SECRET'],values:{SENDGRID_API_KEY:mailKey,SESSION_SECRET:env.SESSION_SECRET}}});
  await privateDirectory(context.root,['.rer','deploy']);
  const vars = { ...declaration.vars, ...Object.fromEntries(names.map(name => [name, env[name]])),
-  ...(mailOff ? { MAIL_PROVIDER: 'none' } : { MAIL_FROM: parseAddress(env.MAIL_FROM).email }),
+  // Every deploy rewrites the provider as a public var, so a later deploy can turn mail on or switch provider.
+  MAIL_PROVIDER: provider, MAIL_RELAY_URL: provider === 'rer' ? relayUrl : '',
+  ...(mailOff ? {} : { MAIL_FROM: parseAddress(env.MAIL_FROM).email }),
  };
  await writePrivateFile(join(context.root,hostingDeclaration),JSON.stringify({...declaration,vars},null,2)+'\n');
  context.store.report?.(`Owner secrets are kept in ${hostingSecrets}; preserve this file and .rer/deploy state.`);
