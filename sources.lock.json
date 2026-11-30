@@ -542,7 +542,7 @@
       "executable": false
     },
     "DEPLOY.md": {
-      "sha256": "6d631f08e633462732318d227105f6d38f5f843b2a21bbed0af72de028dc5312",
+      "sha256": "c775cb643617f73242226c1fcbf910585d736dacd9550c978dd069aa6fb262a5",
       "executable": false
     },
     "DIVERGENCE.md": {
@@ -3545,8 +3545,12 @@
       "sha256": "9b7ea44a52798fe2cb6f27fddfb82c44ac54346c34c97ceb47fe6213cbea58be",
       "executable": false
     },
+    "scripts/installer/hosting-mail.mjs": {
+      "sha256": "8b473374affd901cb4b3828c21258821d41592ee3d2f46a98002b15c68695dff",
+      "executable": false
+    },
     "scripts/installer/hosting.mjs": {
-      "sha256": "6e4203d5a9cd7ac719c1f37177769150bb33926271fba8e13f500726bcf3b229",
+      "sha256": "12b7673114f8c76d25078f72acdfec6eb49597a1c6700dc8257c16da1e3de923",
       "executable": false
     },
     "scripts/installer/local.mjs": {
