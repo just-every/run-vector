@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 — 2026-11-30
+
+- **Relay mail with no edit.** `rer deploy` with `mail.sender`'s `MAIL_PROVIDER=rer`, `MAIL_FROM`, `MAIL_RELAY_URL` and `MAIL_API_KEY` deploys a Worker that sends sign-in, invitation and notification mail through Run Edit Run's relay. Before, the owner deploy wrote `MAIL_PROVIDER=sendgrid` and no relay URL, so the owner's sign-in answered 503. `MAIL_PROVIDER=resend` is passed through too.
+- Each deploy writes the provider and relay URL as Worker vars, so a deploy with mail settings turns on mail after a mail-off install. Once the checkout holds a mail key, `.rer/deploy/mail-provider.json` records its provider: a deploy that leaves the provider out keeps it, and one naming another provider, `none` included, is refused before anything is written. DEPLOY.md gives the steps to change provider.
+- No migrations; rer stays 0.2.134.
+
 ## 0.5.0 — 2026-11-27
 
 **Back up first.** Locally: stop your development process by PID, `rer export --output exports/vector.rer`. Hosted: take a backup with the authenticated Base transfer client and validate recovery in isolated empty resources. Then pull v0.5.0, `pnpm install --frozen-lockfile`, and `rer setup` locally or `rer deploy` hosted with the existing environment and custody files; the 67 new migrations (0075_workspace_roles.sql through 0141_business_retired.sql) apply in filename order.
