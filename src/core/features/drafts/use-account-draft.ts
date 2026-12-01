@@ -5,9 +5,9 @@ import { privateReads } from '../../app/read-lifecycle'
 import { emptyDraft } from './schema'
 
 type Snapshot<T> = { revision: string | null; value: T | null }
-type Cached<T> = { snapshot: Snapshot<T>; pending: boolean }
-type Editor<T> = { value: T | null; ready: boolean; message: string }
-const loading = { value: null, ready: false, message: '' } as const
+type Cached<T> = { snapshot: Snapshot<T>; pending: boolean; recovery?: T }
+type Editor<T> = { value: T | null; ready: boolean; message: string; recoverable: boolean }
+const loading = { value: null, ready: false, message: '', recoverable: false } as const
 const pollMs = 4_000
 
 export function draftWrite(method: 'PUT' | 'DELETE', body: unknown): RequestInit {
@@ -26,22 +26,25 @@ export function useAccountDraft<T>(
   path: string,
   storageKey: string | null,
   schema: z.ZodType<Snapshot<T>>,
+  valueSchema: z.ZodType<T>,
   hasContent: (value: T) => boolean,
   paused: boolean,
+  options?: { canChangeTeam?: boolean; restoreDefaults?: (value: T) => T },
 ) {
   const [editor, setEditor] = useState<{ key: string; state: Editor<T> } | null>(null)
   const controller = useRef<{
     update: (next: SetStateAction<T | null>) => void
+    restore: () => void
     submitted: (revision: string) => void
     resume: () => void
   } | null>(null)
-  const settings = useRef({ hasContent, paused })
-  settings.current = { hasContent, paused }
+  const settings = useRef({ hasContent, paused, options })
+  settings.current = { hasContent, paused, options }
 
   useEffect(() => {
     if (!storageKey) return
     const key = storageKey
-    const cacheSchema = z.object({ snapshot: schema, pending: z.boolean() })
+    const cacheSchema = z.object({ snapshot: schema, pending: z.boolean(), recovery: valueSchema.optional() })
     let active = true, locked = false, ready = false, running = false, generation = 0
     let stored: string | null = null
     let cache: Cached<T> = { snapshot: emptyDraft, pending: false }
@@ -63,10 +66,15 @@ export function useAccountDraft<T>(
     } catch {
       localError = 'This browser could not read the draft.'
     }
-    let value = cache.snapshot.value
+    const restoredValue = (value: T | null): T | null => value === null ? null
+      : settings.current.options?.restoreDefaults?.(value) ?? value
+    let value = restoredValue(cache.snapshot.value)
+    const recoveryMessage = 'This draft changed in another browser. Your unsaved edits are available here.'
+    if (cache.recovery !== undefined) syncMessage = recoveryMessage
     const publish = () => {
       if (active) setEditor({ key, state: {
         value, ready: ready && !locked, message: [localError, syncMessage].filter(Boolean).join(' '),
+        recoverable: !locked && cache.recovery !== undefined,
       } })
     }
     const remember = () => {
@@ -89,6 +97,17 @@ export function useAccountDraft<T>(
       window.clearTimeout(timer)
       timer = window.setTimeout(() => void sync(), delay)
     }
+    const adopt = (remote: Snapshot<T>) => {
+      // A clear invalidates all edits based on the previous draft. With two
+      // active versions, show the account version and retain the unsaved edit.
+      const recovery = remote.value === null ? undefined
+        : cache.pending ? cache.snapshot.value ?? undefined : cache.recovery
+      cache = { snapshot: remote, pending: false, recovery }
+      value = restoredValue(remote.value)
+      syncMessage = recovery !== undefined ? recoveryMessage
+        : remote.value === null ? (ready ? 'This draft was cleared in another browser.' : '')
+        : 'Loaded the latest draft from your account.'
+    }
     const sync = async () => {
       if (locked || running || privateReads.paused || settings.current.paused) return
       window.clearTimeout(timer)
@@ -103,42 +122,35 @@ export function useAccountDraft<T>(
           const method = started.snapshot.value === null ? 'DELETE' : 'PUT'
           try {
             const body = method === 'DELETE' ? { revision: started.snapshot.revision } : started.snapshot
-            remote = await fetchJson(path, schema, { ...draftWrite(method, body), signal })
+            const init = draftWrite(method, body)
+            const keepalive = new TextEncoder().encode(init.body as string).byteLength <= 60_000
+            remote = await fetchJson(path, schema, { ...init, signal, keepalive })
           } catch (error) {
             if (!(error instanceof ApiError && error.status === 409)) throw error
             remote = schema.parse(error.body)
-            conflict = true
+            // A previous write may have committed even if its reply was lost.
+            conflict = JSON.stringify(remote.value) !== JSON.stringify(started.snapshot.value)
           }
         } else remote = await fetchJson(path, schema, { signal })
         if (locked || generation !== at) return
         const remoteChanged = remote.revision !== started.snapshot.revision ||
           (remote.value === null && started.snapshot.value !== null)
-        if (conflict || cache === started) {
-          if (ready && remoteChanged && (!started.pending || conflict)) {
-            syncMessage = remote.value === null
-              ? 'This draft was cleared in another browser.'
-              : 'Loaded the latest draft from your account.'
-          } else syncMessage = ''
-          if (conflict || (!started.pending && remoteChanged)) value = remote.value
-          cache = { snapshot: remote, pending: false }
+        if (conflict || (!started.pending && remoteChanged)) {
+          adopt(remote)
+        } else if (cache === started) {
+          cache = { ...cache, snapshot: remote, pending: false }
+          syncMessage = cache.recovery === undefined ? '' : syncMessage
         } else {
-          // An edit arrived while a receipt was in flight. Advance its base
-          // only when this request was the write that created that revision.
-          if (started.pending || !remoteChanged) {
-            cache = { ...cache, snapshot: { ...cache.snapshot, revision: remote.revision } }
-            again = true
-          } else {
-            value = remote.value
-            cache = { snapshot: remote, pending: false }
-            syncMessage = remote.value === null
-              ? 'This draft was cleared in another browser.'
-              : 'Loaded the latest draft from your account.'
-          }
+          // An edit arrived while a receipt was in flight, on a still-current base.
+          cache = { ...cache, snapshot: { ...cache.snapshot, revision: remote.revision } }
+          again = true
         }
         remember()
       } catch (error) {
         if (generation !== at || locked) return
-        if (isUnavailableResourceError(error)) {
+        if (settings.current.options?.canChangeTeam && started.pending && error instanceof ApiError && error.status === 404) {
+          syncMessage = 'This draft could not be saved to your account. Choose an available team.'
+        } else if (isUnavailableResourceError(error)) {
           value = null
           locked = true
           syncMessage = 'This draft is unavailable.'
@@ -156,24 +168,28 @@ export function useAccountDraft<T>(
     const wake = () => {
       if (document.visibilityState === 'visible') void sync()
     }
+    const flush = () => { if (cache.pending) void sync() }
     const authLost = () => {
       locked = true
       value = null
       publish()
     }
+    const update = (next: SetStateAction<T | null>) => {
+      if (locked || !ready) return
+      value = typeof next === 'function' ? (next as (current: T | null) => T | null)(value) : next
+      const content = value !== null && settings.current.hasContent(value) ? value : null
+      if (content !== cache.snapshot.value || cache.recovery !== undefined) {
+        const pending = cache.pending || content !== cache.snapshot.value
+        cache = { snapshot: { ...cache.snapshot, value: content }, pending }
+        syncMessage = ''
+        remember()
+        if (pending) schedule()
+      }
+      publish()
+    }
     controller.current = {
-      update(next) {
-        if (locked || !ready) return
-        value = typeof next === 'function' ? (next as (current: T | null) => T | null)(value) : next
-        const content = value !== null && settings.current.hasContent(value) ? value : null
-        if (content !== cache.snapshot.value) {
-          cache = { snapshot: { ...cache.snapshot, value: content }, pending: true }
-          syncMessage = ''
-          remember()
-          schedule()
-        }
-        publish()
-      },
+      update,
+      restore() { if (cache.recovery !== undefined) update(cache.recovery) },
       submitted(revision) {
         ++generation
         window.clearTimeout(timer)
@@ -189,6 +205,7 @@ export function useAccountDraft<T>(
     const poll = window.setInterval(wake, pollMs)
     window.addEventListener('focus', wake)
     window.addEventListener('online', wake)
+    window.addEventListener('pagehide', flush)
     window.addEventListener('vector:auth-lost', authLost)
     document.addEventListener('visibilitychange', wake)
     void sync()
@@ -200,16 +217,18 @@ export function useAccountDraft<T>(
       stopResume()
       window.removeEventListener('focus', wake)
       window.removeEventListener('online', wake)
+      window.removeEventListener('pagehide', flush)
       window.removeEventListener('vector:auth-lost', authLost)
       document.removeEventListener('visibilitychange', wake)
-      if (cache.pending) void sync()
+      flush()
     }
-  }, [path, schema, storageKey])
+  }, [path, schema, storageKey, valueSchema])
 
   useEffect(() => { if (!paused) controller.current?.resume() }, [paused])
   return {
     ...(editor?.key === storageKey ? editor.state : loading),
     update: (next: SetStateAction<T | null>) => controller.current?.update(next),
+    restore: () => controller.current?.restore(),
     submitted: (revision: string) => controller.current?.submitted(revision),
   }
 }

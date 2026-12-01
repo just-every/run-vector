@@ -2,7 +2,7 @@ import { Reactions, ReactionProvider } from "../../reactions/ui";
 import { MentionTextarea } from "../../notifications/ui/mention-textarea";
 import { useRef, useState } from "react";
 import { useRouteContext } from "@tanstack/react-router";
-import { commentDraftKey, commentDraftPath, commentDraftSnapshot, draftAccountPath, draftOwnerHeader, draftSubmissionHeader } from "../../drafts/schema";
+import { commentDraftKey, commentDraftPath, commentDraftSchema, commentDraftSnapshot, draftAccountPath, draftOwnerHeader, draftSubmissionHeader } from "../../drafts/schema";
 import { useAccountDraft } from "../../drafts/use-account-draft";
 import { useApiResource } from "../../../app/api-client";
 import { useHydrated } from '../../../app/initial-resources';
@@ -44,7 +44,7 @@ function DiscussionContents({
   const { resource, busy, error, mutate } = useDiscussion(identifier, onRefresh);
   const { operator } = useRouteContext({ from: '/app' });
   const draft = useAccountDraft(draftAccountPath(commentDraftPath(identifier), operator.id), writable ? commentDraftKey(operator.id, issueId) : null,
-    commentDraftSnapshot, body => body.trim().length > 0, busy);
+    commentDraftSnapshot, commentDraftSchema, body => body.trim().length > 0, busy);
   const body = draft.value ?? "";
   const [filesOpen, setFilesOpen] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -109,6 +109,7 @@ function DiscussionContents({
         </button>
       </form>}
       {writable && draft.message && <p role="status">{draft.message}</p>}
+      {writable && draft.recoverable && <button type="button" disabled={busy} onClick={draft.restore}>Restore local edits</button>}
       {writable && email.data?.canReply && email.data.thread && <EmailReply identifier={identifier} requester={email.data.thread.requester} cc={email.data.thread.cc} onSent={emailSent} />}
       <NamedLinks writable={writable}
         identifier={identifier}

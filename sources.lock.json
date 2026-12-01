@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "15abb705a086aebd24c5135dcebac70d111634ae5525afa7d2229204c321c062",
+      "sha256": "195a512694585574747db5c016dc3f99a8bb15b553cf6fa120f3512cb0567a5e",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "95589faf37a74b367fc2ac0193382c76f54b892663021660fa0736c36cda56d6",
+      "sha256": "fb867c02afef1b0174404350acfa2020951bac06194e95608c578008527ad421",
       "executable": false
     },
     "DEMO.md": {
@@ -5186,7 +5186,7 @@
       "executable": false
     },
     "src/core/features/drafts/use-account-draft.ts": {
-      "sha256": "7ea78c18a33dc199226b4b6f2c97f742eb54a92548f10bab272443668a88367f",
+      "sha256": "a5850ec7587ace50ab27a5d3faf28c1e234fe349c6a79eba43f70f3fe42f7fe1",
       "executable": false
     },
     "src/core/features/due-reminders/calendar.ts": {
@@ -6238,7 +6238,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/discussion.tsx": {
-      "sha256": "4e623cdc46ab4ee8ac13c36e369adf82554422b2ccceb7a6992d6c51e7613c5a",
+      "sha256": "4da6707fbc627b2ed24ce070b59a70bb8f377da838c41ec121e022d234a0d45a",
       "executable": false
     },
     "src/core/features/issues/ui/intake-recommendation.ts": {
@@ -6386,7 +6386,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/new-issue-form.tsx": {
-      "sha256": "f429a82bcf16ba6dcec74f4a413579123edeb120cb73ea594fc1fbf88c149725",
+      "sha256": "3773d375dbaa336794b316ad2d2158b4fc38d6931e91c13785dfd4dfba6e2c92",
       "executable": false
     },
     "src/core/features/issues/ui/new-issue.css": {
@@ -8614,7 +8614,7 @@
       "executable": false
     },
     "tests/e2e/core-account-drafts-journey.mjs": {
-      "sha256": "ae005fd0f095c396f54f6aa277d190c19d5c43028ed26808fa25b3d64c1fd3c1",
+      "sha256": "1bf3c7d6c9248357025112d70963449835a729871089a55e04bde26be4df0e08",
       "executable": false
     },
     "tests/e2e/core-agent-attribution-journey.mjs": {
@@ -9434,7 +9434,7 @@
       "executable": false
     },
     "tests/worker/account-drafts.test.ts": {
-      "sha256": "31d913d1de76b8325fc5ed764702b70fa5e223be095a9e2019fcb37d38b1ad57",
+      "sha256": "7e2be6ea0c8c230c600d0b1c7015344268b424f946c4625168987ead75a506af",
       "executable": false
     },
     "tests/worker/administration-fixture.ts": {
@@ -10178,7 +10178,7 @@
       "executable": false
     },
     "tests/worker/role-viewer-census.ts": {
-      "sha256": "08f6e04494397bc6f8ce818e800c2e45327a779ef96fa2d790b8a0522aa535bd",
+      "sha256": "d5ac61486ff5ed2148394aee8637c6887e55bc9658d94fc56d94b875539243a4",
       "executable": false
     },
     "tests/worker/role-viewer-journey.ts": {

@@ -33,6 +33,7 @@ import {dependencyInputSchema} from '../../src/core/features/dependencies/input'
 import {moveManualOrderSchema} from '../../src/core/features/manual-order/schema';
 import {importInputSchema,importApplySchema} from '../../src/core/features/data/import/input';
 import {roadmapChange} from '../../src/core/features/roadmap/schema';
+import {emptyNewIssueDraft} from '../../src/core/features/issues/ui/new-issue-draft';
 
 type Workspace=Awaited<ReturnType<typeof roleWorkspace>>;
 type Surface='native'|'bearer';
@@ -227,6 +228,8 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
   native('PATCH','/settings/teams/:id/custom-fields/:fieldId',{expectedVersion:teamField.version,name:'synthetic-vector-31134'},{...tp,fieldId:teamField.id});
   native('POST','/settings/teams/:id/statuses',{name:'synthetic-vector-31046',category:'started'},tp);native('PUT','/settings/teams/:id/statuses/order',{statusIds:workflow.map((row:any)=>row.id)},tp);native('PATCH','/settings/teams/:id/statuses/:statusId',{name:'synthetic-vector-31047'},{...tp,statusId:workflowStatus.id});native('DELETE','/settings/teams/:id/statuses/:statusId',{destinationStatusId:w.team.statuses.find(row=>row.category==='unstarted')!.id},{...tp,statusId:workflowStatus.id});
   both('POST','/issues','/issues',{title:'synthetic-vector-31048',teamId:w.team.id,projectId:project.id,labelIds:[label.id]});both('PATCH','/issues/:identifier','/issues/:identifier',{expectedVersion:current.version,title:'synthetic-vector-31049',labelIds:[otherLabel.id]},ip);
+  native('PUT','/drafts/new-issue',{revision:null,value:{...emptyNewIssueDraft,teamId:w.team.id,title:'Viewer issue draft'}});
+  native('PUT','/drafts/comments/:identifier',{revision:null,value:'Viewer comment draft'},ip);
   for(const method of ['POST','DELETE'] as const){const target=method==='POST'?newRelatedNow:relatedNow;native(method,'/issues/:identifier/dependencies',dependencyInputSchema.parse({expectedVersion:current.version,relatedIdentifier:target.identifier,relatedVersion:target.version,direction:'related'}),ip);}
   native('POST','/issues/:identifier/links',{name:'synthetic-vector-31050',url:'https://synthetic-vector-31050.example.com/'},ip);native('DELETE','/issues/:identifier/links/:linkId',undefined,{...ip,linkId:namedLink.id});
   native('POST','/issues/:identifier/subissues',{expectedVersion:current.version,title:'synthetic-vector-31051'},ip);native('PATCH','/issues/:identifier/subissues',{expectedVersion:current.version,identifiers:children.children.map((row:any)=>row.identifier).reverse()},ip);native('PATCH','/issues/:identifier/parent',{expectedVersion:leafNow.version,parentIdentifier:issue.identifier},{identifier:leaf.identifier});

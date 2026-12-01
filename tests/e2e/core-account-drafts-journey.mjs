@@ -153,11 +153,41 @@ export async function accountDraftsJourney({ browser, owner, base, state, teamId
     await first.unroute(draftService)
     await expect.poll(() => draftContents(second, issueDraft), { timeout: 12_000 })
       .toMatchObject({ title: offlineTitle })
-    await b.getByRole('button', { name: 'Discard ' + offlineTitle }).click()
+
+    const project = options.projects[0]
+    assert.ok(project, 'The workspace has a project for the first-issue entry point')
+    await b.goto(base + '/app/new-issue?project=' + encodeURIComponent(project.id))
+    await expect(title(b)).toHaveValue(offlineTitle)
+    await b.getByText('Optional context', { exact: true }).click()
+    await expect(b.getByLabel(/^Project/)).toHaveValue(project.id)
+
+    await first.route(draftService, route => route.abort('internetdisconnected'))
+    const localTitle = 'Edited while draft sync was unavailable'
+    const accountTitle = 'Edited in the connected browser'
+    await title(a).fill(localTitle)
+    await title(b).fill(accountTitle)
+    await expect.poll(() => draftContents(second, issueDraft), { timeout: 12_000 })
+      .toMatchObject({ title: accountTitle })
+    await first.unroute(draftService)
+    await expect(title(a)).toHaveValue(accountTitle, { timeout: 12_000 })
+    await a.reload()
+    await expect(title(a)).toHaveValue(accountTitle)
+    await a.getByRole('button', { name: 'Restore local edits' }).click()
+    await expect(title(a)).toHaveValue(localTitle)
+    await expect.poll(() => draftContents(second, issueDraft), { timeout: 12_000 })
+      .toMatchObject({ title: localTitle })
+
+    await first.route(draftService, route => route.abort('internetdisconnected'))
+    await title(a).fill('Stale edit after discard')
+    await drafts(b).click()
+    await b.getByRole('button', { name: 'Discard ' + localTitle }).click()
     await waitForEmptyList(b)
+    await first.unroute(draftService)
     await expect(title(a)).toHaveValue('', { timeout: 12_000 })
+    await expect(a.getByRole('button', { name: 'Restore local edits' })).toHaveCount(0)
+    await waitForSave(second, issueDraft, null)
     assert.deepEqual(errors, [])
-    record('ISSUE-028', 'Two independently signed-in browser contexts resume a title, two labels and a comment. Submission and discard clear both composers, browser-local recovery works without draft service, and a second member finds nothing through search or native and bearer HTTP.')
+    record('ISSUE-028', 'Two independently signed-in browser contexts resume a title, two labels and a comment. Submission and discard clear both composers, offline edits remain recoverable after a conflicting save, discard blocks stale edits, and a second member finds nothing through search or native and bearer HTTP.')
   } finally {
     await Promise.all(contexts.map(context => context.close()))
   }

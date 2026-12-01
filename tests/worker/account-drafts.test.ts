@@ -71,3 +71,32 @@ contractWith(it, 'ISSUE-028', 'suspension hides drafts, workspace export omits t
   expect(erased.status, await erased.clone().text()).toBe(200)
   expect(await env.DB.prepare('SELECT 1 FROM account_drafts WHERE operator_id=?').bind(f.bob).first()).toBeNull()
 })
+
+contractWith(it, 'ISSUE-028', 'drafts follow current private-team access as well as account ownership', async () => {
+  const f = await collaborationFixture()
+  const team = { name: 'Draft visibility team', identifierPrefix: 'DRAFT', isPrivate: true }
+  const settings = await f.mutate('/settings/teams', 'POST', team)
+  const teamId = settings.teams.find(row => row.name === team.name)!.id
+  const issue = await f.create({ teamId })
+  const memberPath = `/settings/teams/${teamId}/members/${f.bob}`
+  const commentPath = `/drafts/comments/${issue.identifier}`
+  const commentValue = 'Private team comment draft'
+  const issueValue = { ...emptyNewIssueDraft, teamId, title: 'Private team issue draft' }
+
+  expect((await f.any(f.bobCookie, commentPath)).status).toBe(404)
+  await f.mutate(memberPath, 'PUT', { role: 'member' })
+  for (const [path, value] of [[commentPath, commentValue], ['/drafts/new-issue', issueValue]] as const) {
+    expect((await f.any(f.bobCookie, path, 'PUT', { revision: null, value })).status).toBe(200)
+  }
+  expect(await f.data(f.cookie, commentPath)).toEqual({ revision: null, value: null })
+  expect((await f.data(f.bobCookie, '/drafts')).drafts).toHaveLength(2)
+
+  await f.mutate(memberPath, 'DELETE')
+  expect((await f.any(f.bobCookie, commentPath)).status).toBe(404)
+  expect((await f.data(f.bobCookie, '/drafts/new-issue')).value).toBeNull()
+  expect((await f.data(f.bobCookie, '/drafts')).drafts).toEqual([])
+
+  await f.mutate(memberPath, 'PUT', { role: 'member' })
+  expect((await f.data(f.bobCookie, commentPath)).value).toBe(commentValue)
+  expect((await f.data(f.bobCookie, '/drafts/new-issue')).value).toEqual(issueValue)
+})

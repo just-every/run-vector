@@ -4,9 +4,9 @@ import { lastCreatedTeamKey, preferredTeam } from "./preferred-team";
 import { administrationSchema } from "../../administration/schema";
 import { useViewerTime } from '../../../app/viewer-time';
 import { MentionTextarea } from "../../notifications/ui/mention-textarea";
-import { useCanGoBack, useNavigate } from "@tanstack/react-router";
+import { useCanGoBack, useNavigate, useRouteContext } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { draftAccountPath, draftOwnerHeader, draftSubmissionHeader, issueDraftSnapshot, newIssueDraftPath } from "../../drafts/schema";
+import { draftAccountPath, draftOwnerHeader, draftSubmissionHeader, issueDraftSchema, issueDraftSnapshot, newIssueDraftPath } from "../../drafts/schema";
 import { useAccountDraft } from "../../drafts/use-account-draft";
 import { ApiError, fetchJson, useApiResource } from "../../../app/api-client";
 import { workspaceOptionsSchema } from "../../../shared/workspace-options";
@@ -37,6 +37,7 @@ const vectorPageBehind = (routerCanGoBack: boolean) =>
 
 export function NewIssueForm() {
   const { effectiveTimezone } = useViewerTime();
+  const { operator } = useRouteContext({ from: '/app' });
   const navigate = useNavigate();
   const canGoBack = useCanGoBack();
   const options = useApiResource("/api/options", workspaceOptionsSchema);
@@ -48,13 +49,17 @@ export function NewIssueForm() {
   const [storageError, setStorageError] = useState<string | null>(null);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const storageKey = options.data && options.data.operator.role !== 'viewer'
-    ? newIssueDraftKey(options.data.workspace.id, options.data.operator.id)
+  const storageKey = options.data?.operator.id === operator.id && options.data.operator.role !== 'viewer'
+    ? newIssueDraftKey(options.data.workspace.id, operator.id)
     : null;
   const defaults = opening?.key === storageKey ? opening.defaults : emptyNewIssueDraft;
-  const draftOperatorId = options.data?.operator.id ?? '';
-  const draft = useAccountDraft(draftAccountPath(newIssueDraftPath, draftOperatorId), opening?.key === storageKey ? storageKey : null,
-    issueDraftSnapshot, values => hasUnsavedDraft(values, { ...defaults, mode: values.mode }), submitting);
+  const draft = useAccountDraft(draftAccountPath(newIssueDraftPath, operator.id), opening?.key === storageKey ? storageKey : null,
+    issueDraftSnapshot, issueDraftSchema, values => hasUnsavedDraft(values, { ...defaults, mode: values.mode }), submitting, {
+      canChangeTeam: true,
+      restoreDefaults: (values): NewIssueDraft => ({ ...values, teamId: values.teamId || defaults.teamId,
+        ...(defaults.projectId ? { projectId: defaults.projectId, mode: 'issue',
+          milestoneId: defaults.projectId === values.projectId ? values.milestoneId : '' } : {}) }),
+    });
   const values = draft.value ?? defaults;
   const { template } = values;
   const setValues: Dispatch<SetStateAction<NewIssueDraft>> = next => draft.update(current =>
@@ -142,7 +147,7 @@ export function NewIssueForm() {
         createdIssueSchema,
         {
           method: "POST",
-          headers: { "content-type": "application/json", [draftOwnerHeader]: draftOperatorId, [draftSubmissionHeader]: revision, ...(!isIntake ? { 'x-vector-page': 'issue' } : {}) },
+          headers: { "content-type": "application/json", [draftOwnerHeader]: operator.id, [draftSubmissionHeader]: revision, ...(!isIntake ? { 'x-vector-page': 'issue' } : {}) },
           body: JSON.stringify(
             isIntake ? createIntakePayload(values, effectiveTimezone) : {...createIssuePayload({ ...values, cycleId: options.data?.teams.find(team => team.id === values.teamId)?.cyclesEnabled ? values.cycleId : "" }),...(template?{templateId:template.id,templateVersion:template.version}:{})},
           ),
@@ -238,6 +243,7 @@ export function NewIssueForm() {
               {draft.message}
             </p>
           ) : null}
+          {draft.recoverable && <button type="button" onClick={draft.restore}>Restore local edits</button>}
           {storageError ? (
             <p
               className="new-issue-message new-issue-message--error"
