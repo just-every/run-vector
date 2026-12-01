@@ -17,7 +17,7 @@ export function IssueCustomFieldFilters({ fields, query, onChange }: {
     <>
       <label>
         Custom field
-        <select value={query.customField} onChange={(event) => onChange({
+        <select aria-label="Custom field" value={query.customField} onChange={(event) => onChange({
           customField: event.target.value, customFieldOperator: "is", customFieldOptions: "",
         })}>
           <option value="">None</option>
@@ -29,7 +29,7 @@ export function IssueCustomFieldFilters({ fields, query, onChange }: {
         <>
           <label>
             Custom field operator
-            <select value={query.customFieldOperator} onChange={(event) => {
+            <select aria-label="Custom field operator" value={query.customFieldOperator} onChange={(event) => {
               const operator = event.target.value as IssueListQuery["customFieldOperator"];
               onChange({
                 customFieldOperator: operator,
@@ -44,6 +44,7 @@ export function IssueCustomFieldFilters({ fields, query, onChange }: {
           <label>
             {multiple ? "Custom field options" : "Custom field option"}
             <select
+              aria-label={multiple ? "Custom field options" : "Custom field option"}
               key={String(multiple)}
               multiple={multiple}
               value={multiple ? selectedOptions : query.customFieldOptions}
