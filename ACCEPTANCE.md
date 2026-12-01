@@ -81,8 +81,8 @@ The counts below are computed from CONTRACT.md's Status rows; they describe reco
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 98 | 6 | 0 | 104 |
-| Target and push further | 38 | 66 | 64 | 168 |
-| All | 136 | 72 | 64 | 272 |
+| Target and push further | 38 | 67 | 63 | 168 |
+| All | 136 | 73 | 63 | 272 |
 
 ### Public homepage
 
@@ -190,7 +190,7 @@ The counts below are computed from CONTRACT.md's Status rows; they describe reco
 ### Customer requests
 
 - **CUST-001 — Customer requests on issues** (missing). A journey that creates the customer Acme by hand with the domain `acme.example`, $120,000 annual revenue and the Enterprise tier, adds a manual request to an issue, then delivers a Penny request from `jane@acme.example` and a HappyToHelp conversation from `bob@acme.example` to the same issue through signed fixtures, and finds one customer, Acme, with three requests from three sources and the USD revenue; a fourth request from a `gmail.com` address adds a requester with no company customer; and a Guest's read of the issue's customers is refused 403.
-- **CUST-002 — Customer-weighted planning** (missing). A view journey that sorts three issues by their requesting customers' revenue, entered by hand on the customer records, and matches the expected order, with one customer's two requests on an issue counted once.
+- **CUST-002 — Customer-weighted planning** (partial). Requirement: Issue lists, projects and the roadmap can filter, sort and group by requesting-customer count, total revenue of the requesting customers (CUST-005, each customer counted once per issue or project), customer tier and newest request, and show these as columns; a saved view such as "Most-requested bugs from Enterprise" is shareable. Acceptance: a view journey that sorts three issues by their requesting customers' revenue, entered by hand on the customer records, and matches the expected order, with one customer's two requests on an issue counted once. Evidence: `tests/worker/customer-demand.test.ts` proves both issue sorts, distinct customers with equal revenue, repeat requests and current private-team access in shared tier views. `tests/e2e/core-customer-demand-journey.mjs` exercises manual entry, ranked columns, the tier control and reopening a shared view. Gap: This slice uses manually recorded issue requests and the default Enterprise, Growth and Starter tiers. Project and roadmap planning, grouping, newest-request views and the remaining customer filters and sorts are owed. <!-- contract-docs:CUST-002 -->
 - **CUST-003 — Close the loop with requesters** (missing). A journey that completes an issue with a Penny request and a Zendesk ticket and finds the Penny state change and the Zendesk internal note in the signed outbound fixtures, with no customer-visible message.
 - **CUST-004 — Penny keeps the board** (done). The public route inventory in `seed.json` lists no public feedback, voting or roadmap route; a Penny link shows Penny's state.
 - **CUST-005 — Customer records** (missing). A journey that creates Acme from the palette with the domains `acme.example` and `acmecorp.example`, a logo, an owner, the Enterprise tier, the Active status, size 250 and $120,000 revenue, edits the revenue and finds one activity entry, and finds a second customer claiming `acme.example` refused 409; maps revenue and tier to a HubSpot company fixture and finds both shown as synced and refused for manual edit, then removes the mapping and edits revenue by hand; a Member's change to the tier values refused 403; an export and restore that brings back Acme with its fields and requests; and a Linear GraphQL fixture whose customers and requests import with their domains, revenue and tier.

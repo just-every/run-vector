@@ -57,6 +57,7 @@ const relations: Record<
 > = {};
 for (const table of [
   "issue_comments",
+  "issue_customer_requests",
   "issue_reactions",
   "issue_links",
   "issue_files",

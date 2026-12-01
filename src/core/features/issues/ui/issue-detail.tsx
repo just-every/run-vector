@@ -1,3 +1,5 @@
+import { IssueCustomerRequests } from "../../customers/issue-customer-requests";
+import { canUseCustomerDemand, canWriteCustomerRequests } from "../../customers/schema";
 import {SlaCountdown} from '../../slas/countdown';
 import {DocumentsSection} from '../../documents/ui/list';
 import {IssueSpecification,documentIssueDetailSchema,type DocumentIssueDetailData} from '../../documents/ui/specification';
@@ -320,6 +322,9 @@ function IssueInspector({
             />
           </section>
         </details>
+        {canUseCustomerDemand(options?.operator.role) && (
+          <IssueCustomerRequests key={issue.id} identifier={issue.identifier} writable={canWriteCustomerRequests(options?.operator.role)} onChanged={() => window.dispatchEvent(new Event("vector:issues-changed"))} />
+        )}
         <details className="secondary-section">
           <summary>Relationships · {issue.dependencies.length}</summary>
           <Dependencies writable={writable}

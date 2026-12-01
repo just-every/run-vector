@@ -540,3 +540,19 @@
 .boolean-filters input, .boolean-filters select { font: inherit; width: 100%; min-width: 0; padding: .5rem; border: 1px solid var(--control-border); border-radius: .375rem; background: var(--app-field); color: inherit; }
 .boolean-condition { min-width: 0; border: 1px solid var(--control-border); border-radius: .5rem; padding: .5rem; margin-block: .5rem; display: grid; gap: .5rem; }
 .boolean-filters output { display: block; overflow-wrap: anywhere; margin-block: .5rem; }
+
+.issues-demand-label {
+  color: var(--app-body);
+}
+
+@media (min-width: 801px) {
+  .issues-table--customer-demand .issues-columns,
+  .issues-browser .issues-table--customer-demand .issues-row {
+    grid-template-columns: minmax(0, 3fr) repeat(6, minmax(0, 1fr));
+  }
+  .issues-demand-label {
+    position: absolute;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

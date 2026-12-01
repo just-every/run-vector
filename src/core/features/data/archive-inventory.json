@@ -40,6 +40,14 @@
     "next_cycle_id",
     "body_json"
   ],
+  "customers": [
+    "id",
+    "workspace_id",
+    "name",
+    "tier",
+    "annual_revenue",
+    "created_at"
+  ],
   "cycles": [
     "id",
     "team_id",
@@ -511,6 +519,14 @@
   "issue_deferral_origins": [
     "issue_id",
     "decision_id"
+  ],
+  "issue_customer_requests": [
+    "id",
+    "issue_id",
+    "customer_id",
+    "actor_operator_id",
+    "body",
+    "created_at"
   ],
   "issue_dependencies": [
     "blocked_issue_id",

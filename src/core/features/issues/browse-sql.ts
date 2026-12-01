@@ -1,3 +1,5 @@
+import { customerTierSql } from "../customers/demand-sql";
+import { customerCountSort, customerRevenueSort } from "../customers/schema";
 import { filterExpressionSql } from "./filter-expression-sql";
 import type { IssueListQuery } from "./list-schema";
 
@@ -26,6 +28,8 @@ export const browseSort: Record<IssueListQuery["sort"], string> = {
   due: "i.due_date IS NULL ASC,i.due_date ASC",
   updated: "i.updated_at DESC",
   manual: "i.identifier ASC",
+  [customerCountSort]: "json_extract(customerDemand,'$.count') DESC",
+  [customerRevenueSort]: "json_extract(customerDemand,'$.annualRevenue') DESC",
 };
 export const browseGroup: Record<
   IssueListQuery["grouping"],
@@ -109,6 +113,10 @@ export function browseWhere(
   else if (query.status === "all" && query.scope === "all") conditions.push("s.category<>'completed'");
   if (query.status !== "all") equal("s.id", query.status);
   if (query.priority !== "all") equal("i.priority", query.priority);
+  if (query.customerTier !== "all") {
+    conditions.push(customerTierSql);
+    values.push(actor, query.customerTier);
+  }
   if (query.q) {
     conditions.push(
       "(instr(lower(i.identifier),lower(?))>0 OR instr(lower(i.title),lower(?))>0)",

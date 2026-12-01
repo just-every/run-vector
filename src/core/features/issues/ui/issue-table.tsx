@@ -1,3 +1,4 @@
+import { formatCustomerRevenue } from "../../customers/schema";
 import { useDateFormat } from "../../../shared/date-format";
 import { ManualOrderControls } from '../../manual-order/ui/controls';
 import { useManualOrder } from '../../manual-order/ui/context';
@@ -34,6 +35,7 @@ export function IssueTable({
   const { date } = useDateFormat();
   const manual = useManualOrder();
   const table = useRef<HTMLDivElement>(null);
+  const showCustomerDemand = data.issues.some(issue => issue.customerDemand !== undefined);
   const groups = issueGroups(data, grouping);
   const ordered = groups.flatMap((group) => group.issues);
   useLayoutEffect(() => {
@@ -111,7 +113,7 @@ export function IssueTable({
               </span>
             </h2>
           )}
-          <div className="issues-table">
+          <div className={showCustomerDemand ? "issues-table issues-table--customer-demand" : "issues-table"}>
             {group.issues.length > 0 && (
               <div className="issues-columns" aria-hidden="true">
                 <span>Issue</span>
@@ -119,6 +121,10 @@ export function IssueTable({
                 <span>Priority</span>
                 <span>Team</span>
                 <span>Assignee</span>
+                {showCustomerDemand && <>
+                  <span>Customer count</span>
+                  <span>Annual revenue</span>
+                </>}
               </div>
             )}
             <ul>
@@ -190,6 +196,10 @@ export function IssueTable({
                         </small>
                       )}
                     </span>
+                    {issue.customerDemand && <>
+                      <span><span className="issues-demand-label">Customer count: </span>{issue.customerDemand.count}</span>
+                      <span><span className="issues-demand-label">Annual revenue: </span>{formatCustomerRevenue(issue.customerDemand.annualRevenue)}</span>
+                    </>}
                   </button>
                   <ManualOrderControls issue={issue} />
                   {rowAction ? <span className="issues-row-action">{rowAction(issue)}</span> : null}

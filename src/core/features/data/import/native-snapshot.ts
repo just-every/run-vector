@@ -33,7 +33,7 @@ export const nativeRelations = {
   personalReminders:['issue_reminders','issue_id','id'],
   notificationCandidates:['notification_candidates','issue_id','event_id'],
 } as const;
-export type NativeIssueValue = { issue: Record<string,Json>; manualOrder?: Record<string,Json>[]; related?: Record<string,Json>[]; slaClocks?: Record<string,Json>[]; slaOccurrences?: Record<string,Json>[]; automationRuns?: Record<string,Json>[]; slackThreads?: Record<string,Json>[] } & Record<keyof typeof nativeRelations,Record<string,Json>[]>;
+export type NativeIssueValue = { issue: Record<string,Json>; manualOrder?: Record<string,Json>[]; related?: Record<string,Json>[]; slaClocks?: Record<string,Json>[]; slaOccurrences?: Record<string,Json>[]; automationRuns?: Record<string,Json>[]; slackThreads?: Record<string,Json>[]; customerRequests?: Record<string,Json>[] } & Record<keyof typeof nativeRelations,Record<string,Json>[]>;
 const quote = (value: string) => '"'+value.replaceAll('"','""')+'"';
 const columns = (table: string) => {
   const value=(inventory as Record<string,string[]>)[table];
@@ -85,7 +85,10 @@ const automationPatch = `CASE WHEN EXISTS(SELECT 1 FROM automation_rule_runs WHE
 // import rollback from erasing the issue and its synchronized discussion.
 const slackSnapshotPatch = `CASE WHEN EXISTS(SELECT 1 FROM vector_slack_threads WHERE issue_id=i.id)
  THEN json_object('slackThreads',json(${relation('vector_slack_threads','issue_id','root_comment_id')})) ELSE json('{}') END`;
-export const snapshotExpression = `json_patch(json_patch(json_patch(${orderedSnapshotExpression},${slaSnapshotPatch}),${slackSnapshotPatch}),${automationPatch})`;
+// Requests recorded after an import are native work that a rollback must preserve.
+const customerRequestPatch = `CASE WHEN EXISTS(SELECT 1 FROM issue_customer_requests WHERE issue_id=i.id)
+ THEN json_object('customerRequests',json(${relation('issue_customer_requests','issue_id','id')})) ELSE json('{}') END`;
+export const snapshotExpression = `json_patch(json_patch(json_patch(json_patch(${orderedSnapshotExpression},${slaSnapshotPatch}),${slackSnapshotPatch}),${automationPatch}),${customerRequestPatch})`;
 
 export function emptyIssueValue(issue: Record<string,Json>): NativeIssueValue {
   return { issue,...Object.fromEntries(Object.keys(nativeRelations).map(name=>[name,[]])) } as NativeIssueValue;

@@ -1,3 +1,6 @@
+import { customerDemandMetricsSql } from "../customers/demand-sql";
+import { canUseCustomerDemand, customerCountSort, customerRevenueSort } from "../customers/schema";
+import { IssueAccessError } from "./access";
 import { manualBrowseOrder } from '../manual-order/browse';
 import { parseTasks } from "../description-history/tasks";
 import { PaginationInvalidated, resultRevision } from "./list-revision";
@@ -35,6 +38,7 @@ type Row = {
   labels: string;
   blocked: number;
   groupKey: string;
+  customerDemand: string | null;
 };
 /** REST renders only groups on this page while retaining global SQL counts. */
 export function issueListResponse(data: IssueListData): IssueListData {
@@ -53,6 +57,9 @@ export async function listIssues(
   now = new Date(),
 ): Promise<IssueListData> {
   const access = await browseActor(db, actor);
+  const showCustomerDemand = canUseCustomerDemand(access.role);
+  if (!showCustomerDemand && (query.customerTier !== "all" || query.sort === customerCountSort || query.sort === customerRevenueSort))
+    throw new IssueAccessError("forbidden", "Customer demand is only available to workspace members.", 403);
   const today = workspaceDate(now, access.timezone);
   const { relation, values } = browseWhere(query, access.workspace_id, today, actor);
   const group = browseGroup[query.grouping];
@@ -71,11 +78,12 @@ export async function listIssues(
           `SELECT i.id,i.identifier,i.title,i.description,i.version,i.priority,c.id cycleId,i.created_at createdAt,i.updated_at updatedAt,i.start_date startDate,i.due_date dueDate,
  s.id statusId,s.name statusName,s.category,t.id teamId,t.name teamName,a.id assigneeId,a.name assigneeName,a.suspended_at IS NOT NULL assigneeSuspended,p.id projectId,p.name projectName,c.name cycleName,
  m.id milestoneId,m.name milestoneName,
+ ${showCustomerDemand ? customerDemandMetricsSql : "NULL"} AS customerDemand,
  parent.identifier parentIdentifier,parent.title parentTitle,${blockedSql} blocked,${group.key} groupKey,
  (SELECT json_group_array(json_object('id',id,'name',name,'color',color)) FROM (SELECT l.id,l.name,l.color FROM issue_labels il JOIN labels l ON l.id=il.label_id AND l.workspace_id=t.workspace_id WHERE il.issue_id=i.id ORDER BY l.name,l.id)) labels
  ${relation} ORDER BY ${order} LIMIT ${query.pageSize} OFFSET ?`,
         )
-        .bind(...values, ...(manual?.values ?? []), query.offset),
+        .bind(...(showCustomerDemand ? [actor] : []), ...values, ...(manual?.values ?? []), query.offset),
       db
         .prepare(
           "SELECT id,name FROM operators WHERE workspace_id=? AND removed_at IS NULL ORDER BY name,id",
@@ -96,10 +104,12 @@ export async function listIssues(
           ]
         : []),
     ]);
-  await browseActor(db, actor, access.workspace_id);
+  const current = await browseActor(db, actor, access.workspace_id);
+  if (current.teamScope !== access.teamScope || showCustomerDemand !== canUseCustomerDemand(current.role))
+    throw new PaginationInvalidated();
   const revision = await resultRevision(
     query,
-    `${access.workspace_id}:${actor}:${access.teamScope}`,
+    `${access.workspace_id}:${actor}:${access.teamScope}:${showCustomerDemand}`,
     today,
     (identity.results[0] as { revision: string }).revision,
     groups.results as IssueListData["groups"],
@@ -153,6 +163,7 @@ export async function listIssues(
       labels: JSON.parse(row.labels),
       blocked: row.blocked === 1,
       groupKey: row.groupKey,
+      ...(row.customerDemand === null ? {} : { customerDemand: JSON.parse(row.customerDemand) }),
     })),
   };
 }

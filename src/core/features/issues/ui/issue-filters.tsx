@@ -1,3 +1,4 @@
+import { canUseCustomerDemand, customerCountSort, customerRevenueSort, customerTierNames, customerTiers } from "../../customers/schema";
 import { BooleanFilters } from "./boolean-filters";
 import { useState, useEffect } from "react";
 import type { IssueListQuery } from "../list-schema";
@@ -17,6 +18,7 @@ export function IssueFilters({
   onReset: () => void;
   fixedGrouping?: boolean;
 }) {
+  const showCustomerDemand = canUseCustomerDemand(options?.operator.role);
   function choice(
     key: keyof IssueListQuery,
     label: string,
@@ -251,6 +253,9 @@ export function IssueFilters({
             </>
           )}
         </div>
+        {showCustomerDemand && choice("customerTier", "Customer tier", customerTiers.map(tier => ({
+          id: tier, name: customerTierNames[tier],
+        })))}
         <label>
           Sort
           <select
@@ -269,6 +274,10 @@ export function IssueFilters({
               ["due", "Due date"],
               ["updated", "Last update"],
               ["manual", "Manual order"],
+              ...(showCustomerDemand ? [
+                [customerCountSort, "Customer count"],
+                [customerRevenueSort, "Annual revenue"],
+              ] : []),
             ].map(([id, name]) => (
               <option key={id} value={id}>
                 {name}

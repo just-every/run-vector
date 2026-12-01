@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { customerCountSort, customerRevenueSort, customerTiers } from "../customers/schema";
 import { parseFilterExpression, expressionLimit } from './filter-expression';
 const expression = z.string().max(expressionLimit).default('').superRefine((value, ctx) => {
   try { parseFilterExpression(value); }
@@ -28,6 +29,7 @@ export const issueListQuerySchema = z
       ])
       .default("all"),
     status: target,
+    customerTier: z.enum(["all", ...customerTiers]).default("all"),
     priority: z
       .enum(["all", "urgent", "high", "medium", "low", "none"])
       .default("all"),
@@ -62,7 +64,7 @@ export const issueListQuerySchema = z
       .default("all"),
     orderView: z.union([z.literal(""), id]).default(""),
     sort: z
-      .enum(["newest", "oldest", "priority", "status", "start", "due", "updated", "manual"])
+      .enum(["newest", "oldest", "priority", "status", "start", "due", "updated", "manual", customerCountSort, customerRevenueSort])
       .default("newest"),
     grouping: z
       .enum([
@@ -120,6 +122,10 @@ export const issueListRowSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   groupKey: z.string(),
+  customerDemand: z.object({
+    count: z.number().int().nonnegative(),
+    annualRevenue: z.number().int().nonnegative(),
+  }).optional(),
 });
 export const issueListSchema = z
   .object({

@@ -1,8 +1,8 @@
 export class IssueAccessError extends Error {
   constructor(
-    readonly code: "unauthenticated" | "not_found",
+    readonly code: "unauthenticated" | "not_found" | "forbidden",
     message: string,
-    readonly status: 401 | 404,
+    readonly status: 401 | 404 | 403,
   ) {
     super(message);
   }

@@ -126,6 +126,16 @@ export function probes(w: Workspace): Record<RowId, Probe> {
     "issues.write": { outside: true,
       session: async (_who, actor, id) => () => actor.call("/issues", "POST", { title: `Written ${unique()}`, teamId: id }),
       api: async (_who, actor, id) => () => actor.api("/issues", "POST", { title: `Written ${unique()}`, teamId: id }) },
+    "customers.read": { session: async (_who, actor, id) => {
+      const target = await issue(id);
+      return () => actor.call(`/issues/${target.identifier}/customer-requests`);
+    } },
+    "customers.write": { session: async (_who, actor, id) => {
+      const target = await issue(id);
+      return () => actor.call(`/issues/${target.identifier}/customer-requests`, "POST", {
+        customer: { name: `Synthetic customer ${unique()}`, tier: "starter", annualRevenue: 1000 }, body: "Synthetic request",
+      });
+    } },
     "issues.copy": { outside: true,
       session: async (_who, actor, id) => { const source = await issue(id); return () => actor.call(`/issues/${source.identifier}/copy`, "POST", { expectedVersion: source.version, teamId: id }); },
       api: async (_who, actor, id) => { const source = await issue(id); return () => actor.api(`/issues/${source.identifier}/copy`, "POST", { expectedVersion: source.version, teamId: id }); } },

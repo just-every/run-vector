@@ -80,6 +80,7 @@ import { admitRate } from "../features/auth/repository";
 import { updateIssueRoute } from "../features/issue-edit/routes";
 import { addDiscussionRoutes } from "../features/discussion/routes";
 import { myActivity } from "../features/my-work/activity";
+import { addCustomerRequestRoutes } from "../features/customers/routes";
 import { addLinkRoutes } from "../features/links/routes";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
@@ -423,6 +424,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
   addAliasRoutes(app);
   addErasureRoutes(app);
   addLinkRoutes(app);
+  addCustomerRequestRoutes(app);
   return app;
 }
 

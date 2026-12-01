@@ -52,6 +52,8 @@ export const matrix = {
   'teams.archive': row('Archive or unarchive a team, whatever its *Who manages team settings* permission (TEAM-003)', 'yes', 'yes', 'team-owner', 'no'),
   'documents.write': row("Write, edit and comment on documents under projects, issues, initiatives and teams they can see (PROJ-013)", 'yes', 'yes', 'yes', 'invited-teams'),
   'issues.write': row('Create, edit and comment on issues in the member\'s teams (ISSUE-001, ISSUE-008)', 'yes', 'yes', 'yes', 'invited-teams'),
+  'customers.read': row('See customers, customer pages and customer requests (CUST-001, CUST-007)', 'yes', 'yes', 'yes', 'no', 'yes'),
+  'customers.write': row('Create and edit customers; add, edit their own or move customer requests (CUST-005, CUST-008)', 'yes', 'yes', 'yes', 'no'),
   'reactions.write': row('Add or remove reactions on issue descriptions and comments (ISSUE-017)', 'yes', 'yes', 'yes', 'invited-teams'),
   'issues.copy': row('Copy an issue (ROLE-003/ROLE-008; ISSUE-023 action)', 'yes', 'yes', 'teams', 'invited-teams'),
   'email.reply': row('Reply by email to an intake sender (TRIAGE-005)', 'yes', 'yes', 'teams', 'no'),
