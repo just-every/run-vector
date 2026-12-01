@@ -12,8 +12,9 @@ import { SafeMarkdown } from "../../markdown/ui/markdown";
 import { administrationSchema } from "../../administration/schema";
 import { ProjectAdministration } from "./project-administration";
 import { ProjectDependencies } from "../../project-dependencies/ui/project-dependencies";
+import { projectRestoredEvent } from "../../project-deletion/ui/event";
 import { decide } from "../../roles/policy";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { isMissingResourceError, useApiResource } from "../../../app/api-client";
 import { MissingResource, FailedResource } from '../../../app/ui/resource-state';
@@ -34,6 +35,17 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     `/api/projects/${projectId}`,
     projectDetailSchema,
   );
+  const refreshProject = project.refreshAfterMutation;
+  const refreshMetadata = administration.refreshAfterMutation;
+  useEffect(() => {
+    const refreshRestoredProject = (event: Event) => {
+      if ((event as CustomEvent).detail !== projectId) return;
+      refreshProject();
+      refreshMetadata();
+    };
+    window.addEventListener(projectRestoredEvent, refreshRestoredProject);
+    return () => window.removeEventListener(projectRestoredEvent, refreshRestoredProject);
+  }, [projectId, refreshProject, refreshMetadata]);
   if (project.loading && project.data === null)
     return (
       <main className="projects-state" aria-live="polite">

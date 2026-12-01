@@ -6830,11 +6830,11 @@
       "executable": false
     },
     "src/core/features/project-deletion/ui/actions.ts": {
-      "sha256": "1e5a9cb9339a7755f8241ab75f9e950b300e78b60473bb3f90fb48723bc44176",
+      "sha256": "332cacd9bdb0ef2848e7f1791d840dbed57998b8bb40ff9e7c50ad1aeb1dae39",
       "executable": false
     },
     "src/core/features/project-deletion/ui/event.ts": {
-      "sha256": "7c97d13f362a9dad27d37233394781d3f96dea2b5a0b2745a83c9a86ea03e3ef",
+      "sha256": "624849284e4a302943f49dbf9c02ec7eccf8423ab2674ff9c2c070f6dda05127",
       "executable": false
     },
     "src/core/features/project-deletion/ui/recently-deleted.tsx": {
@@ -7014,7 +7014,7 @@
       "executable": false
     },
     "src/core/features/projects/ui/project-detail.tsx": {
-      "sha256": "6704f6e089cc15084c7199a1711e6238d1775b9109269ffdabbf45f49d06913e",
+      "sha256": "a9ea1bf9f2afaf4ce6b7944b3ceac26c8a4a1c8a6c72ad5faab6fe3ff9fb5357",
       "executable": false
     },
     "src/core/features/projects/ui/project-list.tsx": {
