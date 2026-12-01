@@ -2698,7 +2698,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "5842fede0b74ee0a86f720801f8419d73c25332d49f4a276a8ad7cf4a939ec72",
+      "sha256": "0425969e1a43f30541b2752aa14acc8232c36fac50fbe18f34ccbcd1d95d81bf",
       "executable": false
     },
     "RELEASE.json": {
@@ -3654,7 +3654,7 @@
       "executable": false
     },
     "SEED-COMMAND-CONTRACT.md": {
-      "sha256": "3ea24adf1bcef6d7c4dc972ca1db0d0b2b485f77b6e9244e0e518be50d28dc17",
+      "sha256": "dbceadbcb391d35d07afb7e492f148365ddfa806a2b7d764bb6611e16939bf68",
       "executable": false
     },
     "seed.json": {

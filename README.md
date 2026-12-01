@@ -71,6 +71,10 @@ Setup builds and applies migrations, saves owner-only `.dev.vars`, prepares your
 
 Development prints `RER_READY` only after health is ready, then `RER_SIGNED_IN` (the owner) and `RER_OPEN`. Open `RER_OPEN` in a browser on this computer to enter as the owner; finish your first workspace review at `/setup`. The link carries this checkout's private dev key in its fragment: treat it as a credential and never share it. Reset removes the key and invalidates earlier dev browser sessions. Local titles and the app name carry a Dev suffix. Development has no toolbar or captured-mail UI. To try a second operator, first open the owner’s link, then run `rer dev --as teammate` and open its `RER_OPEN` link in the **same browser**. Creating the teammate needs that owner session; a fresh browser can return `unauthenticated` until the teammate has been created. This switches to a separate local operator, not an invitation’s email address. Local invitations send no email; deploy Vector to invite someone by email. Use `--as signed-out` for no session. The teammate is a Member; the owner is an Owner (roles: CONTRACT.md ROLE-001). The legacy `--login` flag uses the same automatic owner entry. `rer preview` serves production output and prints its ready address without a captured-mail sign-in flow. `RER_OPEN` is for people at this terminal; scripts can use `rer dev --json` and the key header. Stop only the development process you started, by its own PID. Data is stored in `.wrangler/state` and private settings are excluded from builds.
 
+On a shared machine, startup migrations can wait for another checkout's job
+slot. Finish `rer verify` before starting a second checkout if you need it
+immediately. Wait for `RER_READY` before opening the local app.
+
 `rer verify` runs the build, artifact and contract checks. The browser test suites are for contributors and run in CI; see [Verification](docs/VERIFICATION.md).
 
 Review the inventory before removing local data. Stop the app, retain an export and your backups, then explicitly confirm:
