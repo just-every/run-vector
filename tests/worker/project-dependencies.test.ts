@@ -24,6 +24,9 @@ it('direct project graph uses native and scoped doors, stable identity, attribut
   const f=await roleWorkspace(),a=await project(f,1501),b=await project(f,1502,f.member.id);
   await f.create({teamId:f.team.id,projectId:a.id});
   await f.create({teamId:f.team.id,projectId:b.id});
+  const favorite=async()=> (await body(await f.member.call('/favorites'))).items[0];
+  await body(await f.member.call('/favorites','POST',{action:'pin',kind:'project',subjectId:b.id}));
+  expect(await favorite()).toMatchObject({subjectId:b.id,unreadCount:0});
   const app=createServerApp();
   for(const surface of ['call','api'] as const) {
     const baseline=await snapshot(watched);
@@ -42,6 +45,7 @@ it('direct project graph uses native and scoped doors, stable identity, attribut
     expect(committed.issue_dependencies).toEqual(baseline.issue_dependencies);
     expect(committed.issues).toEqual(baseline.issues);
     expect(committed.project_activity.slice(-2).every(row=>row.actor_operator_id===f.admin.id)).toBe(true);
+    expect(await favorite()).toMatchObject({subjectId:b.id,unreadCount:1});
     for(const lead of [f.lead,f.member]) {
       const items=await notices(lead);
       expect(items.at(0)).toMatchObject({projectId:b.id,identifier:'Project',title:b.name,causes:['blocking']});
@@ -49,6 +53,7 @@ it('direct project graph uses native and scoped doors, stable identity, attribut
       expect((await lead.call('/notifications/'+items[0].id+'/read','POST',{})).status).toBe(200);
       expect((await notices(lead)).find((item:any)=>item.id===items[0].id).readAt).not.toBeNull();
     }
+    expect(await favorite()).toMatchObject({subjectId:b.id,unreadCount:0});
     expect(await notices(f.admin)).toEqual([]);
     const unchanged=await snapshot(watched);
     expect((await f.admin[surface](path(b.id,a.id),'PUT')).status).toBe(200);

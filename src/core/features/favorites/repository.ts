@@ -1,4 +1,5 @@
 import { createUlid } from '../../shared/ids'
+import { inboxSubjects } from '../notifications/subjects'
 import type { FavoriteCommand, Favorites } from './schema'
 
 export class FavoriteError extends Error {
@@ -35,14 +36,16 @@ export async function readFavorites(db: D1Database, actor: string): Promise<Favo
   }
   const [folders, items] = await db.batch([
     db.prepare('SELECT id, name FROM favorite_folders WHERE operator_id=? ORDER BY id').bind(actor),
-    db.prepare(`WITH visible_favorites AS (${visibleFavorites})
-      SELECT id, folderId, subjectId, title, kind, identifier, CASE kind
-        WHEN 'issue' THEN (SELECT count(*) FROM notifications n
-          WHERE n.issue_id=f.issueId AND n.recipient_id=? AND n.read_at IS NULL)
-        WHEN 'project' THEN (SELECT count(*) FROM project_notifications n
-          WHERE n.project_id=f.projectId AND n.recipient_id=? AND n.read_at IS NULL)
-      END AS unreadCount
-      FROM visible_favorites f ORDER BY position, id`).bind(actor, actor, actor),
+    db.prepare(`WITH visible_favorites AS (${visibleFavorites}),
+      unread AS (
+        SELECT issueId, projectId, count(*) AS count FROM (${inboxSubjects})
+        WHERE readAt IS NULL AND snoozed=0 AND (issueId IS NOT NULL OR projectId IS NOT NULL)
+        GROUP BY issueId, projectId
+      )
+      SELECT f.id, f.folderId, f.subjectId, f.title, f.kind, f.identifier,
+        COALESCE(u.count, 0) AS unreadCount
+      FROM visible_favorites f LEFT JOIN unread u ON u.issueId=f.issueId OR u.projectId=f.projectId
+      ORDER BY f.position, f.id`).bind(actor, actor, actor, actor),
   ])
   return {
     folders: folders.results as Favorites['folders'],

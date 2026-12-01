@@ -34,12 +34,13 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     pending.current = true
     setBusy(true)
     try {
-      const receipt = await fetchJson(favoritesPath, favoritesSchema, {
+      await fetchJson(favoritesPath, favoritesSchema, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(command),
       })
-      resource.publishReceipt(() => receipt)
+      // A delayed write response can carry titles that a later read has hidden.
+      await resource.refreshAfterMutation()
     } catch (error) {
       resource.reload()
       throw error

@@ -85,6 +85,12 @@ try {
   await pin(first, '/app/views/' + view.id, view.name)
   await expect(titles(rootList(first))).toHaveText([issue.title, project.name, view.name])
   await expect(rootList(first).getByRole('link', { name: issue.title + ' 1 unread' })).toBeVisible()
+  const { items: [notice] } = await api(first, '/notifications')
+  assert.equal(notice.identifier, issue.identifier)
+  await api(first, '/notifications/' + notice.id + '/snooze', 'POST', { untilChange: true })
+  await expect(rootList(first).getByRole('link', { name: issue.title, exact: true })).toBeVisible()
+  await api(first, '/notifications/' + notice.id + '/unsnooze', 'POST', {})
+  await expect(rootList(first).getByRole('link', { name: issue.title + ' 1 unread' })).toBeVisible()
 
   await sidebar(first).getByRole('button', { name: 'New folder' }).click()
   await sidebar(first).getByRole('textbox', { name: 'Folder name' }).fill('Daily review')
@@ -116,9 +122,49 @@ try {
   await expect(titles(rootList(second))).toHaveText([project.name, issue.title])
   await expect(titles(folderList(second))).toHaveText([view.name])
 
-  // Revoke through the normal owner door while the second browser remains open.
-  await api(owner, membership, 'DELETE')
-  await expect(titles(rootList(second))).toHaveText([issue.title])
+  // Hold a real write response in transit while the owner revokes project
+  // access. Once the refresh hides the project, the old reply must stay stale.
+  const received = Promise.withResolvers()
+  const release = Promise.withResolvers()
+  await second.route('**/api/favorites', async route => {
+    if (route.request().method() !== 'POST') return route.continue()
+    try {
+      const response = await route.fetch()
+      received.resolve(await response.json())
+      await release.promise
+      await route.fulfill({ response })
+    } catch (error) {
+      received.reject(error)
+      throw error
+    }
+  })
+  await sidebar(second).getByRole('button', { name: 'New folder' }).click()
+  await sidebar(second).getByRole('textbox', { name: 'Folder name' }).fill('Later review')
+  const submitted = second.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/favorites' && response.request().method() === 'POST')
+  await sidebar(second).getByRole('button', { name: 'Create folder' }).click()
+  try {
+    const old = await Promise.race([received.promise, submitted])
+    assert.ok(old.items.some(item => item.subjectId === project.id))
+    await api(owner, membership, 'DELETE')
+    await expect(titles(rootList(second))).toHaveText([issue.title])
+    await second.evaluate(title => {
+      window.revokedFavoriteShown = false
+      new MutationObserver(records => {
+        for (const record of records) {
+          if ([...record.addedNodes].some(node => node.textContent?.includes(title))) {
+            window.revokedFavoriteShown = true
+          }
+        }
+      }).observe(document.querySelector('.app-sidebar .favorites-navigation'), { childList: true, subtree: true })
+    }, project.name)
+  } finally {
+    release.resolve()
+  }
+  assert.equal((await submitted).status(), 200)
+  await expect(sidebar(second).getByRole('textbox', { name: 'Folder name' })).toHaveCount(0)
+  await expect(sidebar(second).getByText('Later review', { exact: true })).toBeVisible()
+  assert.equal(await second.evaluate(() => window.revokedFavoriteShown), false)
   await expect(second.locator('.favorites-navigation').getByText(project.name, { exact: true })).toHaveCount(0)
   const receipt = await api(second, '/favorites')
   assert.ok(!JSON.stringify(receipt).includes(project.name))
