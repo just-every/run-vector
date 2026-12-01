@@ -106,9 +106,9 @@ export function TeamSla({
                   defaultValue={rule?.labelId ?? ""}
                 >
                   <option value="">Any label</option>
-                  {data.labels.map((l) => (
+                  {resource.data.labels.map((l) => (
                     <option key={l.id} value={l.id}>
-                      {l.name}
+                      {l.teamId ? `${l.name} · ${team.name}` : l.name}
                     </option>
                   ))}
                 </select>

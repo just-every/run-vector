@@ -18,9 +18,14 @@ export async function readSla(db: D1Database, actor: string, teamId: string) {
     .first<{ timezone: string; body_json: string | null }>();
   if (!row)
     throw new SettingsError("not_found", "This team is unavailable.", 404);
+  const labels = await db.prepare(`SELECT id,name,team_id AS teamId FROM labels
+    WHERE workspace_id=? AND (team_id IS NULL OR team_id=?) ORDER BY name,id`)
+    .bind(person.workspace_id, teamId)
+    .all<{ id: string; name: string; teamId: string | null }>();
   return {
     timezone: row.timezone,
     rule: row.body_json ? (JSON.parse(row.body_json) as SlaInput) : null,
+    labels: labels.results,
   };
 }
 export async function saveSla(

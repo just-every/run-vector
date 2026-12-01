@@ -6,7 +6,7 @@ const quiet = `NOT EXISTS(SELECT 1 FROM vector_restore_status WHERE effects_held
 const lastActivity = `MAX(i.updated_at,COALESCE((SELECT MAX(a.created_at) FROM issue_activity a WHERE a.issue_id=i.id),i.updated_at),
   COALESCE((SELECT MAX(c.created_at) FROM issue_comments c WHERE c.issue_id=i.id),i.updated_at))`;
 // "Bugs exempt" is a label rule until issue types exist (ISSUE-021): any label named Bug.
-const bug = `EXISTS(SELECT 1 FROM issue_labels il JOIN labels l ON l.id=il.label_id WHERE il.issue_id=i.id AND lower(trim(l.name))='bug')`;
+const bug = `EXISTS(SELECT 1 FROM issue_labels il JOIN labels l ON l.id=il.label_id WHERE il.issue_id=i.id AND lower(trim(COALESCE(l.team_label_name,l.name)))='bug')`;
 const closedAt = `COALESCE(i.completed_at,i.canceled_at,i.updated_at)`;
 
 export type Rule = Housekeeping & { teamId: string };
@@ -25,7 +25,7 @@ export function staleSql(rule: Rule) {
       AND status_id IN (SELECT id FROM workflow_statuses WHERE category IN ('backlog','unstarted','started'))
       AND julianday(?)-julianday(MAX(updated_at,COALESCE((SELECT MAX(a.created_at) FROM issue_activity a WHERE a.issue_id=issues.id),updated_at),
         COALESCE((SELECT MAX(c.created_at) FROM issue_comments c WHERE c.issue_id=issues.id),updated_at)))>=?
-      ${rule.exemptBugs ? `AND NOT EXISTS(SELECT 1 FROM issue_labels il JOIN labels l ON l.id=il.label_id WHERE il.issue_id=issues.id AND lower(trim(l.name))='bug')` : ""}
+      ${rule.exemptBugs ? `AND NOT EXISTS(SELECT 1 FROM issue_labels il JOIN labels l ON l.id=il.label_id WHERE il.issue_id=issues.id AND lower(trim(COALESCE(l.team_label_name,l.name)))='bug')` : ""}
       AND ${quiet}`,
   };
 }

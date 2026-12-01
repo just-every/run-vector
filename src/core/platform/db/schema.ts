@@ -123,10 +123,11 @@ export const labels = sqliteTable('labels', {
   color: text('color').notNull(),
   projectsEnabled: integer('projects_enabled', { mode: 'boolean' }).notNull().default(false),
   teamId: text('team_id'),
+  teamLabelName: text('team_label_name'),
   ...timestamps,
 }, (table) => [
-  uniqueIndex('labels_workspace_name_idx').on(table.workspaceId, table.name).where(sql`${table.teamId} IS NULL`),
-  uniqueIndex('labels_team_name_idx').on(table.teamId, table.name).where(sql`${table.teamId} IS NOT NULL`),
+  uniqueIndex('labels_workspace_name_idx').on(table.workspaceId, table.name),
+  uniqueIndex('labels_team_name_idx').on(table.teamId, table.teamLabelName).where(sql`${table.teamId} IS NOT NULL`),
 ])
 
 export const issues = sqliteTable('issues', {

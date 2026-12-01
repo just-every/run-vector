@@ -35,6 +35,7 @@ export type SlaInput = z.infer<typeof slaInput>;
 export const slaSettings = z.object({
   rule: slaInput.nullable(),
   timezone: z.string(),
+  labels: z.array(z.object({ id: z.string(), name: z.string(), teamId: z.string().nullable() })),
 });
 export const slaProjection = z.object({
   state: z.enum(["running", "resolved", "stopped", "breached"]),

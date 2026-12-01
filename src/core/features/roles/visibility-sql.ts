@@ -35,8 +35,8 @@ export function visibilityCtes(actor: string) {
       JOIN __vector_reader reader ON reader.workspace_id=r.workspace_id)`,
     scoped('issues', team()),
     // Pre-0142 rows are workspace labels. The real team_id takes precedence.
-    `labels AS (SELECT r.id,r.workspace_id,r.name,r.color,r.created_at,r.updated_at,r.projects_enabled,r.team_id
-      FROM (SELECT legacy.*,NULL AS team_id FROM main.labels legacy) r JOIN __vector_reader reader ON reader.workspace_id=r.workspace_id
+    `labels AS (SELECT r.id,r.workspace_id,COALESCE(r.team_label_name,r.name) AS name,r.color,r.created_at,r.updated_at,r.projects_enabled,r.team_id
+      FROM (SELECT legacy.*,NULL AS team_id,NULL AS team_label_name FROM main.labels legacy) r JOIN __vector_reader reader ON reader.workspace_id=r.workspace_id
       WHERE r.team_id IS NULL OR r.team_id IN (SELECT id FROM teams))`,
     scoped('projects', `r.workspace_id=(SELECT workspace_id FROM __vector_reader) AND (EXISTS(SELECT 1 FROM issues i WHERE i.project_id=r.id) OR (NOT (${guest}) AND NOT EXISTS(SELECT 1 FROM main.issues i WHERE i.project_id=r.id)))`),
     `__vector_hidden_refs AS (SELECT id AS ref FROM main.issues WHERE id NOT IN(SELECT id FROM issues) UNION SELECT identifier FROM main.issues WHERE id NOT IN(SELECT id FROM issues) UNION SELECT id FROM main.teams WHERE id NOT IN(SELECT id FROM teams) UNION SELECT id FROM main.projects WHERE id NOT IN(SELECT id FROM projects) UNION SELECT id FROM main.labels WHERE id NOT IN(SELECT id FROM labels))`,
@@ -71,7 +71,9 @@ export function visibilityCtes(actor: string) {
     scoped('saved_views', `r.workspace_id=(SELECT workspace_id FROM __vector_reader) AND (r.owner_operator_id=${literal} OR r.is_shared=1) AND CASE
       WHEN COALESCE(json_extract(r.filters_json,'$.team'),'all')='all' THEN NOT (${guest}) OR (r.is_shared=0 AND r.owner_operator_id=${literal}) OR NOT EXISTS(SELECT 1 FROM main.teams t JOIN __vector_reader reader ON reader.workspace_id=t.workspace_id WHERE t.id NOT IN(SELECT id FROM teams))
       ELSE json_extract(r.filters_json,'$.team') IN(SELECT id FROM teams) END
-      AND (json_extract(r.filters_json,'$.project') IS NULL OR json_extract(r.filters_json,'$.project') IN('all','none') OR json_extract(r.filters_json,'$.project') IN(SELECT id FROM projects))`),
+      AND (json_extract(r.filters_json,'$.project') IS NULL OR json_extract(r.filters_json,'$.project') IN('all','none') OR json_extract(r.filters_json,'$.project') IN(SELECT id FROM projects))
+      AND NOT EXISTS(SELECT 1 FROM main.labels hidden_label WHERE hidden_label.id=json_extract(r.filters_json,'$.label')
+        AND hidden_label.id NOT IN(SELECT id FROM labels))`),
     scoped('project_templates', 'r.workspace_id=(SELECT workspace_id FROM __vector_reader) AND (r.team_id IS NULL OR r.team_id IN(SELECT id FROM teams))'),
     ...['project_template_milestones','project_template_labels','project_template_issues'].map(t=>scoped(t,'r.template_id IN(SELECT id FROM project_templates)')),
     scoped('dashboards', 'r.workspace_id=(SELECT workspace_id FROM __vector_reader) AND (r.team_id IS NULL OR r.team_id IN(SELECT id FROM teams))'),

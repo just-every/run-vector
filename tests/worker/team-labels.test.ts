@@ -26,12 +26,19 @@ it("[ISSUE-014 ROLE-009] team managers create labels that apply and filter only 
   expect((await member.call(creation, "POST", { ...input, name: "Member review" })).status).toBe(403);
   expect((await guest.call(creation, "POST", input)).status).toBe(403);
 
+  await w.mutate("/settings/labels", "POST", input);
   await w.mutate("/settings/labels", "POST", { ...input, name: "Workspace regression review" });
   const leadOptions = await options(lead);
   const workspaceLabel = leadOptions.labels.find((label) => label.name === "Workspace regression review")!;
   expect(leadOptions.labels).toContainEqual({ id: labelId, teamId: team.id, ...input });
   expect(leadOptions.teams.find(({ id }) => id === team.id)?.canCreateLabels).toBe(true);
   expect((await options(member)).teams.find(({ id }) => id === team.id)?.canCreateLabels).toBe(false);
+  const slaLabels = (await receipt<{ labels: Pick<WorkspaceOptions["labels"][number], "id" | "name" | "teamId">[] }>(
+    await lead.call(`/settings/teams/${team.id}/sla`), 200,
+  )).labels;
+  expect(slaLabels).toContainEqual({ id: labelId, teamId: team.id, name: input.name });
+  expect(slaLabels.map(({ id }) => id)).toContain(workspaceLabel.id);
+  expect(slaLabels.every(label => !label.teamId || label.teamId === team.id)).toBe(true);
 
   const local = await receipt<IssueDetailData>(await lead.call("/issues", "POST", {
     title: "Review our regression", teamId: team.id,
@@ -70,6 +77,20 @@ it("[ISSUE-014 ROLE-009] team managers create labels that apply and filter only 
   const adminAudit = await receipt<{ entries: { subjectRef: string }[] }>(await w.admin.call(`/settings/audit?subject=${labelId}`), 200);
   expect(adminAudit.entries).toEqual([]);
 
+  const saved = await receipt<{ id: string }>(await lead.call("/views", "POST", {
+    name: "Review tagged issues", isShared: true, query: { label: labelId },
+  }), 201);
+  expect((await outsider.call(`/views/${saved.id}`)).status).toBe(404);
+  expect((await outsider.call("/views", "POST", {
+    name: "Unavailable label filter", query: { label: labelId },
+  })).status).toBe(404);
+  const visibleViews = await receipt<{ views: { id: string }[] }>(await outsider.call("/views"), 200);
+  expect(visibleViews.views.map(({ id }) => id)).not.toContain(saved.id);
+  const hits = await receipt<{ savedViews: { id: string }[] }>(
+    await outsider.call("/search?q=Review%20tagged%20issues"), 200,
+  );
+  expect(hits.savedViews.map(({ id }) => id)).not.toContain(saved.id);
+
   const path = `/issues/${local.identifier}`;
   const copied = await receipt<Awaited<ReturnType<typeof copyIssue>>>(await lead.call(path + "/copy", "POST", {
     teamId: other.id, expectedVersion: updated.version,
@@ -86,6 +107,10 @@ it("[ISSUE-014 ROLE-009] team managers create labels that apply and filter only 
   expect(movedIssue.labels.map(({ id }) => id)).toEqual([workspaceLabel.id]);
   const outsideRead = await receipt<IssueDetailData>(await outsider.call(path), 200);
   expect(JSON.stringify(outsideRead)).not.toContain(labelId);
+  const movedSearch = await receipt<{ issues: { identifier: string }[] }>(
+    await outsider.call("/search?q=Private%20regression%20review"), 200,
+  );
+  expect(movedSearch.issues.map(({ identifier }) => identifier)).not.toContain(local.identifier);
   const { actionId } = JSON.parse(moved.headers.get("x-vector-undo")!);
   await receipt(await w.call("/issues/undo", "POST", { actionId }), 200);
   const restored = await receipt<IssueDetailData>(await lead.call(path), 200);
