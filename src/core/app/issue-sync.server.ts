@@ -141,4 +141,11 @@ export class VectorIssueSync extends DurableObject<WorkerBindings> {
   webSocketMessage(socket: WebSocket) {
     socket.close(1008, 'Read-only connection');
   }
+
+  webSocketClose(socket: WebSocket, code: number, reason: string) {
+    if (socket.readyState === WebSocket.CLOSED) return;
+    // Complete the peer's close handshake in runtimes that do not auto-reply.
+    if (code === 1000 || (code >= 3000 && code <= 4999)) socket.close(code, reason);
+    else socket.close();
+  }
 }
