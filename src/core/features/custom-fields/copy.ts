@@ -22,11 +22,11 @@ export async function mapCopiedFieldValues(db: D1Database, identifier: string, v
       mappings.push({ from: key, to: key })
       continue
     }
-    const option = options.find(row => row.field_id === key && row.id === value)
+    const option = definition.name && options.find(row => row.field_id === key && row.id === value)
     mappings.push({ from: key, to: null })
     dropped.push({
       identifier, field: `customFields.${key}`, value,
-      reason: definition.team_id === teamId
+      reason: definition.name === null ? 'The destination team does not have this custom field.' : definition.team_id === teamId
         ? `The original ${definition.name} ${definition.type === 'single_select' ? 'option' : 'value'} is unavailable.`
         : `The destination team has no ${definition.name} field; ${option ? option.name : 'its value'} stays on the original issue only.`,
     })

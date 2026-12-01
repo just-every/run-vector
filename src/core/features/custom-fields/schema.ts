@@ -14,7 +14,8 @@ const definition = { name, description: description.default('') }
 export const fieldCreateSchema = z.discriminatedUnion('type', [
   z.strictObject({ ...definition, type: z.literal('single_select'), options: options(z.strictObject({ name })) }),
   z.strictObject({ ...definition, type: z.literal('text') }),
-  z.strictObject({ ...definition, type: z.literal('number'), unit: unit.optional() }),
+  z.strictObject({ ...definition, type: z.literal('number'),
+    unit: unit.refine(value => !value.includes('\0'), 'A unit cannot contain a null character.').optional() }),
 ])
 
 /** Existing options are named by id, in their current order; new options have no id and go last. */

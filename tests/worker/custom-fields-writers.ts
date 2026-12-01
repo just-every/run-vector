@@ -57,21 +57,27 @@ export async function severityWriters(w: Workspace, severity: Severity, other: s
   expect(cross.issue.customFields).toEqual(legacy)
   expect(cross.mappings[0].customFields).toEqual(expect.arrayContaining([{ from: severity.id, to: null }, { from: 'department', to: 'department' }]))
   expect(cross.droppedValues).toEqual([{ identifier: issue.identifier, field: 'customFields.' + severity.id, value: source[severity.id], reason: expect.stringContaining('Severity') }])
-  // Imports have no typed mapping yet: a Severity column is reported and nothing is set.
+  // Imports report unmapped values from all three field types.
   const team = (await w.state()).teams.find(row => row.id === w.team.id)!
   const rows = [{ id: 'synthetic-vector-sev-1', title: 'synthetic-vector-severity-imported', team: team.name, status: team.statuses.find(row => row.category === 'backlog')!.name,
-    priority: 'high', created: '2026-09-01T01:02:03.000Z', updated: '2026-09-02T04:05:06.000Z', severity: 'Critical' }]
+    priority: 'high', created: '2026-09-01T01:02:03.000Z', updated: '2026-09-02T04:05:06.000Z',
+    severity: 'Critical', 'Supplier reference': 'Batch 08-A', Weight: -12.375 }]
   const input = { format: 'json', source: 'synthetic-vector-severity', name: 'issues.json', base64: Buffer.from(JSON.stringify(rows)).toString('base64'),
     mapping: { sourceId: 'id', title: 'title', team: 'team', status: 'status', priority: 'priority', createdAt: 'created', updatedAt: 'updated' } }
   const review = await json(owner.call('/data/import/preview', 'POST', input))
   expect(review.errors).toEqual([])
-  expect(review.omissions).toContainEqual(expect.objectContaining({ field: 'severity', code: 'unmapped_column' }))
+  const omittedFields = ['severity', 'Supplier reference', 'Weight']
+  expect(review.omissions).toEqual(expect.arrayContaining(omittedFields.map(field =>
+    expect.objectContaining({ field, code: 'unmapped_column' }))))
   let run = await json(owner.call('/data/import/apply', 'POST', { input: { ...input, effectiveAt: review.effectiveAt }, reviewedFingerprint: review.fingerprint, operationKey: 'review:' + review.fingerprint, acknowledgeOmissions: true }))
   for (let attempt = 0; !['completed', 'rolled_back', 'undone'].includes(run.state); attempt++) {
     expect(attempt).toBeLessThan(50)
     run = await json(owner.call('/data/import/runs/' + run.id + '/resume', 'POST', {}))
   }
   expect(run.state).toBe('completed')
+  const report = await json(owner.call('/data/import/runs/' + run.id + '/report'))
+  expect(report.omitted).toEqual(expect.arrayContaining(omittedFields.map(field =>
+    expect.objectContaining({ field, code: 'unmapped_column', count: 1 }))))
   expect(JSON.parse(String(await env.DB.prepare("SELECT custom_fields_json AS v FROM issues WHERE title='synthetic-vector-severity-imported'").first('v')))).toEqual({})
   return created
 }

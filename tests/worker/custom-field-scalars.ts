@@ -14,6 +14,7 @@ export async function scalarFieldValues(w: Awaited<ReturnType<typeof roleWorkspa
 
   await refused(() => member.call(settings, 'POST', numberInput), 403, 'member defines numeric field')
   await refused(() => lead.call(settings, 'POST', { ...textInput, unit: 'kg' }), 400, 'unit on a text field')
+  await refused(() => admin.call(settings, 'POST', { ...numberInput, unit: '\0kg' }), 400, 'null character in a unit')
   const text = definition(await json(lead.call(settings, 'POST', textInput)), textInput.name)
   const number = definition(await json(admin.call(settings, 'POST', numberInput)), numberInput.name)
   expect(text).toMatchObject({ type: 'text', unit: null, options: [] })
@@ -63,4 +64,33 @@ export async function scalarFieldValues(w: Awaited<ReturnType<typeof roleWorkspa
   expect((await json(member.call(path))).customFields).toEqual(legacy)
   await resetLimits()
   return sameTeam.issue.id as string
+}
+
+export async function privateScalarCopy(w: Awaited<ReturnType<typeof roleWorkspace>>, privateTeamId: string) {
+  const { owner, member } = w.people
+  const name = 'Private sampling limit'
+  const state = await json(owner.call(`/settings/teams/${privateTeamId}/custom-fields`, 'POST', {
+    name, type: 'number', unit: 'kg',
+  }))
+  const field = state.teams.find((team: { id: string }) => team.id === privateTeamId)
+    .customFields.find((field: CustomField) => field.name === name) as CustomField
+  const issue = await json(owner.call('/issues', 'POST', {
+    teamId: privateTeamId, title: 'Measure the sample', customFields: { [field.id]: 4.5 },
+  }), 201)
+  const path = `/issues/${issue.identifier}`
+  await refused(() => member.api(path), 404, 'member reads a private issue')
+
+  const target = (await w.state()).teams.find(team => team.id === w.team.id)!
+  const moved = await json(owner.call(`${path}/team`, 'POST', {
+    expectedVersion: issue.version, teamId: target.id,
+    statusId: target.statuses.find(status => status.category === 'backlog')!.id,
+  }))
+  expect(moved.customFields).toEqual({ [field.id]: 4.5 })
+  expect(moved.fields.map((field: CustomField) => field.id)).not.toContain(field.id)
+  const copied = await json(member.call(`${path}/copy`, 'POST', { expectedVersion: moved.version }), 201)
+  expect(copied.issue.customFields).toEqual({})
+  expect(copied.droppedValues).toEqual([
+    expect.objectContaining({ field: `customFields.${field.id}`, value: 4.5 }),
+  ])
+  expect(JSON.stringify(copied)).not.toContain(name)
 }

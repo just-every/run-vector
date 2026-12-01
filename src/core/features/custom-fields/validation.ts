@@ -2,7 +2,7 @@ import { IssueMutationError } from '../issues/errors'
 
 export type FieldValues = Record<string, unknown>
 export type CheckedFieldValues = Record<string, string | number>
-type Definition = { id: string; team_id: string | null; name: string; type: string }
+type Definition = { id: string; team_id: string | null; name: string | null; type: string }
 type Option = { id: string; field_id: string; name: string }
 
 // JSON object order is not a change.
@@ -44,7 +44,12 @@ const valueRequirement: Record<string, string> = {
  * changes meaning with the caller's visibility. */
 export async function namedDefinitions(db: D1Database, keys: string[]) {
   if (!keys.length) return { definitions: [] as Definition[], options: [] as Option[] }
-  const definitions = (await db.prepare('SELECT id,team_id,name,type FROM main.custom_field_definitions WHERE id IN (SELECT value FROM json_each(?))')
+  // Look up all identities so a hidden definition cannot be mistaken for a
+  // legacy key. Only disclose the label when its team is visible to the reader.
+  const definitions = (await db.prepare(`SELECT d.id,d.team_id,
+    CASE WHEN t.id IS NOT NULL THEN d.name END AS name,d.type
+    FROM main.custom_field_definitions d LEFT JOIN teams t ON t.id=d.team_id AND t.workspace_id=d.workspace_id
+    WHERE d.id IN (SELECT value FROM json_each(?))`)
     .bind(JSON.stringify(keys)).all<Definition>()).results
   const options = definitions.length ? (await db.prepare('SELECT id,field_id,name FROM main.custom_field_options WHERE field_id IN (SELECT value FROM json_each(?))')
     .bind(JSON.stringify(definitions.map(definition => definition.id))).all<Option>()).results : []
@@ -67,7 +72,7 @@ export async function admitFieldValues(db: D1Database, teamId: string, previous:
       throw new IssueMutationError('invalid_option', `Custom field ${definition.id} is not a field of this issue's team.`)
     if (value === null) { delete values[definition.id]; continue }
     if (!acceptsFieldValue(definition, value, options))
-      throw new IssueMutationError('invalid_option', `${definition.name} ${valueRequirement[definition.type] ?? 'values cannot be set yet.'}`)
+      throw new IssueMutationError('invalid_option', `${definition.name ?? 'This custom field'} ${valueRequirement[definition.type] ?? 'values cannot be set yet.'}`)
     checked[definition.id] = value
   }
   return { values, checked }

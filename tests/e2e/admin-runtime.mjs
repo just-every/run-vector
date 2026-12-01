@@ -138,16 +138,12 @@ await contract(
         const project = await authorProject(shared);
         await inviteProjectLead({ ...shared, project });
         const roles = await exerciseWorkspaceRoles({ ...shared, evidence, refusals: roleRefusals });
-        try {
-          await memberLabelCreation({ ...shared, ...roles, evidence, refusals: roleRefusals });
-          await exerciseTeamRoles({ ...shared, evidence, refusals: roleRefusals, ...roles });
-          await teamCreationPermission({ ...shared, ...roles, evidence });
-          await teamJoinPermissions({ ...shared, ...roles, evidence });
-          await exerciseAuditAccess({ ...shared, ...roles });
-          await teamCyclesSettings({ ...shared, ...roles, evidence });
-        } finally {
-          await roles.context.close();
-        }
+        await memberLabelCreation({ ...shared, ...roles, evidence, refusals: roleRefusals });
+        await exerciseTeamRoles({ ...shared, evidence, refusals: roleRefusals, ...roles });
+        await teamCreationPermission({ ...shared, ...roles, evidence });
+        await teamJoinPermissions({ ...shared, ...roles, evidence });
+        await exerciseAuditAccess({ ...shared, ...roles });
+        await teamCyclesSettings({ ...shared, ...roles, evidence });
         await page.setViewportSize(viewport);
         const cycles = await authorCycles({ ...shared, team });
         const issue = await createAdministrationIssue({
@@ -163,7 +159,12 @@ await contract(
         });
         await exerciseCycleList({ ...shared, issue, cycles });
         await severityFieldJourney({ ...shared, team, issue, evidence });
-        await scalarFieldJourney({ ...shared, team, issue, evidence });
+        const memberCapture = createStateRecorder(roles.peer, evidence, results);
+        await scalarFieldJourney({
+          ...shared, team, issue, evidence, memberPage: roles.peer, memberId: roles.memberId,
+          capture: name => memberCapture(`${viewport.width}-${name}`),
+        });
+        await roles.context.close();
         await page.setViewportSize(viewport);
         await removeUsedStatus({ ...shared, team, issue });
         await deleteAppliedLabel({ ...shared, label, issue });
