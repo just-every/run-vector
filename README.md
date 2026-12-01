@@ -58,7 +58,7 @@ To start Vector again later, run `cd run-vector && rer dev`. The install line in
 
 Vector has its own release numbers: [tagged Vector releases](https://github.com/just-every/run-vector/tags) are separate from the CLI version. The clone follows `main`. To use a tagged release instead, choose its version tag and run `git checkout <version-tag>` in the checkout before `rer dev`; rer then uses the CLI pin recorded by that release.
 
-The first `rer dev` installs the pinned Node, pnpm and dependencies, makes you the local owner and prints a link that opens Vector signed in. There is nothing else to install and no provider account to set up.
+The first `rer dev` provisions the pinned tools and dependencies, makes you the local owner and prints a link that opens Vector signed in. No provider account is needed. If you already have a checkout or your network requires an npm mirror, use the [checkout instructions](docs/INSTALLER.md#start-from-an-existing-checkout).
 
 On a fresh checkout, `rer dev` prepares a local placeholder owner (`owner@run-vector.test`). To choose your own local owner instead, run this optional setup **before the first `rer dev`**, replacing the example mailbox. Choose another explicit port if 8787 is occupied.
 

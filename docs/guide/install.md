@@ -14,7 +14,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 Run this in each new terminal, or add it to your shell's startup file to keep it. You can also use `"$HOME/.local/bin/rer"` in place of `rer` for any command below, including reset and deploy.
 
-To start it again later, run the same line from the same folder, or `cd run-vector && rer dev`. The install line installs the current global rer launcher. This source checkout runs its own rer version pinned in `package.json`, so the launcher and the CLI used inside Vector can have different versions.
+To start it again later, run the same line from the same folder, or `cd run-vector && rer dev`. The install line installs the current global rer launcher. This source checkout runs its own rer version pinned in `package.json`, so the launcher and the CLI used inside Vector can have different versions. See the [checkout instructions](../INSTALLER.md#start-from-an-existing-checkout) if you have already cloned Vector or the pinned tools cannot be downloaded directly.
 
 Vector’s release numbers are separate from rer’s. The one line uses `main`. To use a [tagged Vector release](https://github.com/just-every/run-vector/tags) instead, choose its version tag and run `git checkout <version-tag>` in the checkout before `rer dev`. That release uses the rer pin in its own `package.json`.
 
@@ -30,7 +30,7 @@ The first time, Vector opens **Finish setting up Vector**. Check the workspace, 
 
 ## Stop, start and reset
 
-Stop Vector’s background development server with `rer dev --stop`. Start it again with `rer dev`; your data stays where it was.
+Press Ctrl-C in the terminal running Vector’s foreground development server. Start it again with `rer dev` to use the same local data.
 
 To start over, stop Vector, keep an export of anything you need (see [Your data](data.md)), then run `rer reset --yes`. Reset lists exactly what it removes before it removes it.
 

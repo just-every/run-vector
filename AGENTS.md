@@ -2,11 +2,11 @@
 
 ## Launch for review
 
-From this checkout, run `rer dev`. It installs and sets up a fresh checkout automatically. Allow the launch at least ten minutes; if the shell call times out, run `rer dev` again to resume. Give the owner `RER_READY` and the private `RER_OPEN` link in this chat. Do not run setup, reset or deploy just to launch a review. Stop a dev server only by its own PID when finished; never use a broad stop (owner rule, 17 October 2026). If `rer` is missing, install it with `npx -y @runeditrun/rer cli install` or the installer script at https://runeditrun.com/install.sh.
+From this checkout, run `rer dev`. It installs and sets up a fresh checkout automatically. Allow the launch at least ten minutes. A second invocation reuses a compatible running server and prints its readiness. Report the `RER_READY` address and keep `RER_OPEN` private on the computer running Vector. Do not run setup, reset or deploy just to launch a review. Stop the foreground process you started with Ctrl-C or by its own PID when finished (owner rule, 17 October 2026). For a missing launcher or a failed download, see [Start from an existing checkout](docs/INSTALLER.md#start-from-an-existing-checkout).
 
 ## Run it locally
 
-Use Node 22.20.0 and the published `rer` command. `rer install` provisions the pinned pnpm automatically. From this checkout:
+Use Node 22.20.0 and the published `rer` command. For a fresh checkout with a chosen local owner, run:
 
 ```sh
 rer install

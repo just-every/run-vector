@@ -502,7 +502,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "7890109c9dd8e4b30e8af9b298d1b069e8a1750580f4c3202ef66e1047ff4ded",
+      "sha256": "2ea819df6a866271074ac31b29b8dfcb68d856d31186f55db90aaf38b1fed909",
       "executable": false
     },
     "base-copies.json": {
@@ -614,7 +614,7 @@
       "executable": false
     },
     "docs/guide/install.md": {
-      "sha256": "85cc1fff7f38a1e314217e9abe7f5e3ca8a4eeebde019c8bafa45f9c73c8a937",
+      "sha256": "4f296e6cdba108bf6e838ec7303aa9f11c373778b0ef5b7c6c4941179da1a77e",
       "executable": false
     },
     "docs/guide/integrations.md": {
@@ -662,7 +662,7 @@
       "executable": false
     },
     "docs/INSTALLER.md": {
-      "sha256": "a43510f31d81452444b3aab74855b50b5fc1f31ddd5e13dfc17a807ddcebf817",
+      "sha256": "a9441210c828f9a9ccc600a178f227fea787d1c735c9572fbf01492d72346ad5",
       "executable": false
     },
     "docs/INTEGRATIONS.md": {
@@ -2678,7 +2678,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "f56afc74214234c75e8bb29f8c00e4de5a43bfacb927863acb081fec458cd47a",
+      "sha256": "576cc75b5a06fd6027483d7b46d0437fbdba34e051b7646a36f043abcd1d8250",
       "executable": false
     },
     "RELEASE.json": {
