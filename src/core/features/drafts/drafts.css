@@ -1,0 +1,25 @@
+.drafts-page {
+  padding: clamp(1rem, 4vw, 3rem);
+  max-width: 56rem;
+}
+
+.drafts-list {
+  list-style: none;
+  padding: 0;
+}
+
+.drafts-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-block-start: 1px solid var(--app-outline);
+  padding: 0.875rem 0;
+  overflow-wrap: anywhere;
+}
+
+.drafts-list p {
+  margin: 0.25rem 0 0;
+  color: var(--app-muted);
+  font-size: 0.875rem;
+}

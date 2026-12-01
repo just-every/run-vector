@@ -1,7 +1,9 @@
+import { env } from 'cloudflare:workers'
 import { expect, it } from 'vitest'
 import { contractWith } from '../contract-tags'
 import { collaborationFixture } from './collaboration-fixture'
-import { request } from './base-auth-fixture'
+import { request, signIn } from './base-auth-fixture'
+import { httpExport } from './http-archive-fixture'
 import { emptyNewIssueDraft } from '../../src/core/features/issues/ui/new-issue-draft'
 
 contractWith(it, 'ISSUE-028', 'account drafts use private native routes and reject stale writes after discard', async () => {
@@ -20,12 +22,15 @@ contractWith(it, 'ISSUE-028', 'account drafts use private native routes and reje
     revisions.push(saved.revision)
     expect(await f.data(f.bobCookie, path)).toEqual({ revision: saved.revision, value: values[index] })
     expect(await f.data(f.caraCookie, path)).toEqual({ revision: null, value: null })
+    const originalAccount = path + '?draftOwner=' + f.bob
+    expect((await f.any(f.caraCookie, originalAccount)).status).toBe(401)
+    expect((await f.any(f.caraCookie, originalAccount, 'PUT', { revision: null, value: values[index] })).status).toBe(401)
     expect((await f.any(f.caraCookie, path, 'DELETE', { revision: saved.revision })).status).toBe(409)
     expect((await request('/api' + path)).status).toBe(401)
   }
   expect((await f.data(f.bobCookie, '/drafts')).drafts).toHaveLength(2)
-  expect(await f.data(f.caraCookie, '/drafts')).toEqual({ drafts: [] })
-  expect(await f.data(f.cookie, '/drafts')).toEqual({ drafts: [] })
+  expect((await f.data(f.caraCookie, '/drafts')).drafts).toEqual([])
+  expect((await f.data(f.cookie, '/drafts')).drafts).toEqual([])
   for (const [index, path] of paths.entries()) {
     const remove = await f.any(f.bobCookie, path, 'DELETE', { revision: revisions[index] })
     expect(remove.status, await remove.clone().text()).toBe(200)
@@ -33,5 +38,36 @@ contractWith(it, 'ISSUE-028', 'account drafts use private native routes and reje
     expect(replay.status).toBe(409)
     expect(await replay.json()).toEqual({ ...await remove.json() as object, value: null })
   }
-  expect(await f.data(f.bobCookie, '/drafts')).toEqual({ drafts: [] })
+  expect((await f.data(f.bobCookie, '/drafts')).drafts).toEqual([])
+})
+
+contractWith(it, 'ISSUE-028', 'suspension hides drafts, workspace export omits them, and erasure removes them', async () => {
+  const f = await collaborationFixture()
+  const email = (await env.DB.prepare('SELECT email FROM operators WHERE id=?').bind(f.bob).first<string>('email'))!
+  const issue = await f.create()
+  const path = `/drafts/comments/${issue.identifier}`
+  const value = 'Private draft survives suspension'
+  expect((await f.any(f.bobCookie, path, 'PUT', { revision: null, value })).status).toBe(200)
+
+  const archive = await httpExport(f.call)
+  const manifest = archive[0]
+  expect(manifest.kind).toBe('manifest')
+  if (manifest.kind === 'manifest') expect(manifest.tables.some(table => table.name === 'account_drafts')).toBe(false)
+  expect(JSON.stringify(archive)).not.toContain(value)
+  const suspend = () => f.call(`/settings/operators/${f.bob}/suspend`, 'POST', { assignments: 'keep' })
+  expect((await suspend()).status).toBe(200)
+  expect((await f.any(f.bobCookie, path)).status).toBe(401)
+  expect((await f.data(f.cookie, '/drafts')).drafts).toEqual([])
+  expect((await f.call(`/settings/operators/${f.bob}/reactivate`, 'POST', {})).status).toBe(200)
+  const session = await signIn(email)
+  expect((await f.data(session, path)).value).toBe(value)
+
+  expect((await suspend()).status).toBe(200)
+  const subject = { email }
+  const preview = await f.call('/data/erasure/preview', 'POST', subject)
+  expect(preview.status).toBe(200)
+  const { confirmation } = await preview.json() as { confirmation: string }
+  const erased = await f.call('/data/erasure', 'POST', { subject, confirmation })
+  expect(erased.status, await erased.clone().text()).toBe(200)
+  expect(await env.DB.prepare('SELECT 1 FROM account_drafts WHERE operator_id=?').bind(f.bob).first()).toBeNull()
 })

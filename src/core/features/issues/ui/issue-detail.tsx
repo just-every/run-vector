@@ -339,6 +339,7 @@ function IssueInspector({
         {writable && <DeleteIssue issue={issue} onDeleted={onDeleted} onRefresh={onRefresh}/>}
         <div className="document-inspector-pair"><IssueSpecification scope={options?{workspaceId:options.workspace.id,operatorId:options.operator.id}:null} key={issue.identifier} identifier={issue.identifier} writable={writable} current={documentIssueDetailSchema.parse(issue).specification}/><DocumentsSection inspector parentKind="issue" parentId={issue.id}/></div><GithubLinks identifier={issue.identifier}/><Discussion writable={writable}
           key={issue.identifier + ":discussion"}
+          issueId={issue.id}
           identifier={issue.identifier}
           onRefresh={onRefresh}
         />

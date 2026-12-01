@@ -22,6 +22,7 @@
 @import "../features/streams/ui/streams.css";
 @import "../features/issues/ui/issues.css";
 @import "../features/issues/ui/new-issue.css";
+@import "../features/drafts/drafts.css";
 @import "../features/projects/ui/projects.css";
 @import "../features/search/ui/command-palette.css";
 @import "./ui/palette.css";

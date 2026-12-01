@@ -14,6 +14,7 @@ export type IntakeCustomerReportDraft = {
 
 export type NewIssueDraft = {
   mode: 'issue' | 'intake'
+  template: { id: string; version: number; name: string; subissueCount: number } | null
   intakeObservedAt: string
   intakeSummary: string
   intakeLink: string
@@ -38,6 +39,7 @@ export type NewIssueDraft = {
 
 export const emptyNewIssueDraft: NewIssueDraft = {
   mode: 'issue',
+  template: null,
   intakeObservedAt: '',
   intakeSummary: '',
   intakeLink: '',
@@ -68,6 +70,12 @@ export function parseNewIssueDraft(value: unknown): NewIssueDraft | null {
   if (!isRecord(value)) return null
   const mode = value.mode === undefined ? 'issue' : value.mode
   if (mode !== 'issue' && mode !== 'intake') return null
+  const template = value.template ?? null
+  if (template !== null && (!isRecord(template) || typeof template.id !== 'string' ||
+    typeof template.version !== 'number' || !Number.isSafeInteger(template.version) || template.version < 1 ||
+    typeof template.name !== 'string' || template.name.length > 120 ||
+    typeof template.subissueCount !== 'number' || !Number.isSafeInteger(template.subissueCount) ||
+    template.subissueCount < 0 || template.subissueCount > 50)) return null
   const intakeFields = [
     'intakeObservedAt',
     'intakeSummary',
@@ -91,7 +99,8 @@ export function parseNewIssueDraft(value: unknown): NewIssueDraft | null {
         !isRecord(row) ||
         typeof row.name !== 'string' ||
         typeof row.value !== 'string' ||
-        !['text', 'number', 'boolean'].includes(String(row.type)),
+        typeof row.type !== 'string' ||
+        !['text', 'number', 'boolean'].includes(row.type),
     )
   )
     return null
@@ -110,7 +119,7 @@ export function parseNewIssueDraft(value: unknown): NewIssueDraft | null {
   if (value.milestoneId !== undefined && typeof value.milestoneId !== 'string') return null
   if (value.startDate !== undefined && typeof value.startDate !== 'string') return null
   const priority = value.priority
-  if (!['urgent', 'high', 'medium', 'low', 'none'].includes(String(priority)))
+  if (typeof priority !== 'string' || !['urgent', 'high', 'medium', 'low', 'none'].includes(priority))
     return null
   const fields = [
     'title',
@@ -133,6 +142,12 @@ export function parseNewIssueDraft(value: unknown): NewIssueDraft | null {
     return null
   return {
     mode,
+    template: template === null ? null : {
+      id: template.id as string,
+      version: template.version as number,
+      name: template.name as string,
+      subissueCount: template.subissueCount as number,
+    },
     intakeObservedAt: (value.intakeObservedAt as string | undefined) ?? '',
     intakeSummary: (value.intakeSummary as string | undefined) ?? '',
     intakeLink: (value.intakeLink as string | undefined) ?? '',

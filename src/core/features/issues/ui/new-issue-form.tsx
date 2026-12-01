@@ -1,12 +1,13 @@
 import {IssueTemplateChoice} from '../../issue-templates/controls';
-import type {IssueTemplate} from '../../issue-templates/schema';
 import { preferenceSchema } from "../../views/schema";
 import { lastCreatedTeamKey, preferredTeam } from "./preferred-team";
 import { administrationSchema } from "../../administration/schema";
 import { useViewerTime } from '../../../app/viewer-time';
 import { MentionTextarea } from "../../notifications/ui/mention-textarea";
 import { useCanGoBack, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { draftAccountPath, draftOwnerHeader, draftSubmissionHeader, issueDraftSnapshot, newIssueDraftPath } from "../../drafts/schema";
+import { useAccountDraft } from "../../drafts/use-account-draft";
 import { ApiError, fetchJson, useApiResource } from "../../../app/api-client";
 import { workspaceOptionsSchema } from "../../../shared/workspace-options";
 import { issueDetailSchema } from "./data";
@@ -18,7 +19,6 @@ import {
   emptyNewIssueDraft,
   hasUnsavedDraft,
   newIssueDraftKey,
-  parseNewIssueDraft,
   type NewIssueDraft,
 } from "./new-issue-draft";
 
@@ -42,62 +42,39 @@ export function NewIssueForm() {
   const options = useApiResource("/api/options", workspaceOptionsSchema);
   const administration = useApiResource("/api/metadata", administrationSchema);
   const boardPreference = useApiResource("/api/preferences/board", preferenceSchema);
-  const [values, setValues] = useState<NewIssueDraft>(emptyNewIssueDraft);
   const [templateLoading,setTemplateLoading]=useState(false);
-  const [template,setTemplate]=useState<IssueTemplate|null>(null);
   const typedTemplateFields=useRef(new Set<string>());
-  const openingDefaults = useRef(emptyNewIssueDraft);
-  const [draftReady, setDraftReady] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [opening, setOpening] = useState<{ key: string; defaults: NewIssueDraft } | null>(null);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const storageKey = options.data
+  const storageKey = options.data && options.data.operator.role !== 'viewer'
     ? newIssueDraftKey(options.data.workspace.id, options.data.operator.id)
     : null;
+  const defaults = opening?.key === storageKey ? opening.defaults : emptyNewIssueDraft;
+  const draftOperatorId = options.data?.operator.id ?? '';
+  const draft = useAccountDraft(draftAccountPath(newIssueDraftPath, draftOperatorId), opening?.key === storageKey ? storageKey : null,
+    issueDraftSnapshot, values => hasUnsavedDraft(values, { ...defaults, mode: values.mode }), submitting);
+  const values = draft.value ?? defaults;
+  const { template } = values;
+  const setValues: Dispatch<SetStateAction<NewIssueDraft>> = next => draft.update(current =>
+    typeof next === 'function' ? next(current ?? defaults) : next,
+  );
 
   useEffect(() => {
-    if (!storageKey || draftReady || !options.data || !administration.data || !boardPreference.data) return;
-    const defaults = { ...emptyNewIssueDraft, teamId: preferredTeam(options.data, administration.data,
-      [boardPreference.data.filters.team]) };
+    if (!storageKey || opening?.key === storageKey || !options.data || !administration.data || !boardPreference.data) return;
+    const teamPreferences = [boardPreference.data.filters.team];
+    try {
+      const lastTeam = window.localStorage.getItem(lastCreatedTeamKey(options.data.workspace.id, options.data.operator.id));
+      if (lastTeam) teamPreferences.unshift(lastTeam);
+    } catch {
+      setStorageError("This browser could not read your last used team.");
+    }
+    const defaults = { ...emptyNewIssueDraft, teamId: preferredTeam(options.data, administration.data, teamPreferences) };
     const project = new URLSearchParams(window.location.search).get("project");
     if (project && options.data.projects.some(choice => choice.id === project)) defaults.projectId = project;
-    openingDefaults.current = defaults;
-    let draft = defaults;
-    try {
-      defaults.teamId = preferredTeam(options.data, administration.data, [
-        window.localStorage.getItem(lastCreatedTeamKey(options.data.workspace.id, options.data.operator.id)),
-        boardPreference.data.filters.team,
-      ]);
-      const stored = window.localStorage.getItem(storageKey);
-      const restored =
-        stored === null ? null : parseNewIssueDraft(JSON.parse(stored));
-      // Choosing Issue or Intake alone is not unsent content.
-      if (restored) {
-        const candidate = { ...restored, teamId: restored.teamId || defaults.teamId };
-        if (defaults.projectId) { candidate.projectId = defaults.projectId; candidate.mode = "issue"; }
-        if (hasUnsavedDraft(candidate, { ...defaults, mode: candidate.mode })) {
-          draft = candidate;
-          setNotice("Restored your unsent draft from this browser.");
-        }
-      }
-    } catch {
-      setStorageError("This browser could not read the unsent draft.");
-    }
-    setValues(draft);
-    setDraftReady(true);
-  }, [draftReady, storageKey, options.data, administration.data, boardPreference.data]);
-
-  useEffect(() => {
-    if (!draftReady || !storageKey) return;
-    try {
-      if (hasUnsavedDraft(values, { ...openingDefaults.current, mode: values.mode }))
-        window.localStorage.setItem(storageKey, JSON.stringify(values));
-      else window.localStorage.removeItem(storageKey);
-    } catch {
-      setStorageError("This browser could not save the unsent draft.");
-    }
-  }, [draftReady, storageKey, values]);
+    setOpening({ key: storageKey, defaults });
+  }, [opening, storageKey, options.data, administration.data, boardPreference.data]);
 
   const statuses = useMemo(
     () =>
@@ -116,7 +93,6 @@ export function NewIssueForm() {
   );
 
   const changeTeam = (teamId: string) => {
-    setTemplate(null);
     // A team change retains deliberate empty choices for workspace properties.
     if (values.statusId && !options.data?.statuses.some(status =>
       status.id === values.statusId && status.teamId === teamId && allowedStatusCategories.has(status.category)))
@@ -124,6 +100,7 @@ export function NewIssueForm() {
     setValues((current) => ({
       ...current,
       teamId,
+      template: null,
       statusId:
         current.statusId &&
         options.data?.statuses.some(
@@ -159,24 +136,19 @@ export function NewIssueForm() {
     setSubmitting(true);
     try {
       const isIntake = values.mode === "intake";
+      const revision = crypto.randomUUID();
       const issue = await fetchJson(
         isIntake ? "/api/intake" : "/api/issues",
         createdIssueSchema,
         {
           method: "POST",
-          headers: { "content-type": "application/json", ...(!isIntake ? { 'x-vector-page': 'issue' } : {}) },
+          headers: { "content-type": "application/json", [draftOwnerHeader]: draftOperatorId, [draftSubmissionHeader]: revision, ...(!isIntake ? { 'x-vector-page': 'issue' } : {}) },
           body: JSON.stringify(
             isIntake ? createIntakePayload(values, effectiveTimezone) : {...createIssuePayload({ ...values, cycleId: options.data?.teams.find(team => team.id === values.teamId)?.cyclesEnabled ? values.cycleId : "" }),...(template?{templateId:template.id,templateVersion:template.version}:{})},
           ),
         },
       );
-      try {
-        if (storageKey) window.localStorage.removeItem(storageKey);
-      } catch {
-        setStorageError(
-          "The issue was created, but this browser could not clear its draft.",
-        );
-      }
+      draft.submitted(revision);
       try {
         if (options.data) window.localStorage.setItem(
           lastCreatedTeamKey(options.data.workspace.id, options.data.operator.id), values.teamId);
@@ -239,7 +211,7 @@ export function NewIssueForm() {
       >
         <fieldset
           className="new-issue-controls"
-          disabled={submitting || !draftReady || templateLoading}
+          disabled={submitting || !draft.ready || templateLoading}
           aria-label="Issue creation fields"
         >
           <header className="new-issue-header">
@@ -261,9 +233,9 @@ export function NewIssueForm() {
                   : "Create issue"}
             </button>
           </header>
-          {notice ? (
+          {draft.message ? (
             <p className="new-issue-message" aria-live="polite">
-              {notice}
+              {draft.message}
             </p>
           ) : null}
           {storageError ? (
@@ -307,8 +279,8 @@ export function NewIssueForm() {
               Intake<span>Needs a decision</span>
             </label>
           </fieldset>
-          {values.mode==='issue'&&<IssueTemplateChoice key={values.teamId} values={values} setValues={setValues} onApplied={setTemplate} onBusy={setTemplateLoading} typed={typedTemplateFields.current}/>}
-          {template&&values.mode==='issue'&&<p role="status">{template.name} · {template.subissues.length} subissues will be created. <button type="button" onClick={()=>setTemplate(null)}>Remove template selection</button></p>}
+          {values.mode==='issue'&&<IssueTemplateChoice key={values.teamId} values={values} setValues={setValues} onApplied={choice => setValues(current => ({ ...current, template: { id: choice.id, version: choice.version, name: choice.name, subissueCount: choice.subissues.length } }))} onBusy={setTemplateLoading} typed={typedTemplateFields.current}/>}
+          {template&&values.mode==='issue'&&<p role="status">{template.name} · {template.subissueCount} subissues will be created. <button type="button" onClick={() => setValues({ ...values, template: null })}>Remove template selection</button></p>}
           <section className="new-issue-section">
             <label className="new-issue-title-field">
               Title<span>Required</span>

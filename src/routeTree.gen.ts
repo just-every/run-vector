@@ -17,6 +17,7 @@ import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppBoardRouteImport } from './routes/app.board'
 import { Route as AppCalendarRouteImport } from './routes/app.calendar'
 import { Route as AppCurrentRouteImport } from './routes/app.current'
+import { Route as AppDraftsRouteImport } from './routes/app.drafts'
 import { Route as AppInboxRouteImport } from './routes/app.inbox'
 import { Route as AppInsightsRouteImport } from './routes/app.insights'
 import { Route as AppIssuesRouteImport } from './routes/app.issues'
@@ -115,6 +116,11 @@ const AppCalendarRoute = AppCalendarRouteImport.update({
 const AppCurrentRoute = AppCurrentRouteImport.update({
   id: '/current',
   path: '/current',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDraftsRoute = AppDraftsRouteImport.update({
+  id: '/drafts',
+  path: '/drafts',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInboxRoute = AppInboxRouteImport.update({
@@ -433,6 +439,7 @@ export interface FileRoutesByFullPath {
   '/app/board': typeof AppBoardRouteWithChildren
   '/app/calendar': typeof AppCalendarRoute
   '/app/current': typeof AppCurrentRouteWithChildren
+  '/app/drafts': typeof AppDraftsRoute
   '/app/inbox': typeof AppInboxRouteWithChildren
   '/app/insights': typeof AppInsightsRoute
   '/app/issues': typeof AppIssuesRouteWithChildren
@@ -500,6 +507,7 @@ export interface FileRoutesByTo {
   '/signin': typeof SigninRoute
   '/app/board': typeof AppBoardRouteWithChildren
   '/app/calendar': typeof AppCalendarRoute
+  '/app/drafts': typeof AppDraftsRoute
   '/app/inbox': typeof AppInboxRouteWithChildren
   '/app/insights': typeof AppInsightsRoute
   '/app/new': typeof AppNewRoute
@@ -567,6 +575,7 @@ export interface FileRoutesById {
   '/app/board': typeof AppBoardRouteWithChildren
   '/app/calendar': typeof AppCalendarRoute
   '/app/current': typeof AppCurrentRouteWithChildren
+  '/app/drafts': typeof AppDraftsRoute
   '/app/inbox': typeof AppInboxRouteWithChildren
   '/app/insights': typeof AppInsightsRoute
   '/app/issues': typeof AppIssuesRouteWithChildren
@@ -638,6 +647,7 @@ export interface FileRouteTypes {
     | '/app/board'
     | '/app/calendar'
     | '/app/current'
+    | '/app/drafts'
     | '/app/inbox'
     | '/app/insights'
     | '/app/issues'
@@ -705,6 +715,7 @@ export interface FileRouteTypes {
     | '/signin'
     | '/app/board'
     | '/app/calendar'
+    | '/app/drafts'
     | '/app/inbox'
     | '/app/insights'
     | '/app/new'
@@ -771,6 +782,7 @@ export interface FileRouteTypes {
     | '/app/board'
     | '/app/calendar'
     | '/app/current'
+    | '/app/drafts'
     | '/app/inbox'
     | '/app/insights'
     | '/app/issues'
@@ -898,6 +910,13 @@ declare module '@tanstack/react-router' {
       path: '/current'
       fullPath: '/app/current'
       preLoaderRoute: typeof AppCurrentRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/drafts': {
+      id: '/app/drafts'
+      path: '/drafts'
+      fullPath: '/app/drafts'
+      preLoaderRoute: typeof AppDraftsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/inbox': {
@@ -1470,6 +1489,7 @@ interface AppRouteChildren {
   AppBoardRoute: typeof AppBoardRouteWithChildren
   AppCalendarRoute: typeof AppCalendarRoute
   AppCurrentRoute: typeof AppCurrentRouteWithChildren
+  AppDraftsRoute: typeof AppDraftsRoute
   AppInboxRoute: typeof AppInboxRouteWithChildren
   AppInsightsRoute: typeof AppInsightsRoute
   AppIssuesRoute: typeof AppIssuesRouteWithChildren
@@ -1503,6 +1523,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBoardRoute: AppBoardRouteWithChildren,
   AppCalendarRoute: AppCalendarRoute,
   AppCurrentRoute: AppCurrentRouteWithChildren,
+  AppDraftsRoute: AppDraftsRoute,
   AppInboxRoute: AppInboxRouteWithChildren,
   AppInsightsRoute: AppInsightsRoute,
   AppIssuesRoute: AppIssuesRouteWithChildren,

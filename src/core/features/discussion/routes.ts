@@ -1,5 +1,5 @@
 import { clearSubmittedDraft } from "../drafts/repository";
-import { draftSubmissionHeader } from "../drafts/schema";
+import { draftSubmissionHeader, submittedDraftRevision } from "../drafts/schema";
 import { descriptionAnchorSchema } from "./anchors";
 import { DescriptionAnchorError } from "./anchor-error";
 import { addReactionRoutes } from "../reactions/routes";
@@ -94,14 +94,15 @@ export function addDiscussionRoutes(app: Hono<AppEnvironment>) {
       );
     try {
       const issue = await requireIssueAccess(c.env.DB, c.req.param("identifier"), c.get("operatorId"));
+      const revision = submittedDraftRevision(c.req.header(draftSubmissionHeader));
       const id = await addComment(
         c.env.DB,
         issue.id,
         c.get("operatorId"),
         input.data.body,
         input.data.parentId,
-        !input.data.parentId && !input.data.anchor && c.req.header(draftSubmissionHeader) === '1'
-          ? db => [clearSubmittedDraft(db, c.get("operatorId"), issue.id)]
+        !input.data.parentId && !input.data.anchor && revision
+          ? db => [clearSubmittedDraft(db, c.get("operatorId"), revision, issue.id)]
           : undefined,
         input.data.anchor,
       );

@@ -16,7 +16,7 @@ CREATE INDEX account_drafts_issue ON account_drafts(issue_id);
 CREATE INDEX account_drafts_team ON account_drafts(team_id);
 CREATE INDEX account_drafts_operator ON account_drafts(operator_id);
 
-CREATE TRIGGER account_drafts_operator_erasure AFTER UPDATE OF removed_at ON operators
+CREATE TRIGGER account_drafts_operator_erasure AFTER UPDATE OF removed_at, suspended_at ON operators
 WHEN NEW.removed_at IS NOT NULL AND NEW.suspended_at IS NULL
 BEGIN
   DELETE FROM account_drafts WHERE operator_id = NEW.id;

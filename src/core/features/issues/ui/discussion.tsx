@@ -1,6 +1,9 @@
 import { Reactions, ReactionProvider } from "../../reactions/ui";
 import { MentionTextarea } from "../../notifications/ui/mention-textarea";
 import { useRef, useState } from "react";
+import { useRouteContext } from "@tanstack/react-router";
+import { commentDraftKey, commentDraftPath, commentDraftSnapshot, draftAccountPath, draftOwnerHeader, draftSubmissionHeader } from "../../drafts/schema";
+import { useAccountDraft } from "../../drafts/use-account-draft";
 import { useApiResource } from "../../../app/api-client";
 import { useHydrated } from '../../../app/initial-resources';
 import { NamedLinks } from "../../links/ui/named-links";
@@ -13,17 +16,19 @@ import { EmailReply } from "../../email-intake/ui/email-reply";
 
 export { CommentTimestamp } from "./discussion-thread";
 
-type DiscussionProps = {writable?:boolean;identifier:string;onRefresh:()=>void};
+type DiscussionProps = {writable?:boolean;identifier:string;issueId:string;onRefresh:()=>void};
 export function Discussion(props:DiscussionProps) {
   return <ReactionProvider identifier={props.identifier}><DiscussionContents {...props}/></ReactionProvider>;
 }
 function DiscussionContents({
   identifier,
+  issueId,
   onRefresh,
   writable = true,
 }: {
   writable?: boolean;
   identifier: string;
+  issueId: string;
   onRefresh: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -37,13 +42,12 @@ function DiscussionContents({
     onRefresh();
   }
   const { resource, busy, error, mutate } = useDiscussion(identifier, onRefresh);
-  const [filesOpen, setFilesOpen] = useState(false), [body, setBody] = useState("");
+  const { operator } = useRouteContext({ from: '/app' });
+  const draft = useAccountDraft(draftAccountPath(commentDraftPath(identifier), operator.id), writable ? commentDraftKey(operator.id, issueId) : null,
+    commentDraftSnapshot, body => body.trim().length > 0, busy);
+  const body = draft.value ?? "";
+  const [filesOpen, setFilesOpen] = useState(false);
   const [uploadError, setUploadError] = useState("");
-  const json = (method: string, body: unknown) => ({
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
   return (
     <section className="detail-section">
       <Reactions identifier={identifier} writable={writable} />
@@ -76,10 +80,16 @@ function DiscussionContents({
           ))
         : null}
       {writable && <form
+        id="comment-composer"
         className="issue-mutation-form comment-composer"
         onSubmit={(e) => {
           e.preventDefault();
-          void mutate("comments", json("POST", { body }), () => setBody(""));
+          const revision = crypto.randomUUID();
+          void mutate("comments", {
+            method: "POST",
+            headers: { "content-type": "application/json", [draftOwnerHeader]: operator.id, [draftSubmissionHeader]: revision },
+            body: JSON.stringify({ body }),
+          }, () => draft.submitted(revision));
         }}
       >
         <label>
@@ -89,15 +99,16 @@ function DiscussionContents({
             placeholder="Write a comment…"
             required
             maxLength={100000}
-            disabled={busy || !hydrated}
+            disabled={busy || !hydrated || !draft.ready}
             value={body}
-            onValueChange={setBody}
+            onValueChange={draft.update}
           />
         </label>
-        <button disabled={busy || !hydrated} type="submit">
+        <button disabled={busy || !hydrated || !draft.ready} type="submit">
           Add comment
         </button>
       </form>}
+      {writable && draft.message && <p role="status">{draft.message}</p>}
       {writable && email.data?.canReply && email.data.thread && <EmailReply identifier={identifier} requester={email.data.thread.requester} cc={email.data.thread.cc} onSent={emailSent} />}
       <NamedLinks writable={writable}
         identifier={identifier}

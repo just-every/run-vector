@@ -1,5 +1,5 @@
 import { clearSubmittedDraft } from '../drafts/repository'
-import { draftSubmissionHeader } from '../drafts/schema'
+import { draftSubmissionHeader, submittedDraftRevision } from '../drafts/schema'
 import {SettingsError} from '../settings/repository'
 import {z} from 'zod'
 import {createIssueFromRequest} from '../issue-templates/application'
@@ -20,6 +20,7 @@ const issueParamPattern = /^[A-Z]{2,10}-[1-9][0-9]*$/
 
 export async function createIssueRoute(context: Context<AppEnvironment>) {
   const input = await requestBody(context)
+  const revision = submittedDraftRevision(context.req.header(draftSubmissionHeader))
   return respondToMutation(
     context,
     async () => ({
@@ -29,8 +30,7 @@ export async function createIssueRoute(context: Context<AppEnvironment>) {
         input,
         new Date(),
         context.get('drainNotifications'),
-        context.req.header(draftSubmissionHeader) === '1'
-          ? db => [clearSubmittedDraft(db, context.get('operatorId'))]
+        revision ? db => [clearSubmittedDraft(db, context.get('operatorId'), revision)]
           : undefined,
       ),
       outcome: 'written' as const,

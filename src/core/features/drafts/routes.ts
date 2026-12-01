@@ -10,7 +10,8 @@ const discardSchema = z.strictObject({ revision: draftRevisionSchema })
 export function addDraftRoutes(app: Hono<AppEnvironment>) {
   app.get('/drafts', async c => {
     const operator = c.get('operator')
-    return c.json({ drafts: await listDrafts(c.env.DB, { workspaceId: operator.workspaceId, operatorId: operator.id }) })
+    const scope = { workspaceId: operator.workspaceId, operatorId: operator.id }
+    return c.json({ workspaceId: scope.workspaceId, drafts: await listDrafts(c.env.DB, scope) })
   })
 
   for (const kind of ['new-issue', 'comment'] as const) {

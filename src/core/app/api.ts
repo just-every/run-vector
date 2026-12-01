@@ -1,3 +1,4 @@
+import { draftOwnerHeader } from '../features/drafts/schema';
 import { addDraftRoutes } from '../features/drafts/routes';
 import {addRoadmapRoutes} from '../features/roadmap/routes';
 import {addAutomationRuleRoutes} from '../features/automation-rules/routes';
@@ -185,6 +186,11 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
         { error: "forbidden", message: "Same-origin mutation required." },
         403,
       );
+    // A tab whose native session was replaced cannot send its cached draft
+    // to the new account or receive that account's draft in its old UI.
+    const draftOwner = context.req.header(draftOwnerHeader) ?? context.req.query('draftOwner');
+    if (draftOwner !== undefined && draftOwner !== operator.id)
+      return context.json({ error: "unauthenticated", message: "Sign in again to continue." }, 401, { "Cache-Control": "no-store" });
     context.header("Cache-Control", "no-store");
     if (
       !(await admitRate(context.env.DB, "operator:" + operator.id, 600, 60_000))

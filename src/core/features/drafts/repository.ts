@@ -28,7 +28,7 @@ export async function readDraft(db: D1Database, scope: DraftScope, slot: Slot) {
 }
 
 export async function listDrafts(db: D1Database, scope: DraftScope) {
-  return (await db.prepare(`SELECT i.identifier, COALESCE(issue_team.name,t.name) AS team,
+  return (await db.prepare(`SELECT i.identifier, i.id AS issueId, COALESCE(issue_team.name,t.name) AS team,
     COALESCE(i.title, NULLIF(trim(json_extract(d.payload_json,'$.title')),''), 'Untitled issue') AS title,
     d.updated_at AS updatedAt,d.revision
     ${selectDrafts} AND d.payload_json IS NOT NULL AND ${visibleDraft}
@@ -57,11 +57,11 @@ export async function writeDraft(
 }
 
 /** The explicit composer submission clears its slot in the same D1 batch as the published record. */
-export function clearSubmittedDraft(db: D1Database, operatorId: string, issueId: string | null = null) {
+export function clearSubmittedDraft(db: D1Database, operatorId: string, revision: string, issueId: string | null = null) {
   return db.prepare(`INSERT INTO account_drafts
     (workspace_id,operator_id,slot,issue_id,revision,updated_at)
     SELECT workspace_id,id,?,?,?,? FROM operators WHERE id=? AND removed_at IS NULL
     ON CONFLICT(workspace_id,operator_id,slot) DO UPDATE SET team_id=NULL,payload_json=NULL,
       revision=excluded.revision,updated_at=excluded.updated_at`)
-    .bind(issueId ?? newIssueSlot.key, issueId, crypto.randomUUID(), new Date().toISOString(), operatorId)
+    .bind(issueId ?? newIssueSlot.key, issueId, revision, new Date().toISOString(), operatorId)
 }

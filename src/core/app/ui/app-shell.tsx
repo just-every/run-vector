@@ -43,7 +43,7 @@ type NavigationItem = {
     | '/app/initiatives'
     | '/app/issues'
     | '/app/triage'
-    | '/app/inbox'
+    | '/app/inbox' | '/app/drafts'
     | '/app/board' | '/app/insights' | '/app/calendar'
   label: string
   icon: string
@@ -60,6 +60,7 @@ const navigation: NavigationItem[] = [
   { to: '/app/board', label: 'Board', icon: '▥' },
   { to: '/app/triage', label: 'Triage', icon: '▹' },
   { to: '/app/inbox', label: 'Inbox', icon: '▣' },
+  { to: '/app/drafts', label: 'Drafts', icon: '▤' },
   { to: '/app/insights', label: 'Insights', icon: '▧' },
   { to: '/app/calendar', label: 'Calendar', icon: '▦' },
 ]
