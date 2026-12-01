@@ -67,6 +67,8 @@ export const matrix = {
   'intake.create': row('Create an intake item by hand or submit a request form (INTAKE-001, TRIAGE-004)', 'yes', 'yes', 'yes', 'invited-teams'),
   'intake.decide': row('Accept, defer, end a deferral or decline an intake item (INTAKE-005, INTAKE-006, INTAKE-007)', 'yes', 'yes', 'teams', 'no'),
   'sources.manage': row('Register, rotate or revoke a signal source and its signing secret (INTAKE-011)', 'yes', 'yes', 'no', 'no'),
+  'triage-routing.workspace': row('Define or change workspace routing rules (TRIAGE-002)', 'yes', 'yes', 'no', 'no'),
+  'triage-routing.team': row("Define or change a team's routing rules (TRIAGE-002)", 'yes', 'yes', 'team-setting', 'no'),
   'issue-templates.workspace': row('Create, edit or delete workspace issue and project templates (ISSUE-016, PROJ-012)', 'yes', 'yes', 'no', 'no'),
   'issue-templates.team': row('Create, edit or delete a team\'s issue and project templates (ISSUE-016, PROJ-012)', 'yes', 'yes', 'planning-setting', 'no'),
   'cycles.manage': row('Create, edit, complete or delete a cycle (CYCLE-001)', 'yes', 'yes', 'planning-setting', 'no'),

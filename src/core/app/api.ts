@@ -3,6 +3,7 @@ import {addAutomationRuleRoutes} from '../features/automation-rules/routes';
 import {addSlaRoutes} from '../features/slas/routes';
 import {addProjectDependencyRoutes} from '../features/project-dependencies/routes';
 import {addTriageResponsibilityRoutes} from '../features/triage-responsibility/routes';
+import {addTriageRoutingRoutes} from '../features/triage-routing/routes';
 import {addIssueTemplateRoutes} from '../features/issue-templates/routes';
 import {addAliasRoutes} from '../features/data/aliases/routes';
 import { addExportSettings } from '../features/report-exports/settings-routes';
@@ -405,6 +406,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
   addCustomFieldRoutes(app);
   addProjectDependencyRoutes(app);
   addTriageResponsibilityRoutes(app);
+  addTriageRoutingRoutes(app);
   addAutomationRuleRoutes(app);
   addSlaRoutes(app);
   addTeamMembershipRoutes(app);

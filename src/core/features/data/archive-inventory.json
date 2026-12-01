@@ -2466,6 +2466,14 @@
     "digest",
     "marker"
   ],
+  "triage_routing_settings": [
+    "id",
+    "workspace_id",
+    "team_id",
+    "version",
+    "rules_json",
+    "updated_at"
+  ],
   "bs_retired": [
     "digest",
     "invite",

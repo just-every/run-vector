@@ -25,7 +25,11 @@ export async function readSettingsResources(path: string, read: Read) {
     case 'notifications':
       reads.push(read('/api/settings/notifications'), read('/api/settings/notifications/channels'))
       break
-    case 'workspace': case 'labels': case 'housekeeping':
+    case 'workspace':
+      if (leads(role)) reads.push(read('/api/settings/triage-routing/workspace'))
+      if (role) reads.push(administration())
+      break
+    case 'labels': case 'housekeeping':
       if (role) reads.push(administration())
       break
     case 'people':

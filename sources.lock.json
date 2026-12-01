@@ -2605,6 +2605,10 @@
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "executable": false
     },
+    "migrations/core/0142_triage_routing.sql": {
+      "sha256": "ad8a3b03d061eab2fe79b7080121983d9fa0e3957d3b9e841a91a9e8603b3914",
+      "executable": false
+    },
     "OPERATIONS.json": {
       "sha256": "205c69bba11ed08ccfe98cf2cfa74d621cc5631015d3dc8176a5bb60dc51161e",
       "executable": false
@@ -3770,7 +3774,7 @@
       "executable": false
     },
     "src/core/app/api.ts": {
-      "sha256": "5b9004d60a3a9ccfca36c42b1b1d9ef6f9491c45a0bd57d79bc76daad5b87fa7",
+      "sha256": "b48fdc3605c6de9cd27c63e1ae4fb32daf2b6ac0257f6b71546e79482a1d3649",
       "executable": false
     },
     "src/core/app/app.css": {
@@ -3878,7 +3882,7 @@
       "executable": false
     },
     "src/core/app/settings-page-resources.server.ts": {
-      "sha256": "a420eb4ab0381f108e11d1a8b7b473830d4a4ba269999b1ffea02887ac99f82c",
+      "sha256": "60b6e0e00a8d9d92e6cce8b99d6b9bae5d2a657856c6c8bc0dc2a6b9fd2c578c",
       "executable": false
     },
     "src/core/app/site/brand/chrome.css": {
@@ -4750,7 +4754,7 @@
       "executable": false
     },
     "src/core/features/data/archive-inventory.json": {
-      "sha256": "830e521bb236df5378f4c036cb7dd29087ade76f9772582a1d3dfc8fc0e958b0",
+      "sha256": "436829bdc6a797fed8aa0abce2508d7c260bc608464481399b9bdca6fdbf75b9",
       "executable": false
     },
     "src/core/features/data/archive-inventory.mjs": {
@@ -4762,7 +4766,7 @@
       "executable": false
     },
     "src/core/features/data/archive-policy.mjs": {
-      "sha256": "cdca27d990d5672880f3ea88db5c291dc537893a039f69787285598aac47717a",
+      "sha256": "f877c044d066ce6975288235adbcb0bdc5cee26a8eecc0398fa1f98b7fed63cd",
       "executable": false
     },
     "src/core/features/data/archive-routes.ts": {
@@ -5734,7 +5738,7 @@
       "executable": false
     },
     "src/core/features/integrations/source-storage.ts": {
-      "sha256": "6937d1b02228e6304048b700d76c5a5ba9c404b64400f3039da95e3d29bd11cb",
+      "sha256": "6e4daa2aa1b78bb55daae6d4f7561b5829f0628d6c46e7c538e88b511144baff",
       "executable": false
     },
     "src/core/features/integrations/source-webhook-config.ts": {
@@ -6154,7 +6158,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/activity-changes.ts": {
-      "sha256": "ccef594851f178a7a544ebfaadad7896d1e65206f215e1c22b3a6dabdc75a77d",
+      "sha256": "2572247c1d3b230061fac847ad11c16122e271e7f864f3ba9c39a1c24e49d918",
       "executable": false
     },
     "src/core/features/issues/ui/board-actions.css": {
@@ -7182,7 +7186,7 @@
       "executable": false
     },
     "src/core/features/roles/doors.ts": {
-      "sha256": "968d04d447e26aa1f957b8259dde7ea941bf497a9d2038995131a08f387bbe5a",
+      "sha256": "faeed5fd85b39c32c9c03f7f637b370310146a9451aa86c89e1aeabe8eda58ad",
       "executable": false
     },
     "src/core/features/roles/enforcement.ts": {
@@ -7190,7 +7194,7 @@
       "executable": false
     },
     "src/core/features/roles/matrix.ts": {
-      "sha256": "ab8a28be335ab794ab08603cec16420734fa40808751d3ae52241fdbdc4658c0",
+      "sha256": "437c938269785cb5e4f419545f3aa20625f351c9998f1432348a1e5174c8ecfb",
       "executable": false
     },
     "src/core/features/roles/policy.ts": {
@@ -7198,7 +7202,7 @@
       "executable": false
     },
     "src/core/features/roles/settings-doors.ts": {
-      "sha256": "522f05625cfa0f6e3e9e91ac57b9bce77564e4bfe922eb83858df4ecb188e489",
+      "sha256": "666d0fe8fde45673eb1d2109ee6a9bf5c71cd0d32dc8741a7f5c29ad18ad3e48",
       "executable": false
     },
     "src/core/features/roles/visibility-database.ts": {
@@ -7522,7 +7526,7 @@
       "executable": false
     },
     "src/core/features/settings/ui/sections/workspace-section.tsx": {
-      "sha256": "441cb3c04aa5e3c669971d02da077507f303336b87d18374df0644aa67267b4b",
+      "sha256": "8eaf702f54a4b27d185891304dbb86e44035a0c5a67a53ff363192e505687b76",
       "executable": false
     },
     "src/core/features/settings/ui/settings-shell.css": {
@@ -7618,7 +7622,7 @@
       "executable": false
     },
     "src/core/features/settings/ui/teams/team-automation.tsx": {
-      "sha256": "3752792693cc492a1d6edd41f85b7330d8ea9ad42b261eb3c6cdc1b9c3b499be",
+      "sha256": "609d1a2cd974a635d23d90c45cc4d7c1a73834688a893abfdc85b15b8830849a",
       "executable": false
     },
     "src/core/features/settings/ui/teams/team-cycles-switch.tsx": {
@@ -7951,6 +7955,34 @@
     },
     "src/core/features/triage-responsibility/ui.tsx": {
       "sha256": "1dc27b262eae3e86fa0f517855851f23bda4fd6ddc5a9291b73268a8273d4f48",
+      "executable": false
+    },
+    "src/core/features/triage-routing/eligibility.ts": {
+      "sha256": "a5ca248c68b8d86ef9101d42349065e0c8a2808a8a4e9ff1621a71120b0c7768",
+      "executable": false
+    },
+    "src/core/features/triage-routing/panel.tsx": {
+      "sha256": "7b3c4becac2b755644815a6bb903ec0d0c40626fffa1f5213a5f7ecd8d17212d",
+      "executable": false
+    },
+    "src/core/features/triage-routing/routes.ts": {
+      "sha256": "70b4a3facbcbc88efaae42c5e4f69a407e4e21e3349c7ccf75deb0e033b8d289",
+      "executable": false
+    },
+    "src/core/features/triage-routing/routing.css": {
+      "sha256": "c1756d1f12cd01d5dab9a94f13c5b90476b2135368f3aad503cec58065c8813a",
+      "executable": false
+    },
+    "src/core/features/triage-routing/schema.ts": {
+      "sha256": "8d901155d22d9919c03826e4dbe6937fd9ca7c22038044b5d86baa29b74a102b",
+      "executable": false
+    },
+    "src/core/features/triage-routing/selection.ts": {
+      "sha256": "af249c2edb263f2f4e1368c2668ebf6e4aa3d9435fc3bfdad9796725904a27a9",
+      "executable": false
+    },
+    "src/core/features/triage-routing/settings.ts": {
+      "sha256": "72b74a8468484a67472cf6fb690b3c045570f21e0d61b630cca3d4dcf9eccf5c",
       "executable": false
     },
     "src/core/features/views/guest-scope.ts": {
@@ -10206,7 +10238,7 @@
       "executable": false
     },
     "tests/worker/source-ingest.test.ts": {
-      "sha256": "9c3f49b1aa7c97f793191bf2cbcd79071e11ccc4ab046e29f11acbe8482e14aa",
+      "sha256": "43003e9b843573f3c12759c1a1d41d9593e0537e5bcc775c656a5134a08056da",
       "executable": false
     },
     "tests/worker/sub-team-authority-journey.ts": {

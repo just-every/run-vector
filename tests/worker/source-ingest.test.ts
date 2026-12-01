@@ -4,6 +4,93 @@ import {exerciseErrorProviders} from './error-provider-journey';
 import {env} from 'cloudflare:workers';
 import {it,expect} from 'vitest';
 import {setupIntegrations} from './integration-fixture';
+import { actor, invite, request } from './base-auth-fixture';
+import type { IssueDetailData } from '../../src/core/features/issues/ui/data';
+import type { CurrentProjection } from '../../src/core/features/streams/projection';
+import type { RoutingRule, RoutingView } from '../../src/core/features/triage-routing/schema';
+
+it('[TRIAGE-002] ordered routing puts two source reports into different Needs decision queues once', async () => {
+  const f = await setupIntegrations();
+  const read = async <T>(response: Response): Promise<T> => {
+    expect(response.status, await response.clone().text()).toBe(200);
+    return response.json() as Promise<T>;
+  };
+  const home = f.initial.teams[0]!;
+  const makeTeam = async (name: string, identifierPrefix: string) =>
+    (await f.mutate('/settings/teams', 'POST', { name, identifierPrefix })).teams.find(t => t.identifierPrefix === identifierPrefix)!;
+  const reliability = await makeTeam('Reliability', 'RELIAB');
+  const support = await makeTeam('Support', 'SUPPORT');
+  const member = await invite('routing-member@triage.test', f.cookie);
+  const memberId = await actor(member);
+  const admin = await invite('routing-admin@triage.test', f.cookie, 'admin');
+  await read(await f.call('/settings/teams/' + home.id + '/members/' + memberId, 'PUT', { role: 'member' }));
+  const sentry = await f.source('synthetic-sentry');
+  const zendesk = await f.source('synthetic-zendesk');
+  const workspacePath = '/settings/triage-routing/workspace';
+  const teamPath = '/settings/triage-routing/' + home.id;
+  const first: RoutingRule = {
+    id: crypto.randomUUID(), name: 'Reliability errors', match: 'source', value: sentry.sourceId,
+    teamId: reliability.id, assigneeId: memberId, priority: 'urgent',
+  };
+  const second: RoutingRule = {
+    id: crypto.randomUUID(), name: 'Customer refunds', match: 'text', value: 'Refund pending',
+    teamId: support.id, assigneeId: f.owner, priority: 'high',
+  };
+  const teamRule = { ...first, id: crypto.randomUUID(), teamId: home.id };
+  const teamUpdate = { version: 0, rules: [teamRule] };
+  const workspaceUpdate = { version: 0, rules: [first, second] };
+
+  expect((await request('/api' + teamPath, 'PUT', teamUpdate, member)).status).toBe(403);
+  expect((await read<RoutingView>(await f.call(teamPath))).rules).toEqual([]);
+  await read(await f.call('/settings/teams/' + home.id + '/permissions', 'PUT', { settings: 'all_members', planning: 'team_owners' }));
+  await read(await request('/api' + teamPath, 'PUT', teamUpdate, member));
+  expect((await read<RoutingView>(await f.call(teamPath))).rules).toEqual([teamRule]);
+  expect((await request('/api' + workspacePath, 'PUT', workspaceUpdate, member)).status).toBe(403);
+  const saved = await read<RoutingView>(await f.call(workspacePath));
+  expect(saved.rules).toEqual([]);
+  expect(saved.assignees.some(person => person.id === memberId)).toBe(true);
+  await read(await f.call(workspacePath, 'PUT', workspaceUpdate));
+
+  type Publication = { identifier: string; evidenceRevisionId: string; reused: boolean };
+  const report = {
+    teamId: home.id, sourceRecordId: 'report', sourceRevisionId: 'first',
+    observedAt: '2026-10-01T02:00:00.000Z', title: 'Reported failure', summary: 'REFUND PENDING',
+  };
+  const routedSentry = await read<Publication>(await f.signed(sentry, report));
+  const routedZendesk = await read<Publication>(await f.signed(zendesk, report));
+  const current = async () => (await read<CurrentProjection>(await f.call('/current'))).sections['needs-decision'];
+  const detail = async (id: string) => read<IssueDetailData>(await f.call('/issues/' + id));
+  const history = (issue: IssueDetailData) => issue.activity.filter(entry => entry.kind === 'triage.routed');
+  for (const [publication, rule, team] of [[routedSentry, first, reliability], [routedZendesk, second, support]] as const) {
+    expect(publication.identifier).toMatch(new RegExp('^' + team.identifierPrefix + '-'));
+    expect((await current()).filter(item => item.team.id === team.id)).toEqual([expect.objectContaining({
+      identifier: publication.identifier, priority: rule.priority, assignee: expect.objectContaining({ id: rule.assigneeId }),
+      status: expect.objectContaining({ category: 'intake' }),
+    })]);
+    expect(history(await detail(publication.identifier))).toEqual([expect.objectContaining({
+      nextValue: { ruleId: rule.id, ruleName: rule.name },
+    })]);
+  }
+
+  const versions = await read<RoutingView>(await f.call(workspacePath));
+  expect(versions.rules).toEqual([first, second]);
+  const reordered = { version: versions.version, rules: [second, { ...first, name: 'Renamed rule' }] };
+  await read(await request('/api' + workspacePath, 'PUT', reordered, admin));
+  expect((await f.call(workspacePath, 'PUT', workspaceUpdate)).status).toBe(409);
+
+  f.restart();
+  expect(await read<Publication>(await f.signed(sentry, report))).toEqual({ ...routedSentry, reused: true });
+  expect((await detail(routedSentry.identifier)).evidence).toHaveLength(1);
+  expect((await current()).map(item => item.identifier).sort()).toEqual([routedSentry.identifier, routedZendesk.identifier].sort());
+  const revision = await read<Publication>(await f.signed(sentry, { ...report, sourceRevisionId: 'second' }));
+  expect(revision.identifier).toBe(routedSentry.identifier);
+  expect(history(await detail(routedSentry.identifier))).toEqual([expect.objectContaining({
+    nextValue: { ruleId: first.id, ruleName: first.name },
+  })]);
+  const afterReorder = await read<Publication>(await f.signed(sentry, { ...report, sourceRecordId: 'second-report' }));
+  expect((await current()).find(item => item.identifier === afterReorder.identifier)?.team.id).toBe(support.id);
+});
+
 it('[ERROR-001 INTAKE-001 INTAKE-002 INTAKE-003 INTAKE-011] signed native source publication and replay are atomic, source-attributed and restart-safe',async()=>{
  const f=await setupIntegrations(),config=await f.source(),input={teamId:f.initial.teams[0].id,title:'Source signal',sourceRecordId:'record-a',sourceRevisionId:'rev-1',observedAt:'2026-10-01T02:00:00.000Z',measurements:{errors:5},assertions:{cause:{value:'Source hypothesis',attribution:'source'}}};
  expect((await f.signed(config,input,{},true)).status).toBe(401);expect((await f.signed(config,{...input,title:''})).status).toBe(400);

@@ -4,6 +4,7 @@ import type { Administration } from '../../../administration/schema';
 import { TeamEmailIntake } from '../../../email-intake/ui/team-email-intake';
 import { TeamHousekeeping } from '../../../housekeeping/panel';
 import { GitRules } from './git-rules';
+import { TriageRoutingRules } from '../../../triage-routing/panel';
 
 /**
  * Automation: auto-close and auto-archive (Owners and Admins, C3), Git rules and email intake (whoever may change the
@@ -15,6 +16,7 @@ export function TeamAutomation({ data, team }: { data: Administration; team: Adm
     {leads && !team.archivedAt && <TeamHousekeeping data={data} team={team} />}
     {!team.archivedAt && teamAccess(data,team).settings && <TeamSla data={data} team={team}/>}
     {!team.archivedAt && <GitRules teamId={team.id} />}
+    {!team.archivedAt && <TriageRoutingRules teamId={team.id} />}
     <TeamEmailIntake teamId={team.id} teamName={team.name} archived={team.archivedAt !== null} />
   </div>;
 }
