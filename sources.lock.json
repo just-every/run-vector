@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "d56aaf0af7404891d6da1d6e7018704166bf3a8e1df8a6bf0b72d827e5d2dcea",
+      "sha256": "00027b1c3c1325271c826b43969119103633d2cb7c71c904da5e5a1d9b1d7e04",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "4eb3ae66741c68ed4e1a976fd45743800530fbd4955edecc498967325d6d4da0",
+      "sha256": "110dd0f125b5a89f9cf3d015f6a155709323b8607e563d55adf3e4a2cae22008",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "50cff225807f491e98d45573048696c38933753de1a6954ce0f4b5616508b485",
+      "sha256": "8c78a8bb74a383f633a8aeab4b8b473836aeba73e808c413e98898d66b4d8aed",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -10278,7 +10278,11 @@
       "executable": false
     },
     "tests/worker/team-cycles-journey.ts": {
-      "sha256": "0a5d7affe909fe3ab180dc232e891e0fa9eca092bc81e2b0fdd9f48755ae7527",
+      "sha256": "9b4d6302b1689f6677f67c0679771b2aab330bec1d62dc6aa454e696d6b3e9df",
+      "executable": false
+    },
+    "tests/worker/team-estimate-scale.test.ts": {
+      "sha256": "7a6f6194d323e7875cecbc0acff11cc08c2bd39cf18893ab08bf6582825b7166",
       "executable": false
     },
     "tests/worker/team-membership-journey.ts": {
