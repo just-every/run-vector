@@ -1,3 +1,5 @@
+import { clearSubmittedDraft } from "../drafts/repository";
+import { draftSubmissionHeader } from "../drafts/schema";
 import { descriptionAnchorSchema } from "./anchors";
 import { DescriptionAnchorError } from "./anchor-error";
 import { addReactionRoutes } from "../reactions/routes";
@@ -98,7 +100,9 @@ export function addDiscussionRoutes(app: Hono<AppEnvironment>) {
         c.get("operatorId"),
         input.data.body,
         input.data.parentId,
-        undefined,
+        !input.data.parentId && !input.data.anchor && c.req.header(draftSubmissionHeader) === '1'
+          ? db => [clearSubmittedDraft(db, c.get("operatorId"), issue.id)]
+          : undefined,
         input.data.anchor,
       );
       if (c.req.header('x-vector-projection') === 'discussion') {

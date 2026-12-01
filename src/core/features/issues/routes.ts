@@ -1,3 +1,5 @@
+import { clearSubmittedDraft } from '../drafts/repository'
+import { draftSubmissionHeader } from '../drafts/schema'
 import {SettingsError} from '../settings/repository'
 import {z} from 'zod'
 import {createIssueFromRequest} from '../issue-templates/application'
@@ -27,6 +29,9 @@ export async function createIssueRoute(context: Context<AppEnvironment>) {
         input,
         new Date(),
         context.get('drainNotifications'),
+        context.req.header(draftSubmissionHeader) === '1'
+          ? db => [clearSubmittedDraft(db, context.get('operatorId'))]
+          : undefined,
       ),
       outcome: 'written' as const,
     }),

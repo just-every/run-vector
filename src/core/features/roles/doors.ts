@@ -255,6 +255,14 @@ export const doors: Door[] = [
   { method: 'PATCH', path: '/settings/teams/:id/statuses/:statusId', row: 'teams.workflow', teams: team('id') },
   { method: 'DELETE', path: '/settings/teams/:id/statuses/:statusId', row: 'teams.workflow', teams: team('id') },
   // Issues
+  { method: 'PUT', path: '/drafts/new-issue', row: 'issues.write', teams: async request => {
+    const value = await field(request, 'value')
+    const id = value && typeof value === 'object' && 'teamId' in value ? text(value.teamId) : undefined
+    return teamsOf(request.db, request.actor, id ? [id] : [])
+  } },
+  { method: 'PUT', path: '/drafts/comments/:identifier', row: 'issues.write', teams: issue },
+  { method: 'DELETE', path: '/drafts/new-issue', row: null, page: 'account' },
+  { method: 'DELETE', path: '/drafts/comments/:identifier', row: null, page: 'account', teams: issue },
   { method: 'POST', path: '/issues', row: 'issues.write', teams: bodyTeam },
   { method: 'PATCH', path: '/issues/:identifier', row: async request => (await request.body() as { cycleId?: unknown } | undefined)?.cycleId !== undefined ? 'cycles.commit' : 'issues.write', teams: issue },
   ...(['/issues/:identifier/dependencies', '/issues/:identifier/links', '/issues/:identifier/subissues', '/issues/:identifier/duplicate', '/issues/:identifier/description-restore'] as const)

@@ -1,3 +1,4 @@
+import { addDraftRoutes } from '../features/drafts/routes';
 import {addRoadmapRoutes} from '../features/roadmap/routes';
 import {addAutomationRuleRoutes} from '../features/automation-rules/routes';
 import {addSlaRoutes} from '../features/slas/routes';
@@ -370,6 +371,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
   app.post("/issues/:identifier/dependencies", addDependencyRoute);
   app.delete("/issues/:identifier/dependencies", removeDependencyRoute);
   addDiscussionRoutes(app);
+  addDraftRoutes(app);
   addDescriptionHistoryRoutes(app);
   addIssueDeletionRoutes(app);
   addDuplicateRoutes(app);

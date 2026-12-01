@@ -1,3 +1,5 @@
+import { clearSubmittedDraft } from "../drafts/repository";
+import { draftSubmissionHeader } from "../drafts/schema";
 import { requireIssueProjection } from "../issues/projection-access";
 import { IssueAccessError } from "../issues/access";
 import { isMutationAccessError } from "../auth/mutation-database";
@@ -25,6 +27,10 @@ export async function createOperatorIntakeRoute(
       context.env.DB,
       context.get("operatorId"),
       parsed.data,
+      new Date(),
+      context.req.header(draftSubmissionHeader) === '1'
+        ? db => [clearSubmittedDraft(db, context.get("operatorId"))]
+        : undefined,
     );
     const issue = await getIssueDetail(
       context.env.DB,
