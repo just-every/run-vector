@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
 import { env } from 'cloudflare:workers';
+import { Hono } from 'hono';
+import { createApiApp } from '../../src/core/app/api';
 import { requestFormSchema, requestFormsSchema } from '../../src/core/features/request-forms/schema';
 import { issueDetailSchema } from '../../src/core/features/issues/ui/data';
 import type { CurrentProjection } from '../../src/core/features/streams/projection';
 import { setupAdministration } from './administration-fixture';
-import { confirm, mailToken, request } from './base-auth-fixture';
+import { bindings, confirm, mailToken, origin, request } from './base-auth-fixture';
 import { beforeCommit } from './removal-interleaving';
 import { archiveRows, finalBody, freshTarget, httpExport, stageArchive, targetCall, targetSignIn } from './http-archive-fixture';
 import { roleWorkspace, snapshot } from './role-fixture';
@@ -151,16 +153,26 @@ it('[TRIAGE-004 ROLE-009] management follows the current team permission and sta
     env.DB.prepare("INSERT INTO teams(id,workspace_id,name,identifier_prefix,created_at,updated_at) SELECT ?,?,'Other team','OTHER',created_at,updated_at FROM teams WHERE id=?").bind(foreignTeam, foreignWorkspace, w.team.id),
     env.DB.prepare("INSERT INTO team_request_forms SELECT ?,?,name,help_text,description_template,fields_json,published,version,created_at,updated_at FROM team_request_forms WHERE id=?").bind(foreignForm, foreignTeam, form.id),
   ]);
-  const published = requestFormsSchema.parse(await (await w.call('/intake/forms')).json());
+  // Bootstrap rejects a second workspace. Exercise the native router's own
+  // session and workspace fences against this synthetic database.
+  const router = new Hono().route('/api', createApiApp());
+  const local = (path: string, method = 'GET', body?: unknown) => router.request(origin + '/api' + path, {
+    method,
+    headers: { cookie: w.cookie, host: new URL(origin).host, Origin: origin, 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }, bindings);
+  const listed = await local('/intake/forms');
+  expect(listed.status, await listed.clone().text()).toBe(200);
+  const published = requestFormsSchema.parse(await listed.json());
   expect(published.filter(row => row.teamId === w.team.id)).toHaveLength(3);
   expect(published.some(row => row.id === foreignForm)).toBe(false);
   const foreignSettings = `/settings/teams/${foreignTeam}/request-forms`;
   const tables = ['team_request_forms', 'audit_records', 'administration_audit_details', 'issues', 'evidence_revisions'];
   const before = await snapshot(tables);
-  expect((await w.call(foreignSettings)).status).toBe(404);
-  expect((await w.call(foreignSettings, 'POST', input)).status).toBe(404);
-  expect((await w.call(`${foreignSettings}/${foreignForm}`, 'PUT', { ...input, expectedVersion: 2 })).status).toBe(404);
-  expect((await w.call('/intake', 'POST', {
+  expect((await local(foreignSettings)).status).toBe(404);
+  expect((await local(foreignSettings, 'POST', input)).status).toBe(404);
+  expect((await local(`${foreignSettings}/${foreignForm}`, 'PUT', { ...input, expectedVersion: 2 })).status).toBe(404);
+  expect((await local('/intake', 'POST', {
     teamId: foreignTeam, title: 'Foreign request',
     requestForm: { id: foreignForm, version: 2, answers: [{ label: 'Resource', value: 'Project' }] },
   })).status).toBe(404);
