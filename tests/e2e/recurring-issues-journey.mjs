@@ -16,6 +16,9 @@ export async function recurringIssuesJourney({page:owner,peer:page,memberId,proj
   const template = await api(owner,'/issue-templates','POST',{
     name:'Weekly review template',teamId:team.id,defaults:{title:'Review open work'},
   });
+  const replacement = await api(owner,'/issue-templates','POST',{
+    name:'Updated review template',teamId:team.id,defaults:{title:'Review pending work',assigneeOperatorId:null,projectId:null},
+  });
   const url = base+'/app/settings/teams/'+team.id+'/planning';
   await beforePrivateNavigation(page,base+'/app/settings/teams');
   await page.goto(base+'/app/settings/teams');
@@ -43,6 +46,9 @@ export async function recurringIssuesJourney({page:owner,peer:page,memberId,proj
   await expect(form.getByLabel('Project')).toHaveValue(project.id);
   await expect(form.getByLabel('Due in (days)')).toHaveValue('2');
   await expect(form.getByLabel('Skip while the previous issue is open')).toBeChecked();
+  await form.getByLabel('Issue template').selectOption(replacement.id);
+  await expect(form.getByLabel('Assignee')).toHaveValue(memberId);
+  await expect(form.getByLabel('Project')).toHaveValue(project.id);
   await form.getByLabel('Repeat every (weeks)').fill('2');
   await form.getByRole('button',{name:'Save schedule'}).click();
   await expect(row).toContainText('Every 2 weeks on Wednesday');
@@ -53,5 +59,7 @@ export async function recurringIssuesJourney({page:owner,peer:page,memberId,proj
   await row.getByRole('button',{name:'End Weekly review'}).click();
   await row.getByRole('button',{name:'Confirm end'}).click();
   await expect(row).toContainText('Ended');
-  assert.equal((await api(page,'/settings/teams/'+team.id+'/recurring-issues')).series[0].state,'ended');
+  const saved = (await api(page,'/settings/teams/'+team.id+'/recurring-issues')).series[0];
+  assert.equal(saved.state,'ended');
+  assert.equal(saved.templateId,replacement.id);
 }

@@ -2485,7 +2485,8 @@
     "last_issue_id",
     "last_outcome",
     "created_at",
-    "updated_at"
+    "updated_at",
+    "failed_slot"
   ],
   "recurring_issue_restore_holds": [
     "series_id"

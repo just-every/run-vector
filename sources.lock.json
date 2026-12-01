@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "28ab86d9fcf5e94259331312f870a655a800ee5526487f4efedd8ce34f54e052",
+      "sha256": "9f0cf108c20f5f5fe445ffa43e779e05604068f3c4a94b0704b5176a4f5fc92f",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "69c42b20767fa136c5b6a37c9db39801711e1489c279dac9725604d7d090bb9f",
+      "sha256": "b1c68d001f3909b50145b4321a5c97691270fb88632c7df7ba2ae2bdfee83789",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "75bb53c234984dfb7cb17fda74d3bb0cb77f249896bd873156c45946dcb47d89",
+      "sha256": "79ab727743f9dd84257d3394c1248a21da39c17e3de94484e7b3a0f07bf6877a",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -2038,7 +2038,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "13c826a087c013cf7bd4adf07a4ed83980fd61457589ef93b97a600829656863",
+      "sha256": "d6facfe3c5e5dd4f7657dbf09ca8d5d8460a57e6084a9b58124cc6fe24f6f9be",
       "executable": false
     },
     "migrations/core/0001_data_spine.sql": {
@@ -2607,6 +2607,10 @@
     },
     "migrations/core/0142_recurring_issues.sql": {
       "sha256": "7b7fbae5a1b5f3ef31826f66525e398a64d006639b37b16f326a5fcfbc802709",
+      "executable": false
+    },
+    "migrations/core/0143_recurring_issue_failure.sql": {
+      "sha256": "3bc2c900685bc486b0c2d7574f8d366c3330c443f78adc3f89cf1c8045e26ffe",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -4754,7 +4758,7 @@
       "executable": false
     },
     "src/core/features/data/archive-inventory.json": {
-      "sha256": "4000dac718c4bf3400278acd2094d0a6db473a55df47c061cd6e4438db682122",
+      "sha256": "3a81238c61088dad71135b7330691684ad574bdd4f89163d72f5e1bf609903ea",
       "executable": false
     },
     "src/core/features/data/archive-inventory.mjs": {
@@ -7046,11 +7050,11 @@
       "executable": false
     },
     "src/core/features/recurring-issues/controls.tsx": {
-      "sha256": "5b3453394db23b08cc03d5babc0f4b0b5c036ea39aeb1db51da819c986e1d212",
+      "sha256": "ad1a35d1f99dc29bc64b00f37bb3c92e46d6e18eecdca4f21752a8343d2070fd",
       "executable": false
     },
     "src/core/features/recurring-issues/repository.ts": {
-      "sha256": "65e64f27d474539b21bcdedbe1b4ecbfb984f235013980ed60d5153fedfc8565",
+      "sha256": "96620753835b89385d25cb4045d2c22ebaca95fcb15000c10b7313e00b28b7d9",
       "executable": false
     },
     "src/core/features/recurring-issues/routes.ts": {
@@ -7058,11 +7062,11 @@
       "executable": false
     },
     "src/core/features/recurring-issues/scheduled.ts": {
-      "sha256": "91c2022c778317a3683eb9b58d4aa8bd9ff589688d54682bde0738b5d133a104",
+      "sha256": "351469084c1ad358fbc9476a7c6659ef7e20a0bc7fb16c8b1d5d1b141e786022",
       "executable": false
     },
     "src/core/features/recurring-issues/schema.ts": {
-      "sha256": "154f3ec2fd7d8e2028e3c94e940786a14f86acd9c3abeb633385afda7daa8066",
+      "sha256": "546bd1d9904aa4509063478d49adc5309c705e6a8eec64e58ff90aa010def012",
       "executable": false
     },
     "src/core/features/related/repository.ts": {
@@ -9146,7 +9150,7 @@
       "executable": false
     },
     "tests/e2e/recurring-issues-journey.mjs": {
-      "sha256": "4c1333e99800ee60cc7b2b2aea8369df0c32e26cebdaf521e2b8d59eb9aefc2e",
+      "sha256": "dd79df2be875b0f2c2c20b510be63d65a0253c0b64836280df25d891c504ed47",
       "executable": false
     },
     "tests/e2e/reference-access-cells.mjs": {
@@ -10082,7 +10086,7 @@
       "executable": false
     },
     "tests/worker/recurring-issues.test.ts": {
-      "sha256": "8084205722d6175aa86362c4c41a8fb7ee8395a3bbc8245f5a37f89a23b0b7c6",
+      "sha256": "1d5e2706c9f7a1da4d3c81eb1325d13f398684eb2dfab782c50fd6cec7f088f7",
       "executable": false
     },
     "tests/worker/reference-scenario.ts": {

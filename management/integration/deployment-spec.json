@@ -862,6 +862,12 @@
       "name": "0142_recurring_issues.sql",
       "sha256": "7b7fbae5a1b5f3ef31826f66525e398a64d006639b37b16f326a5fcfbc802709",
       "sql": "CREATE TABLE recurring_issue_series (\n  id TEXT PRIMARY KEY,\n  workspace_id TEXT NOT NULL REFERENCES workspace_settings(id),\n  team_id TEXT NOT NULL REFERENCES teams(id),\n  operator_id TEXT NOT NULL REFERENCES operators(id),\n  configuration_json TEXT NOT NULL CHECK(json_valid(configuration_json)),\n  state TEXT NOT NULL CHECK(state IN ('active','paused','ended')),\n  version INTEGER NOT NULL DEFAULT 1 CHECK(version > 0),\n  anchor_day TEXT NOT NULL,\n  starts_at TEXT NOT NULL,\n  last_slot TEXT,\n  last_issue_id TEXT,\n  last_outcome TEXT CHECK(last_outcome IN ('created','skipped_open','blocked')),\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\nCREATE INDEX recurring_issue_team ON recurring_issue_series(workspace_id,team_id);\nCREATE INDEX recurring_issue_active ON recurring_issue_series(team_id) WHERE state='active';\n\n-- Restore keeps the configuration and slot receipt but requires an explicit resume.\nCREATE TABLE recurring_issue_restore_holds (\n  series_id TEXT PRIMARY KEY REFERENCES recurring_issue_series(id)\n);\nCREATE TRIGGER recurring_issue_restore_complete AFTER INSERT ON vector_restore_status BEGIN\n  INSERT OR IGNORE INTO recurring_issue_restore_holds(series_id)\n  SELECT id FROM recurring_issue_series WHERE state='active';\nEND;\nCREATE TRIGGER recurring_issue_restore_updated AFTER UPDATE OF effects_held ON vector_restore_status WHEN NEW.effects_held=1 BEGIN\n  INSERT OR IGNORE INTO recurring_issue_restore_holds(series_id)\n  SELECT id FROM recurring_issue_series WHERE state='active';\nEND;\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0143_recurring_issue_failure.sql",
+      "sha256": "3bc2c900685bc486b0c2d7574f8d366c3330c443f78adc3f89cf1c8045e26ffe",
+      "sql": "-- Preserve the most recent failed attempt separately from the settled slot.\nALTER TABLE recurring_issue_series ADD COLUMN failed_slot TEXT;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

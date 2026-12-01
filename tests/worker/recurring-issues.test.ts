@@ -35,7 +35,11 @@ it('[AUTO-001] a Member schedules a template, creates one issue per workspace-lo
   await refused(() => member.call(`/settings/teams/${foreign.id}/recurring-issues`,'POST',input),404,'Private team is concealed');
   const series = await json(member.call(url,'POST',input),201);
   const read = async () => (await json(member.call(url))).series.find((item: {id:string}) => item.id === series.id);
-  const issues = async () => (await json(member.call(`/issues?team=${teamId}&q=Weekly%20review%20occurrence`))).issues;
+  const issues = async () => {
+    const query = `/issues?team=${teamId}&q=Weekly%20review%20occurrence`;
+    const lists = await Promise.all([json(member.call(query)),json(member.call(query+'&category=completed'))]);
+    return lists.flatMap(list=>list.issues);
+  };
   const update = (method: 'PUT' | 'PATCH', body: unknown) => member.call(url+'/'+series.id,method,body);
 
   // The workspace’s Sunday slot runs on Monday in UTC.
@@ -106,6 +110,34 @@ it('[AUTO-001] overlapping daily slots recheck the previous occurrence before cr
   const list = await json(owner.call(`/issues?team=${team.id}&q=Concurrent%20daily%20occurrence`));
   expect(list.issues).toHaveLength(1);
   expect((await json(owner.call(url))).series[0]).toMatchObject({lastSlot:'2031-02-02'});
+}, 90_000);
+
+it('[AUTO-001] a failed occurrence rolls back its issue and stays visible until retried', async () => {
+  const { team, people: { owner } } = await roleWorkspace();
+  await json(owner.call('/settings','PATCH',{timezone:'UTC'}));
+  const template = await json(owner.call('/issue-templates','POST',{
+    name:'Retry template',teamId:team.id,defaults:{title:'Retry occurrence'},subissues:[{title:'Retry child'}],
+  }),201);
+  const url = `/settings/teams/${team.id}/recurring-issues`;
+  const series = await json(owner.call(url,'POST',{
+    name:'Retry daily',templateId:template.id,time:'12:00',cadence:{kind:'daily'},
+    projectId:null,assigneeOperatorId:null,dueOffsetDays:null,skipWhileOpen:false,
+  }),201);
+  const db = bindings.DB;
+  const count = async () => db.prepare('SELECT count(*) n FROM issues WHERE team_id=?').bind(team.id).first<number>('n');
+  const read = async () => (await json(owner.call(url))).series.find((item:{id:string})=>item.id===series.id);
+  await db.prepare(`CREATE TRIGGER test_recurring_receipt_failure BEFORE UPDATE OF last_slot ON recurring_issue_series
+    WHEN OLD.team_id='${team.id}' BEGIN SELECT RAISE(ABORT,'test occurrence receipt failure'); END`).run();
+  try {
+    await runRecurringIssues(bindings,new Date('2032-04-01T12:00:00Z'));
+    expect(await count()).toBe(0);
+    expect(await read()).toMatchObject({lastSlot:null,failedSlot:'2032-04-01'});
+  } finally {
+    await db.prepare('DROP TRIGGER test_recurring_receipt_failure').run();
+  }
+  await runRecurringIssues(bindings,new Date('2032-04-01T12:01:00Z'));
+  expect(await count()).toBe(2);
+  expect(await read()).toMatchObject({lastSlot:'2032-04-01',lastOutcome:'created',failedSlot:null});
 }, 90_000);
 
 it('[AUTO-001 ROLE-002] series respect private projects and workspace boundaries', async () => {

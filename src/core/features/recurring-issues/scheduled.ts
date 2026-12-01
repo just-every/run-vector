@@ -45,10 +45,18 @@ function receipt(db: D1Database, row: SeriesRow, slot: string, now: Date, outcom
     action:'automation.recurring.' + outcome,subject:issueId ?? row.id,at:now.toISOString()});
   return [
     guard(db,condition,...values),
-    db.prepare(`UPDATE recurring_issue_series SET last_slot=?,last_outcome=?,last_issue_id=COALESCE(?,last_issue_id)
-      WHERE id=?`).bind(slot,outcome,issueId ?? null,row.id),
+    db.prepare(`UPDATE recurring_issue_series SET last_slot=?,last_outcome=?,last_issue_id=COALESCE(?,last_issue_id),
+      failed_slot=CASE WHEN failed_slot<=? THEN NULL ELSE failed_slot END
+      WHERE id=?`).bind(slot,outcome,issueId ?? null,slot,row.id),
     db.prepare(audit.sql).bind(...audit.params),
   ];
+}
+
+async function recordFailure(db: D1Database, row: SeriesRow, slot: string) {
+  const {condition,values} = eligibility(row,slot,null);
+  await db.prepare(`UPDATE recurring_issue_series SET failed_slot=? WHERE id=?
+    AND (failed_slot IS NULL OR failed_slot<?) AND ${condition}`)
+    .bind(slot,row.id,slot,...values).run();
 }
 
 async function settle(db: D1Database, row: SeriesRow, slot: string, now: Date, outcome: 'blocked' | 'skipped_open', open: boolean | null) {
@@ -112,10 +120,18 @@ export async function runRecurringIssues(env: WorkerBindings, now: Date) {
     .bind(now.toISOString()).all<SeriesRow>()).results;
   const clocks = new Map<string, ReturnType<typeof localClock>>();
   for (const row of rows) {
-    const clock = clocks.get(row.timezone) ?? localClock(now,row.timezone);
-    clocks.set(row.timezone,clock);
-    if (row.last_slot && row.last_slot >= clock.day) continue;
-    try { await runSeries(env,row,now,clock); }
-    catch (error) { console.error('Recurring issue occurrence failed; an uncommitted slot remains eligible.',row.id,error instanceof Error ? error.name : 'Error'); }
+    let clock = clocks.get(row.timezone);
+    try {
+      clock ??= localClock(now,row.timezone);
+      clocks.set(row.timezone,clock);
+      if (row.last_slot && row.last_slot >= clock.day) continue;
+      await runSeries(env,row,now,clock);
+    } catch (error) {
+      console.error('Recurring issue occurrence failed; an uncommitted slot remains eligible.',row.id,error instanceof Error ? error.name : 'Error');
+      if (clock) {
+        try { await recordFailure(env.DB,row,clock.day); }
+        catch { console.error('Recurring issue failure could not be recorded.',row.id); }
+      }
+    }
   }
 }

@@ -19,6 +19,7 @@ export type SeriesRow = {
   last_slot: string | null;
   last_issue_id: string | null;
   last_outcome: SeriesRecord['lastOutcome'];
+  failed_slot: string | null;
   restore_held: number;
   timezone: string;
 };
@@ -35,7 +36,7 @@ const scopedSeries = `SELECT s.*,w.timezone,
 export const seriesConfiguration = (row: SeriesRow) => seriesInput.parse(JSON.parse(row.configuration_json));
 const record = (row: VisibleSeriesRow): SeriesRecord => ({
   ...seriesConfiguration(row), id: row.id, version: row.version, state: row.state,
-  lastSlot: row.last_slot, lastOutcome: row.last_outcome, restoreHeld: Boolean(row.restore_held),
+  lastSlot: row.last_slot, lastOutcome: row.last_outcome, failedSlot: row.failed_slot, restoreHeld: Boolean(row.restore_held),
   ...(row.project_unavailable ? { projectId: null } : {}),
   projectUnavailable: Boolean(row.project_unavailable),
 });
@@ -106,7 +107,7 @@ export async function saveSeries(db: D1Database, actor: string, team: string, in
   const writes = [eligibility];
   if (previous) {
     writes.push(editGuard(ctx.db, previous, version!), ctx.db.prepare(`UPDATE recurring_issue_series
-      SET configuration_json=?,anchor_day=?,operator_id=?,starts_at=?,updated_at=?,version=version+1 WHERE id=?`)
+      SET configuration_json=?,anchor_day=?,operator_id=?,starts_at=?,updated_at=?,failed_slot=NULL,version=version+1 WHERE id=?`)
       .bind(configuration, anchor, actor, ctx.at, ctx.at, seriesId));
   } else {
     writes.push(ctx.db.prepare(`INSERT INTO recurring_issue_series

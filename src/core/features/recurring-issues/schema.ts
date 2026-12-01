@@ -34,6 +34,7 @@ export const seriesRecord = seriesInput.extend({
   restoreHeld: z.boolean(),
   projectUnavailable: z.boolean(),
   lastSlot: z.string().nullable(),
+  failedSlot: z.string().nullable(),
   lastOutcome: z.enum(['created','skipped_open','blocked']).nullable(),
 });
 export const seriesList = z.object({ timezone: z.string(), series: z.array(seriesRecord) });
