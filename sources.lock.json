@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "cdcd000c2169bd1153ccdfec066f175ad625d133686118fe0ecfc2d7637146d0",
+      "sha256": "9b994c80681f3287a5621035857e0ccf9efe9ab0d8ad8e833f7912e91a84c80d",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "4afbf038e28a330e998d3e54ee0f1343ca7b61bb78ec730cbf3f0b544f429f90",
+      "sha256": "1ce8dc38e4ace32bb89871dc5a1e0abf8a527e8d5ee664be30ecd31e2006b393",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "74338ef30e448487f70abab334e24eccee6169ecbc8987878cac50fd6cc45438",
+      "sha256": "7d74055dc8de0b6c8e5227da1ac9a9e26894de957db9c3785176a4471b3b5acf",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -9662,7 +9662,7 @@
       "executable": false
     },
     "tests/worker/data-http.test.ts": {
-      "sha256": "407197897570214626ff38f5ea2abef9f54d1e3453bb3bc629341745d464d871",
+      "sha256": "d8d496424b89e99a866bb981c7a3c163135942253884e156f061b882c0bf7825",
       "executable": false
     },
     "tests/worker/data-import-atomic.test.ts": {
@@ -10083,6 +10083,10 @@
     },
     "tests/worker/project-template-proof.ts": {
       "sha256": "2cbbefe998c338b56c9fe5083cbe71812b62cfa08ff9a746d0158cbb724ac36a",
+      "executable": false
+    },
+    "tests/worker/project-updates-archive.test.ts": {
+      "sha256": "70877e04e0c6f19fed3552f473154952647831fa9d19abb47f54f4a646482a4f",
       "executable": false
     },
     "tests/worker/project-updates.test.ts": {

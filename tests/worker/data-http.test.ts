@@ -15,31 +15,9 @@ import {drainNotificationMail} from '../../src/core/features/notifications/mail'
 import {request,bindings,invite,actor} from './base-auth-fixture';
 import {readArchive} from '@runeditrun/rer/modules/portability';
 import {createServerApp} from '../../src/core/app/server';
-import {archiveRows,freshTarget,targetCall,targetSignIn,httpExport,finalHash,finalBody,destination,targetBindings} from './http-archive-fixture';
+import {freshTarget,targetCall,targetSignIn,httpExport,finalHash,finalBody,destination,targetBindings} from './http-archive-fixture';
 it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA-001 DATA-001 VIEW-006 REPORT-004 REPORT-002 PROJ-001] native archive HTTP requires current owner, origin and job identity; authenticated pristine bootstrap restores atomically and requires fresh historical owner authority',async()=>{
  const f=await populatedHttpSource();const peer=f.peerCookie;
- const projectPath='/projects/'+f.project.id;
- const peerCall=(path:string,method='GET',body?:unknown)=>request('/api'+path,method,body,peer);
- expect((await peerCall('/subscriptions','POST',{subjectType:'project',subjectId:f.project.id})).status).toBe(201);
- const draft=await f.call(projectPath+'/updates/draft');
- expect(draft.status).toBe(200);
- const {audience}=await draft.json() as {audience:string};
- const updateResponse=await f.call(projectPath+'/updates','POST',{
-  requestId:crypto.randomUUID(),status:'at-risk',body:'**Portable project update**',audience,
- });
- expect(updateResponse.status,await updateResponse.clone().text()).toBe(201);
- const projectUpdate=await updateResponse.json() as {id:string};
- const inbox=await peerCall('/notifications');
- expect(inbox.status).toBe(200);
- const updateNotice=(await inbox.json() as {items:{id:string;eventId:string}[]}).items.find(item=>item.eventId===projectUpdate.id);
- expect(updateNotice).toBeDefined();
- expect((await peerCall('/notifications/'+updateNotice!.id+'/read','POST')).status).toBe(200);
- const projectUpdateTables=['project_updates','project_update_notifications'] as const;
- const updateRows=(db:D1Database)=>Promise.all(projectUpdateTables.map(async table=>
-  (await db.prepare('SELECT * FROM '+table+' ORDER BY id').all()).results,
- ));
- const projectUpdateRows=await updateRows(env.DB);
- expect(projectUpdateRows[1]).toEqual([expect.objectContaining({recipient_id:f.peer,read_at:expect.any(String)})]);
  // Create a real scheduled leadership intent before exporting an interrupted source.
  const leadershipRootResponse=await f.call('/initiatives','POST',{name:'synthetic-vector-4030',ownerOperatorId:f.owner});
  expect(leadershipRootResponse.status).toBe(201);
@@ -208,7 +186,6 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  expect((await request('/api/portability/exports/'+id,'GET',undefined,peer)).status).toBe(404);
  let state={phase:'building'};while(state.phase==='building'){const response=await f.call('/portability/exports/'+id+'/advance','POST',{maxParts:16});expect(response.status).toBe(200);state=await response.json() as {phase:string};}
  const download=await f.call('/portability/exports/'+id+'/download');expect(download.status).toBe(200);const records=[];for await(const row of readArchive(download.body!))records.push(row);
- expect(projectUpdateTables.map(table=>archiveRows(records,table))).toEqual(projectUpdateRows);
  const exportedIssue=records.flatMap(record=>record.kind==='part'?record.items:[]).find(item=>item.kind==='row'&&item.table==='issues'&&item.row.id===f.issue.id);
  expect(exportedIssue).toMatchObject({row:{start_date:'2026-09-01',due_date:'2026-09-07'}});
  expect(JSON.stringify(records)).not.toContain(signer.publicKey);expect(JSON.stringify(records)).toContain('bounced');
@@ -305,8 +282,6 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  const restoredProject=await targetCall('/api/projects/'+f.project.id,'GET',undefined,historical);
  expect(restoredProject.status).toBe(200);
  const restoredProjectBody=await restoredProject.json();
- expect(restoredProjectBody).toMatchObject({updates:[projectUpdate]});
- expect(await updateRows(destination.ARCHIVE_TARGET_DB)).toEqual(projectUpdateRows);
  expect(restoredProjectBody).toMatchObject({directDependencies:directGraphBefore});
  expect(await Promise.all(['project_dependencies','project_notifications'].map(async table=>(await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM '+table+' ORDER BY id').all()).results))).toEqual(graphReceiptsBefore);
  const graphReplay=await targetCall('/api'+graphPath,'PUT',undefined,historical);
