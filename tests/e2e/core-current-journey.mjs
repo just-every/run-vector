@@ -10,7 +10,6 @@ const socketPath = '/api/issue-sync';
 const row = (page, issue) => page.locator('#issue-row-' + issue.identifier);
 
 async function observeSocket(page) {
-  let reconnectAttempts = 0;
   let connected;
   const ready = new Promise(resolve => { connected = resolve; });
   const frames = [];
@@ -18,15 +17,23 @@ async function observeSocket(page) {
   // Observe the native socket without proxying live frames through Playwright.
   // Retain the client solely to close it in the simulated outage below.
   await page.addInitScript(path => {
-    const probe = window.vectorIssueSyncProbe = { socket: null, closeCode: null };
-    window.WebSocket = class extends WebSocket {
-      constructor(...args) {
-        super(...args);
-        if (new URL(this.url).pathname !== path) return;
-        probe.socket = this;
-        this.addEventListener('close', event => { probe.closeCode = event.code; });
-      }
-    };
+    const probe = window.vectorIssueSyncProbe = { socket: null, closeCode: null, offline: false, reconnectAttempts: 0 };
+    window.WebSocket = new Proxy(window.WebSocket, {
+      construct(NativeSocket, args) {
+        if (new URL(args[0], location.href).pathname !== path) return new NativeSocket(...args);
+        if (probe.offline) {
+          probe.reconnectAttempts++;
+          const refused = new EventTarget();
+          refused.readyState = NativeSocket.CLOSED;
+          queueMicrotask(() => refused.dispatchEvent(new CloseEvent('close', { code: 4001 })));
+          return refused;
+        }
+        const socket = new NativeSocket(...args);
+        probe.socket = socket;
+        socket.addEventListener('close', event => { probe.closeCode = event.code; });
+        return socket;
+      },
+    });
   }, socketPath);
   page.on('websocket', socket => {
     if (new URL(socket.url()).pathname !== socketPath) return;
@@ -40,14 +47,14 @@ async function observeSocket(page) {
     frames,
     frameTimes,
     ready,
-    get reconnectAttempts() { return reconnectAttempts; },
     async disconnect() {
-      await page.routeWebSocket(url => url.pathname === socketPath, client => {
-        reconnectAttempts++;
-        return client.close({ code: 4001, reason: 'Transport offline' });
+      await page.evaluate(() => {
+        const probe = window.vectorIssueSyncProbe;
+        probe.offline = true;
+        probe.socket.close(4001, 'Transport offline');
       });
-      await page.evaluate(() => window.vectorIssueSyncProbe.socket.close(4001, 'Transport offline'));
-      await page.waitForFunction(() => window.vectorIssueSyncProbe.closeCode !== null, null, { timeout: 5000 });
+      await page.waitForFunction(() => window.vectorIssueSyncProbe.closeCode !== null &&
+        window.vectorIssueSyncProbe.reconnectAttempts > 0, null, { timeout: 5000 });
     },
   };
 }
@@ -158,6 +165,7 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
 
     // Force an actual reverse transport close and keep the reconnect offline.
     // Commit immediately after a successful Current poll for the longest wait.
+    const framesBeforeDisconnect = views[0].socket.frames.length;
     await views[0].socket.disconnect();
     await (await poll()).finished();
     const pollCompletedAt = Date.now();
@@ -172,7 +180,7 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
     assert.ok(await subscriptionOwner.evaluate(node => node.isConnected), 'Selected inspector retains its subscription after its Current row leaves');
     await current.getByRole('heading', { name: issue.title, exact: true }).waitFor();
     const proof = { identifier: issue.identifier, p95, samples, mutationMs, frameMs, pollCompletedAt, requestStartedAt, decisionRespondedAt, visibleAt,
-      blockedReconnects: views[0].socket.reconnectAttempts,
+      blockedReconnects: await current.evaluate(() => window.vectorIssueSyncProbe.reconnectAttempts),
       fromDecisionResponseMs: visibleAt - decisionRespondedAt, fromRequestStartMs: visibleAt - requestStartedAt,
       alignmentMs: requestStartedAt - pollCompletedAt };
     await writeFile(evidence + '/current-freshness.json', JSON.stringify(proof, null, 2));
@@ -183,6 +191,7 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
     }
     for (const [view, ms] of Object.entries(p95)) assert.ok(ms < 1000, `${view} p95 was ${ms}ms`);
     assert.ok(proof.blockedReconnects > 0, 'Current attempted to reconnect during the transport outage');
+    assert.equal(views[0].socket.frames.length, framesBeforeDisconnect, 'Current received no live frame during the outage');
     assert.ok(proof.fromRequestStartMs <= 5000, 'Already-open Current polls the issue change within five seconds while disconnected');
     assert.deepEqual(member.errors, []);
 
