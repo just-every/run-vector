@@ -58,7 +58,7 @@ it("[SEARCH-001 SEARCH-002 OPS-001] exact and full text use identical team/proje
   }
 });
 
-it("[SEARCH-001 SEARCH-003 VIEW-002 OPS-001] view create/rename/privacy/delete and foreign workspace records are fenced in all results and options", async () => {
+async function checkViewVisibility() {
   const privateIssue=await f.issue('synthetic-vector-973'),reader=searchId();
   await env.DB.prepare("INSERT INTO operators(id,workspace_id,name,email,role,created_at,updated_at) VALUES(?,?,?,?,'member',?,?)").bind(reader,f.actor.workspace_id,'synthetic-vector-974','synthetic-vector-974@vector.test',searchNow,searchNow).run();
   const scoped=visibilityDatabase(env.DB,reader);
@@ -153,9 +153,9 @@ it("[SEARCH-001 SEARCH-003 VIEW-002 OPS-001] view create/rename/privacy/delete a
       .bind(f.actor.workspace_id, f.team.id)
       .run();
   }
-});
+}
 
-it("[SEARCH-001 OPS-001 VIEW-002] final SQL snapshot fences removal, workspace changes, private views and revoked native sessions", async () => {
+async function checkSearchProjection() {
   const issue = await f.issue("Racetitanium"),
     view = await f.view("Racetitanium", f.actor.id, true);
   const other = searchId();
@@ -283,4 +283,10 @@ it("[SEARCH-001 OPS-001 VIEW-002] final SQL snapshot fences removal, workspace c
       await testSessionFence(env.DB,cookie),
     ),
   ).rejects.toBeInstanceOf(SearchAccessError);
+}
+
+it("[SEARCH-001 SEARCH-003 VIEW-002 OPS-001] search and options apply current workspace and saved-view authority through projection", { timeout: 90_000 }, async () => {
+  for (const scenario of [checkViewVisibility, checkSearchProjection]) {
+    await scenario();
+  }
 });

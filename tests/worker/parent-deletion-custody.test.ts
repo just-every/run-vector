@@ -177,7 +177,7 @@ it("[ISSUE-010 REL-006 BASE-OPS-002] commented parent deletion preserves descend
     ).toBeTruthy();
   }
 });
-it("[BASE-OPS-002 ISSUE-010] cleanup in flight retains custody when parent deletion races the R2 head", async () => {
+async function checkInterruptedCleanup() {
   const { parent, files } = await fixture();
   const pending = files.find((f) => f.state === "pending")!;
   await env.FILES.put(pending.key, "data", {
@@ -219,8 +219,8 @@ it("[BASE-OPS-002 ISSUE-010] cleanup in flight retains custody when parent delet
       .first("removal_confirmed_at"),
   ).toBeTruthy();
   await processFileRemovals(env);
-});
-it("[ISSUE-010 BASE-OPS-002] actual admitted upload finishes after parent deletion and settles its detached reservation", async () => {
+}
+async function checkAdmittedUpload() {
   const parent = await create();
   await addComment(env.DB, parent.id, ids.sarah, "Upload race comment");
   const cookie = await testCookie(env.DB, ids.sarah);
@@ -273,4 +273,10 @@ it("[ISSUE-010 BASE-OPS-002] actual admitted upload finishes after parent deleti
   expect(
     await (await call(`/issues/${parent.identifier}/deletion`)).json(),
   ).toMatchObject({ cleanup: "complete" });
+}
+
+it("[BASE-OPS-002 ISSUE-010] in-flight uploads and cleanup retain custody when a parent is deleted", { timeout: 90_000 }, async () => {
+  for (const scenario of [checkInterruptedCleanup, checkAdmittedUpload]) {
+    await scenario();
+  }
 });

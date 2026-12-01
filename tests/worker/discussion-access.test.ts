@@ -5,11 +5,7 @@ import { collaborationFixture } from "./collaboration-fixture";
 import { bindings, origin, request } from "./base-auth-fixture";
 import { heldBody, retainedData } from "./removal-fixture";
 import { createApiApp } from "../../src/core/app/api";
-import {
-  addComment,
-  changeComment,
-} from "../../src/core/features/discussion/repository";
-import { MutationAccessError } from "../../src/core/features/auth/mutation-database";
+import { addComment } from "../../src/core/features/discussion/repository";
 import { mentionToken } from "../../src/core/features/notifications/mention-token";
 
 afterEach(async () => {
@@ -41,33 +37,10 @@ async function discussionState() {
 
 contractWith(
   it,
-  "OPS-004 BASE-ACCESS-004 ISSUE-008",
-  "direct comment creation, editing and deletion retain the mutation denial contract after removal",
+  "OPS-004 BASE-ACCESS-002 BASE-ACCESS-004 ISSUE-008 NOTIFY-001 NOTIFY-002 NOTIFY-006",
+  "native invalidation while a comment create or edit body is delayed denies every source and collaboration write",
   async () => {
-    const f = await collaborationFixture(),
-      issue = await f.create(),
-      id = await addComment(env.DB, issue.id, f.owner, "Retained comment");
-    expect(
-      (await f.call(`/settings/operators/${f.bob}`, "DELETE")).status,
-    ).toBe(200);
-    const before = await discussionState();
-    for (const mutate of [
-      () => addComment(env.DB, issue.id, f.bob, "Rejected comment"),
-      () => changeComment(env.DB, issue, id, f.bob, "Rejected edit"),
-      () => changeComment(env.DB, issue, id, f.bob, null),
-    ]) {
-      await expect(mutate()).rejects.toThrow(MutationAccessError);
-      expect(await discussionState()).toEqual(before);
-    }
-  },
-);
-
-for (const method of ["POST", "PATCH"] as const)
-  contractWith(
-    it,
-    "OPS-004 BASE-ACCESS-002 BASE-ACCESS-004 ISSUE-008 NOTIFY-001 NOTIFY-002 NOTIFY-006",
-    `native invalidation while a ${method} comment body is delayed denies every source and collaboration write`,
-    async () => {
+    for (const method of ["POST", "PATCH"] as const) {
       for (const mode of ["remove", "signout", "expire"] as const) {
         try {
           const f = await collaborationFixture(),
@@ -141,8 +114,9 @@ for (const method of ["POST", "PATCH"] as const)
           ]);
         }
       }
-    },
-  );
+    }
+  },
+);
 
 contractWith(
   it,

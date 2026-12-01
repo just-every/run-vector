@@ -158,7 +158,7 @@ jobs:
     needs: [plan, build, shards]
     if: always()
     runs-on: ubuntu-24.04
-    timeout-minutes: 1
+    timeout-minutes: 5
     steps:
       - name: Require the complete verification wall
         env:
@@ -169,3 +169,26 @@ jobs:
           test "$PLAN_RESULT" = success
           if [ "$SKIP" = true ]; then exit 0; fi
           for result in $RESULTS; do test "$result" = success; done
+      - uses: actions/checkout@v4
+        if: needs.plan.outputs.skip != 'true'
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        if: needs.plan.outputs.skip != 'true'
+        with:
+          version: 10.12.4
+      - uses: actions/setup-node@v4
+        if: needs.plan.outputs.skip != 'true'
+        with:
+          node-version: 22.20.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: needs.plan.outputs.skip != 'true'
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.skip != 'true'
+        with:
+          pattern: vector-verification-*
+          path: ${{ runner.temp }}/vector-verification
+      - name: Check the count from the completed shards
+        if: needs.plan.outputs.skip != 'true'
+        run: pnpm test:budget --reports "$RUNNER_TEMP/vector-verification"

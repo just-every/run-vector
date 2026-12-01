@@ -4,7 +4,7 @@ import { setup, create, call } from "./bulk-parent-fixture";
 import { deleteRequest } from "./issue-deletion-request";
 import { beforeCommit } from "./removal-interleaving";
 beforeAll(setup);
-it("[ISSUE-010 REL-006 BASE-DATA-003] an incoming public child mutation invalidates prepared erasure and survives until a fresh deletion", async () => {
+async function checkIncomingChild() {
   const parent = await create(),
     child = await create();
   const DB = beforeCommit(
@@ -41,8 +41,8 @@ it("[ISSUE-010 REL-006 BASE-DATA-003] an incoming public child mutation invalida
   expect(
     await (await call("/issues/" + child.identifier)).json(),
   ).toMatchObject({ parent: null, version: child.version + 2 });
-});
-it("[ISSUE-010 NOTIFY-001 BASE-DATA-003] a public Inbox change participates in erasure while an unrelated issue edit does not", async () => {
+}
+async function checkInboxChange() {
   const { ids } = await import("./bulk-parent-fixture");
   const issue = await create({ assigneeOperatorId: ids.maya }),
     unrelated = await create();
@@ -108,4 +108,10 @@ it("[ISSUE-010 NOTIFY-001 BASE-DATA-003] a public Inbox change participates in e
       .bind(notification!.id)
       .first(),
   ).toBeNull();
+}
+
+it("[ISSUE-010 REL-006 NOTIFY-001 BASE-DATA-003] deletion re-prepares when a dependent child or Inbox record changes", { timeout: 75_000 }, async () => {
+  for (const scenario of [checkIncomingChild, checkInboxChange]) {
+    await scenario();
+  }
 });

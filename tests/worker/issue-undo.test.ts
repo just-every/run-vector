@@ -13,7 +13,7 @@ function receipt(response: Response): { actionId: string; expiresAt: number; ide
   return JSON.parse(value!);
 }
 
-it('[ISSUE-020] single-issue Undo restores status timestamps, assignment, labels, cycle and team through native commands', async () => {
+async function checkSingleIssueUndo() {
   const f = await collaborationFixture(), team = f.initial.teams[0];
   const status = (category: string) => team.statuses.find(row => row.category === category)!.id;
   await body(await f.call('/settings/labels', 'POST', { name: 'Payment reliability', color: '#2563eb' }));
@@ -46,9 +46,9 @@ it('[ISSUE-020] single-issue Undo restores status timestamps, assignment, labels
   const destination = teams.teams.find((row: any) => row.identifierPrefix === 'UNDO');
   await roundTrip('/team', 'POST', { teamId: destination.id, statusId: destination.statuses.find((row: any) => row.category === 'started').id });
   await parentUndoScenario(f);
-});
+}
 
-it('[ISSUE-020 VIEW-004] native Undo reverses one atomic action and refuses stale, replayed, expired or foreign actions', async () => {
+async function checkUndoAdmission() {
   const f = await collaborationFixture(), team = f.initial.teams[0];
   const read = (identifier: string) => f.data(f.cookie, '/issues/' + identifier);
   const undo = (actionId: string, cookie = f.cookie) => f.any(cookie, '/issues/undo', 'POST', { actionId });
@@ -121,4 +121,10 @@ it('[ISSUE-020 VIEW-004] native Undo reverses one atomic action and refuses stal
     expect(current.activity.filter((row: any) => row.nextValue?.undoOf).length).toBeGreaterThan(0);
   }
   expect((await read(canonical.identifier)).duplicates).toHaveLength(0);
+}
+
+it("[ISSUE-020 VIEW-004] native Undo restores issue fields once and refuses stale, expired or foreign actions", { timeout: 90_000 }, async () => {
+  for (const scenario of [checkSingleIssueUndo, checkUndoAdmission]) {
+    await scenario();
+  }
 });

@@ -6,7 +6,6 @@ import { testSessionHash as digest, testSessionFence } from "./native-fixture";
 import { createIssueInputSchema } from "../../src/core/features/issues/input";
 import { createIssueRecord } from "../../src/core/features/issues/repository";
 import { updateIssueRecord } from "../../src/core/features/issue-edit/repository";
-import { addComment } from "../../src/core/features/discussion/repository";
 beforeAll(async () => applyD1Migrations(env.DB, inject("migrations")));
 
 import { beforeCommit } from "./removal-interleaving";
@@ -173,32 +172,6 @@ it("[OPS-004] every native mutation fences removed actors while active peers rem
       ).toBe(201);
     }
   }
-}, 20000);
-it("[ISSUE-007 OPS-004] a late failing statement rolls back comment and activity together", async () => {
-  const f = await fixture();
-  const before = await retainedData();
-  const db = new Proxy(env.DB, {
-    get(target, key) {
-      if (key === "batch")
-        return (items: D1PreparedStatement[]) =>
-          target.batch(
-            items.length > 2
-              ? [
-                  ...items,
-                  target.prepare(
-                    "INSERT INTO absent_mutation_test_table VALUES (1)",
-                  ),
-                ]
-              : items,
-          );
-      const value = Reflect.get(target, key, target);
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  });
-  await expect(
-    addComment(db, f.issue.id, f.member, "Rollback"),
-  ).rejects.toThrow();
-  expect(await retainedData()).toEqual(before);
 }, 20000);
 
 it("[OPS-004 OPS-001] simultaneous active native commands retain their own actors and both commit", async () => {

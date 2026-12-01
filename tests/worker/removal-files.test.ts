@@ -64,7 +64,7 @@ it("[OPS-004 BASE-DATA-003] a body-delayed upload is denied after removal before
   expect(await retainedData()).toEqual(before);
   expect((await env.FILES.list()).objects).toEqual(objects.objects);
 }, 20000);
-it("[OPS-004 BASE-DATA-003] removal cannot finish across an authorized R2 upload; after settlement it keeps the author on retained content", async () => {
+async function checkInFlightUpload() {
   const f = await fixture(),
     effect = holdEffect("put");
   const pending = app.request(
@@ -104,8 +104,8 @@ it("[OPS-004 BASE-DATA-003] removal cannot finish across an authorized R2 upload
       .bind(f.member)
       .first())!.n,
   ).toBeGreaterThan(0);
-}, 20000);
-it("[OPS-004 BASE-DATA-003] removal cannot finish across a committed R2 deletion; cleanup and history settle exactly once", async () => {
+}
+async function checkInFlightFileRemoval() {
   const f = await fixture();
   const uploaded = await app.request(
     origin + "/api/issues/" + f.issue.identifier + "/files",
@@ -150,9 +150,15 @@ it("[OPS-004 BASE-DATA-003] removal cannot finish across a committed R2 deletion
   expect(
     (await env.DB.prepare("PRAGMA foreign_key_check").all()).results,
   ).toEqual([]);
-}, 20000);
+}
 
-it("[OPS-004 BASE-DATA-003] revocation immediately before file-removal intent leaves the private blob and every record intact", async () => {
+it("[OPS-004 BASE-DATA-003] removal waits for accepted uploads and deletions and retains their history", { timeout: 60_000 }, async () => {
+  for (const scenario of [checkInFlightUpload, checkInFlightFileRemoval]) {
+    await scenario();
+  }
+});
+
+async function checkRevokedFileRemoval() {
   const f = await fixture();
   const uploaded = await app.request(
     origin + "/api/issues/" + f.issue.identifier + "/files",
@@ -203,9 +209,9 @@ it("[OPS-004 BASE-DATA-003] revocation immediately before file-removal intent le
   expect(deletes).toBe(0);
   expect(await retainedData()).toEqual(before);
   expect(await (await env.FILES.get(key))!.text()).toBe("Retain these bytes");
-}, 20000);
+}
 
-it("[OPS-004 BASE-DATA-003] an upload accepted after removal preflight prevents the removal transaction from revoking or cascading", async () => {
+async function checkUploadAfterRemovalPreflight() {
   const f = await fixture(),
     effect = holdEffect("put");
   const { beforeCommit } = await import("./removal-interleaving");
@@ -255,4 +261,10 @@ it("[OPS-004 BASE-DATA-003] an upload accepted after removal preflight prevents 
     if (upload) expect((await upload).status).toBe(201);
   }
   expect((await f.remove()).status).toBe(200);
-}, 20000);
+}
+
+it("[OPS-004 BASE-DATA-003] file and operator removal recheck current admission before changing custody", { timeout: 60_000 }, async () => {
+  for (const scenario of [checkRevokedFileRemoval, checkUploadAfterRemovalPreflight]) {
+    await scenario();
+  }
+});

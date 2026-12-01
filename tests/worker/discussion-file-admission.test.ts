@@ -1,9 +1,7 @@
 import { env } from "cloudflare:workers";
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { contractWith } from "../contract-tags";
 import { beforeCommit } from "./removal-interleaving";
-import { addFile } from "../../src/core/features/discussion/repository";
-import { createUlid } from "../../src/core/shared/ids";
 import {
   cleanupPrivateFixtures,
   callPrivate,
@@ -13,21 +11,28 @@ import {
   privateState,
 } from "./discussion-projection-fixture";
 
-afterEach(async () => {
+async function cleanup() {
   await cleanupPrivateFixtures();
   await env.DB.batch([
     env.DB.prepare("DELETE FROM access_rate_limits"),
     env.DB.prepare("DELETE FROM oa_limits"),
   ]);
-});
+}
 
-for (const method of ["POST", "DELETE"] as const)
-  for (const phase of ["entry", "source-transaction"] as const)
-    contractWith(
-      it,
-      "BASE-ACCESS-004 ISSUE-009 BASE-DATA-003",
-      `file ${method} rejects foreign workspace at ${phase} without records or R2 effects`,
-      async () => {
+const cases = [
+  ["POST", "entry"],
+  ["POST", "source-transaction"],
+  ["DELETE", "entry"],
+  ["DELETE", "source-transaction"],
+] as const;
+
+contractWith(
+  it,
+  "BASE-ACCESS-004 ISSUE-009 BASE-DATA-003",
+  "file upload and removal reject foreign workspaces at entry and at commit without R2 effects",
+  async () => {
+    for (const [method, phase] of cases) {
+      try {
         const f = await privateFixture();
         let before: Awaited<ReturnType<typeof privateState>> | undefined;
         const change = async () => {
@@ -79,5 +84,9 @@ for (const method of ["POST", "DELETE"] as const)
         expect(peer.status, await peer.clone().text()).toBe(
           method === "POST" ? 201 : 200,
         );
-      },
-    );
+      } finally {
+        await cleanup();
+      }
+    }
+  },
+);

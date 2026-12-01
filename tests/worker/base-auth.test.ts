@@ -62,13 +62,13 @@ it('[OPS-001 OPS-002 ROLE-001 BASE-ACCESS-002] unauthorized invites make no reco
   for (const path of ['/auth/invite','/auth/operator/status','/auth/operator/role'])
     expect((await request(path,'POST',{operatorId:ownerId,status:'inactive'},peer)).status).toBe(404)
 })
-it('[BASE-ACCESS-001] remote configuration fails visibly and legacy local credentials cannot authenticate a remote deployment', async () => {
+async function checkHostedConfiguration() {
   const remote = { APP_ORIGIN: 'https://vector.example.test', MAIL_MODE: 'sendgrid', MAIL_PROVIDER:'sendgrid', MAIL_API_KEY:'synthetic-test-key' }
   expect((await request('/auth/request','POST',{email:bindings.FIRST_OWNER_EMAIL},'',{...remote,SESSION_SECRET:undefined})).status).toBe(503)
   expect((await request('/api/session','GET',undefined,await legacyCookie(ownerId),remote)).status).toBe(401)
   expect((await request('/auth/consume?token='+'a'.repeat(64),'GET',undefined,'',remote)).status).toBe(404)
-})
-it('[BASE-ACCESS-001] real Base SendGrid serialization and rejected/uncertain delivery revoke links without retry or local fallback', async () => {
+}
+async function checkRejectedDelivery() {
   const remote = { APP_ORIGIN: 'https://vector.example.test', MAIL_MODE:'sendgrid', MAIL_PROVIDER:'sendgrid', MAIL_API_KEY:'synthetic-test-key' }
   const send = vi.spyOn(globalThis,'fetch')
   try {
@@ -88,7 +88,13 @@ it('[BASE-ACCESS-001] real Base SendGrid serialization and rejected/uncertain de
     expect(wire.content[0].value).toContain('https://vector.example.test/auth/confirm?token=')
     expect(wire.tracking_settings.click_tracking.enable).toBe(false)
   } finally { send.mockRestore() }
-})
+}
+
+it("[BASE-ACCESS-001] hosted sign-in rejects invalid configuration and settles rejected and uncertain SendGrid deliveries", { timeout: 75_000 }, async () => {
+  for (const scenario of [checkHostedConfiguration, checkRejectedDelivery]) {
+    await scenario();
+  }
+});
 it('[CAL-001 OPS-004 BASE-ACCESS-002] removal revokes calendar capabilities, Base sessions, unused links and invitations issued by the removed actor', async () => {
   const cookie = await signIn('peer@base.test')
   const peerId = await actor(cookie)

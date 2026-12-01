@@ -1,10 +1,11 @@
+import { reset } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { setupIntegrations } from "./integration-fixture";
 import { erasedSourceIdentity } from "../../src/core/features/integrations/source-identity";
-it.each(["live-first", "erased-first"])(
-  "[INTAKE-002 ISSUE-010 BASE-DATA-003] raw source identity custody is independent: %s",
-  async (order) => {
+it("[INTAKE-002 ISSUE-010 BASE-DATA-003] live and erased source identities remain independent in either order", async () => {
+  for (const order of ["live-first", "erased-first"]) {
+    await reset();
     const f = await setupIntegrations(),
       source = await f.source("all-raw-identities-" + order);
     const input = {
@@ -73,5 +74,5 @@ it.each(["live-first", "erased-first"])(
     expect(
       (await env.DB.prepare("PRAGMA foreign_key_check").all()).results,
     ).toEqual([]);
-  },
-);
+  }
+});

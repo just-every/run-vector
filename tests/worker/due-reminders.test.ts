@@ -14,10 +14,7 @@ import { invite, actor, request } from "./base-auth-fixture";
 import { createUlid } from "../../src/core/shared/ids";
 const check = (clauses: string, name: string, run: () => Promise<void>) =>
   contractWith(it, clauses, name, run);
-check(
-  "NOTIFY-001 NOTIFY-005 NOTIFY-006 OPS-003 BASE-OPS-005",
-  "due and first-overdue Cron reminders are Inbox-only, timely, concurrent-safe and late-tick eligible",
-  async () => {
+async function checkReminderDelivery() {
     const f = await reminderFixture();
     await f.configure("Australia/Brisbane");
     const issue = await f.create();
@@ -119,12 +116,8 @@ check(
         ).all()
       ).results,
     ).toEqual(audits);
-  },
-);
-check(
-  "NOTIFY-005 OPS-003",
-  "date edits and workspace clocks preserve delivered identities through DST gaps and repeats",
-  async () => {
+  }
+async function checkReminderClocks() {
     const f = await reminderFixture();
     await f.configure("America/New_York", "02:30");
     const issue = await f.create({ dueDate: "2026-03-08" });
@@ -174,12 +167,14 @@ check(
         (n) => n.identifier === today.identifier,
       ),
     ).toHaveLength(1);
-  },
-);
-check(
-  "NOTIFY-005 NOTIFY-003 NOTIFY-004 OPS-004 BASE-OPS-005",
-  "eligibility excludes terminal, unassigned, removed and native-inactive operators; mutes consume without backfill",
-  async () => {
+  }
+
+it("[NOTIFY-001 NOTIFY-005 NOTIFY-006 OPS-003 BASE-OPS-005] due reminders deliver once across scheduled ticks and workspace clock changes", { timeout: 90_000 }, async () => {
+  for (const scenario of [checkReminderDelivery, checkReminderClocks]) {
+    await scenario();
+  }
+});
+async function checkReminderEligibility() {
     const f = await reminderFixture();
     await f.configure("UTC");
     const active = await f.create(),
@@ -290,12 +285,8 @@ check(
         .first("n"),
     ).toBe(3);
     await verifyReminderReassignment(f);
-  },
-);
-check(
-  "NOTIFY-005 OPS-003",
-  "a scheduled observation rechecks settings, due date, assignee, status, native activity and mutes",
-  async () => {
+  }
+async function checkChangedEligibility() {
     const f = await reminderFixture();
     const raceCookie = await invite("reminder-race@vector.test", f.cookie);
     const raceAssignee = await actor(raceCookie);
@@ -351,8 +342,13 @@ check(
           .first("n"),
       ).toBe(sql.startsWith("INSERT INTO issue_notification_mutes") ? 1 : 0);
     }
-  },
-);
+  }
+
+it("[NOTIFY-005 NOTIFY-003 NOTIFY-004 OPS-004 OPS-003 BASE-OPS-005] scheduled reminders obey current issue, recipient and preference eligibility", { timeout: 90_000 }, async () => {
+  for (const scenario of [checkReminderEligibility, checkChangedEligibility]) {
+    await scenario();
+  }
+});
 check(
   "NOTIFY-005 BASE-DATA-001 AUTO-004 NOTIFY-001 SLACK-003 ROLE-009",
   "restored effects hold new reminders until reviewed while preserving historical claims; resolution SLAs warn and breach once through native clocks and bound channels",

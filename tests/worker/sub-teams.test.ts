@@ -16,7 +16,7 @@ import { env } from "cloudflare:workers";
 import { roleWorkspace, resetLimits, snapshot } from "./role-fixture";
 import { team, current, change } from "./sub-team-fixture";
 
-it("[TEAM-006 ROLE-009] hierarchy permission values require the same team-owner authority as the permission door", async () => {
+async function checkPermissionValues() {
   const w = await roleWorkspace();
   expect((await w.call(`/settings/teams/${w.team.id}/permissions`, "PUT", {
     settings: "all_members", planning: "all_members",
@@ -34,7 +34,7 @@ it("[TEAM-006 ROLE-009] hierarchy permission values require the same team-owner 
     expect((await change(w, w.team.id, { planningPermission: "team_owners" }, who)).status).toBe(200);
     expect((await current(w, w.team.id)).planningPermission).toBe("team_owners");
   }
-});
+}
 
 it("[TEAM-006 GITHUB-003] reparenting preserves configured Git automation targets and rule custody", async () => {
   const w = await roleWorkspace();
@@ -90,7 +90,7 @@ it("[TEAM-006 REPORT-003] browser-parsed full-list links retain explicit sub-tea
 });
 
 
-it("[TEAM-006 ROLE-009] child permission door refuses ordinary Members for every permission key and admits owners", async () => {
+async function checkChildPermissionEdits() {
   const w = await roleWorkspace();
   const child = await team(w, "synthetic-vector-6256", "PERMCHILD", w.team.id);
   const descendant = await team(w, "synthetic-vector-6257", "PERMDESC", child.id);
@@ -142,10 +142,10 @@ it("[TEAM-006 ROLE-009] child permission door refuses ordinary Members for every
       if (who === w.people.owner) console.log(`PROBE child permission door: Member -> ${member.status}; Owner -> ${owner.status}`);
     }
   }
-});
+}
 
 
-it("[TEAM-006 ROLE-009] hierarchy inheritance cannot bypass permission authority", async () => {
+async function checkPermissionInheritance() {
   const w = await roleWorkspace();
   const child = await team(w, "synthetic-vector-6258", "PERMINH", w.team.id);
   const destination = await team(w, "synthetic-vector-6259", "PERMDEST");
@@ -191,5 +191,11 @@ it("[TEAM-006 ROLE-009] hierarchy inheritance cannot bypass permission authority
     expect((await change(w, child.id, { permissionsInherited: true }, w.people.owner, surface)).status).toBe(200);
     expect((await current(w, child.id)).planningPermission).toBe("all_members");
     expect((await change(w, child.id, { parentTeamId: w.team.id })).status).toBe(200);
+  }
+}
+
+it("[TEAM-006 ROLE-009] direct edits and inherited child permissions require team-owner authority", { timeout: 120_000 }, async () => {
+  for (const scenario of [checkPermissionValues, checkChildPermissionEdits, checkPermissionInheritance]) {
+    await scenario();
   }
 });

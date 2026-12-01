@@ -4,7 +4,7 @@ import { beforeAll, expect, inject, it } from "vitest";
 import { fixture } from "./removal-fixture";
 import { createUlid } from "../../src/core/shared/ids";
 beforeAll(async () => applyD1Migrations(env.DB, inject("migrations")));
-it("[OPS-004 ISSUE-007] suspension keeps names and native operator references, arbitrary JSON values and native reads", async () => {
+async function checkRetainedHistory() {
   const f = await fixture();
   const customFields = {
     allocations: { [f.member]: 3 },
@@ -82,9 +82,9 @@ it("[OPS-004 ISSUE-007] suspension keeps names and native operator references, a
       "SELECT count(*) AS n FROM issue_activity WHERE next_value_json IS NOT NULL AND NOT json_valid(next_value_json)",
     ).first())!.n,
   ).toBe(0);
-});
+}
 
-it("[OPS-004] suspension transfers projects while keeping actor names, lead history, payloads and timestamps", async () => {
+async function checkTransferredProjectHistory() {
   const f = await fixture(),
     project = createUlid(new Date()),
     activity = createUlid(new Date());
@@ -129,4 +129,10 @@ it("[OPS-004] suspension transfers projects while keeping actor names, lead hist
       .first())!.lead_operator_id,
   ).toBe(f.owner);
   expect((await f.request("/projects/" + project)).status).toBe(200);
-}, 20000);
+}
+
+it("[OPS-004 ISSUE-007] operator removal preserves attributed work and transfers active project ownership", { timeout: 90_000 }, async () => {
+  for (const scenario of [checkRetainedHistory, checkTransferredProjectHistory]) {
+    await scenario();
+  }
+});

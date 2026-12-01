@@ -169,10 +169,7 @@ check(
     ).toEqual(history.cycleHistory);
   },
 );
-check(
-  "CYCLE-004 CYCLE-006 ISSUE-007",
-  "concurrent first closure without a next cycle records one visible failure and never retroactively moves issues",
-  async () => {
+async function checkConcurrentClosure() {
     const f = await closureFixture(false),
       issue = await f.create({
         cycleId: f.closing.id,
@@ -203,12 +200,8 @@ check(
         .bind(issue.id)
         .first("cycle_id"),
     ).toBeNull();
-  },
-);
-check(
-  "CYCLE-004 CYCLE-005 ISSUE-007",
-  "late SQL failure rolls back closure and a subsequent batch snapshots edits made after discovery",
-  async () => {
+  }
+async function checkFailedClosure() {
     const f = await closureFixture(),
       issue = await f.create({
         cycleId: f.closing.id,
@@ -276,8 +269,13 @@ check(
         .bind(issue.id)
         .first("cycle_id"),
     ).toBe(f.destination!.id);
-  },
-);
+  }
+
+it("[CYCLE-004 CYCLE-005 CYCLE-006 ISSUE-007] scheduled closure handles concurrent ticks and SQL failure without losing work", { timeout: 90_000 }, async () => {
+  for (const scenario of [checkConcurrentClosure, checkFailedClosure]) {
+    await scenario();
+  }
+});
 check(
   "CYCLE-005 CYCLE-003",
   "snapshot records scope additions and removals in the interval and empty scope remains explicit",

@@ -379,7 +379,7 @@ it("[REL-001 BASE-ACCESS-001] native auth/origin and strict bounded canonical in
   assert.deepEqual(await before(a, b), original);
 });
 
-it("[REL-001 ISSUE-006] both endpoint versions must match, and conflicts disclose related DTOs only when both endpoints remain authorized", async () => {
+async function checkStaleEndpoints() {
   const a = await fixture(),
     b = await fixture(),
     original = await before(a, b),
@@ -482,9 +482,9 @@ it("[REL-001 ISSUE-006] both endpoint versions must match, and conflicts disclos
       ),
     ]);
   }
-});
+}
 
-it("[REL-001 BASE-ACCESS-001] native related-issue lookup and stale conflict DTOs reauthorize after projection without leaking a removed actor's or foreign issue's data", async () => {
+async function checkRevokedProjection() {
   const a = await fixture(),
     b = await fixture();
   const revoked: string[] = [];
@@ -594,9 +594,15 @@ it("[REL-001 BASE-ACCESS-001] native related-issue lookup and stale conflict DTO
       await sampleSession(cookie);
     }
   }
+}
+
+it("[REL-001 ISSUE-006 BASE-ACCESS-001] conflicts and related-issue lookups respect current endpoint access", { timeout: 90_000 }, async () => {
+  for (const scenario of [checkStaleEndpoints, checkRevokedProjection]) {
+    await scenario();
+  }
 });
 
-it("[REL-001 REL-002] self, existing/reverse edges, longer directed cycles and missing directed removals are conflicts with no partial writes", async () => {
+async function checkGraphConflicts() {
   const a = await fixture(),
     b = await fixture(),
     c = await fixture();
@@ -626,9 +632,9 @@ it("[REL-001 REL-002] self, existing/reverse edges, longer directed cycles and m
   assert.equal(absent.status, 409);
   assert.equal(((await absent.json()) as any).error, "dependency_not_found");
   assert.deepEqual(await before(c, a), original);
-});
+}
 
-it("[REL-001 REL-002 ISSUE-006 BASE-ACCESS-001] dependency commits recheck graph, endpoint versions and admission at the actual batch boundary", async () => {
+async function checkDependencyCommitAdmission() {
   for (const race of [
     "reverse",
     "cycle",
@@ -751,9 +757,9 @@ it("[REL-001 REL-002 ISSUE-006 BASE-ACCESS-001] dependency commits recheck graph
       await sampleSession(cookie);
     }
   }
-});
+}
 
-it("[REL-002] concurrent reverse edges and disjoint endpoint writes cannot complete a directed cycle after both validations", async () => {
+async function checkConcurrentCycles() {
   const a = await fixture(),
     b = await fixture(),
     c = await fixture(),
@@ -816,9 +822,9 @@ it("[REL-002] concurrent reverse edges and disjoint endpoint writes cannot compl
   assert.deepEqual(reverse.map((r) => r.status).sort(), [200, 409]);
   assert.equal((await receipt(x)).edges.length, 1);
   assert.equal((await receipt(y)).edges.length, 1);
-});
+}
 
-it("[REL-001 REL-002 BASE-DATA-002] real D1 failure after edge/history writes rolls back both endpoints; failed remove never confirms success", async () => {
+async function checkFailedEdgeTransaction() {
   const a = await fixture(),
     b = await fixture();
   const original = await before(a, b);
@@ -847,6 +853,12 @@ it("[REL-001 REL-002 BASE-DATA-002] real D1 failure after edge/history writes ro
   assert.equal((await link(a, b, "blocks", "DELETE")).status, 200);
   assert.equal(a.version, 3);
   assert.equal(b.version, 3);
+}
+
+it("[REL-001 REL-002 ISSUE-006 BASE-ACCESS-001 BASE-DATA-002] rejected dependency commands preserve the graph and both endpoints", { timeout: 150_000 }, async () => {
+  for (const scenario of [checkGraphConflicts, checkDependencyCommitAdmission, checkConcurrentCycles, checkFailedEdgeTransaction]) {
+    await scenario();
+  }
 });
 
 it("[REL-001 REL-002 WORK-001 WORK-002 CURR-006] Waiting follows live blockers/removal while dependency writes never change terminal or blocked workflow status", async () => {

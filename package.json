@@ -11,6 +11,7 @@
     "preview": "rer preview",
     "typecheck": "tsc -b",
     "test": "pnpm test:markdown && pnpm test:worker",
+    "test:budget": "node scripts/test-budget.mjs --check",
     "test:worker": "vitest run --config vitest.config.ts",
     "test:markdown": "vitest run --config vitest.markdown.config.ts",
     "verify": "rer verify",

@@ -30,7 +30,7 @@ async function signedInCookie(operatorId: string) {
   });
   return cookie;
 }
-it("[ISSUE-010 ISSUE-006 BASE-ACCESS-001] public deletion rejects stale intent, lost native admission and late SQL failure without any erasure", async () => {
+async function checkRejectedDeletion() {
   const { parent, files } = await fixture(),
     cookie = await signedInCookie(ids.sarah),
     before = await receipt();
@@ -81,8 +81,8 @@ it("[ISSUE-010 ISSUE-006 BASE-ACCESS-001] public deletion rejects stale intent, 
   } finally {
     await env.DB.exec("DROP TRIGGER refuse_parent_deletion");
   }
-});
-it("[BASE-ACCESS-002 ISSUE-010 ISSUE-006] final version fence and transport matrix preserve all dependency custody", async () => {
+}
+async function checkFinalDeletionFence() {
   const { parent } = await fixture();
   const cookie = await signedInCookie(ids.sarah);
   let preimage: unknown;
@@ -122,8 +122,8 @@ it("[BASE-ACCESS-002 ISSUE-010 ISSUE-006] final version fence and transport matr
     (await deleteRequest(parent.identifier, parent.version, { cookie: removedCookie })).status,
   ).toBe(401);
   expect(await receipt()).toEqual(beforeRemoval);
-});
-it("[ISSUE-010 BASE-ACCESS-002] held request body, workspace race and postcommit response each recheck current native authority", async () => {
+}
+async function checkDeletionResponseAdmission() {
   const { heldBody } = await import("./removal-fixture"),
     { createServerApp } = await import("../../src/core/app/server");
   const { parent } = await fixture(),
@@ -250,4 +250,10 @@ it("[ISSUE-010 BASE-ACCESS-002] held request body, workspace race and postcommit
       )
     ).status,
   ).toBe(404);
+}
+
+it("[BASE-ACCESS-002 ISSUE-010 ISSUE-006] deletion rechecks authority, version and transport around its transaction", { timeout: 120_000 }, async () => {
+  for (const scenario of [checkRejectedDeletion, checkFinalDeletionFence, checkDeletionResponseAdmission]) {
+    await scenario();
+  }
 });

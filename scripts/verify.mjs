@@ -1,7 +1,7 @@
 import { verificationDirectory } from './verification-paths.mjs';
 import { buildCommands, ciCommands, verificationShards } from './verification-plan.mjs';
 import { spawnSync, execFileSync } from "node:child_process";
-import { mkdir, writeFile, rm, access } from "node:fs/promises";
+import { mkdir, readFile, writeFile, rm, access } from "node:fs/promises";
 const args = process.argv.slice(2);
 const prebuiltSha = process.env.VECTOR_VERIFY_PREBUILT_SHA;
 delete process.env.VECTOR_VERIFY_PREBUILT_SHA;
@@ -46,14 +46,23 @@ for (const entry of commands) {
   const executable = script ? 'pnpm' : process.execPath;
   const commandArgs = script ? ['run', script, ...scriptArgs] : entry.node;
   const command = script ? [script, ...scriptArgs].join(' ') : ['node', ...commandArgs].join(' ');
+  const vitestReport = ci && (script === 'test:worker' || script === 'test:markdown')
+    ? `${evidence}/vitest-${shard ?? 'serial'}-${report.checks.length}.json`
+    : undefined;
+  if (vitestReport) commandArgs.push('--reporter=default', '--reporter=json', `--outputFile=${vitestReport}`);
   const startedAt = new Date().toISOString();
   const result = spawnSync(executable, commandArgs, { stdio: "inherit" });
-  report.checks.push({
+  const check = {
     command,
     startedAt,
     completedAt: new Date().toISOString(),
     passed: result.status === 0,
-  });
+  };
+  if (vitestReport) {
+    if (check.passed) check.tests = JSON.parse(await readFile(vitestReport, 'utf8')).numTotalTests;
+    await rm(vitestReport, { force: true });
+  }
+  report.checks.push(check);
   await save();
   if (result.status !== 0) process.exit(result.status ?? 1);
   // A successful producer owns this fresh output. Verification must leave the

@@ -62,7 +62,7 @@ it('[PROJ-012 PROJ-011 ISSUE-007 PROJ-001 PROJ-007] project planning and ordered
   expect((await env.DB.prepare('PRAGMA foreign_key_check').all()).results).toEqual([]);
 });
 
-it('[PROJ-001 API-001] scoped project API creates and changes native planning fields and rejects invalid date changes atomically',async()=>{
+async function checkScopedPlanningFields() {
   const f=await setupIntegrations();
   const state=await f.mutate('/settings/labels','POST',{name:'API delivery',color:'#405080',projectsEnabled:true});
   const label=state.labels.find(l=>l.name==='API delivery')!;
@@ -87,10 +87,10 @@ it('[PROJ-001 API-001] scoped project API creates and changes native planning fi
   expect((await f.api(reader.token,'/projects?sort=priority')).status).toBe(200);
   expect((await f.api(reader.token,'/projects/'+project.id,'PATCH',{priority:'low'})).status).toBe(401);
   expect((await f.api(writer.token,'/projects','POST',{...input,name:'Bad range',targetDate:'2027-01-01'})).status).toBe(400);
-});
+}
 
 
-it("[PROJ-001] a project's color and icon save, appear on list and page and are one activity entry each",async()=>{
+async function checkProjectAppearance() {
   const f=await setupIntegrations();
   const state=await f.mutate('/settings/projects','POST',{name:'Visual identity',leadOperatorId:f.owner});
   const id=state.projects.find(project=>project.name==='Visual identity')!.id;
@@ -148,6 +148,12 @@ it("[PROJ-001] a project's color and icon save, appear on list and page and are 
   const created=await f.api(writer.token,'/projects','POST',{name:'API visual identity',leadOperatorId:f.owner,...identity});
   expect(created.status,await created.clone().text()).toBe(201);
   expect(await created.json()).toMatchObject({color:identity.color.toLowerCase(),icon:identity.icon});
+}
+
+it("[PROJ-001 API-001] scoped project edits validate planning dates and persist native planning and appearance", { timeout: 90_000 }, async () => {
+  for (const scenario of [checkScopedPlanningFields, checkProjectAppearance]) {
+    await scenario();
+  }
 });
 
 

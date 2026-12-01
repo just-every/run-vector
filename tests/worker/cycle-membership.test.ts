@@ -1,12 +1,10 @@
 import { cyclesOffJourney } from "./team-cycles-journey";
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
-import { contractWith } from "../contract-tags";
 import { setupAdministration } from "./administration-fixture";
 import { beforeCommit } from "./removal-interleaving";
 import { bindings, request } from "./base-auth-fixture";
 
-const check = (name: string, run: () => Promise<void>) => contractWith(it, "TEAM-005 CYCLE-008 ISSUE-006 ISSUE-007 BASE-OPS-005", name, run);
 let serial = 0;
 async function fixture() {
   const f = await setupAdministration(), prefix = 'AC' + String.fromCharCode(65 + serial++);
@@ -25,7 +23,7 @@ async function fixture() {
   };
   return {...f, create:(extra:Record<string,unknown>={})=>f.create({teamId:team.id,...extra}), team, active, future, change};
 }
-check('native start and completion opt in independently, keep commitments, and record one durable automation per addition', async () => {
+async function checkSingleIssueMembership() {
   const f=await fixture();
   const manual=await f.change(await f.create(),'started'); expect(manual.cycle).toBeNull();
   await f.mutate('/settings/teams/'+f.team.id,'PATCH',{autoCycleStarted:true});
@@ -52,8 +50,8 @@ check('native start and completion opt in independently, keep commitments, and r
   await f.mutate('/settings/teams/'+f.team.id,'PATCH',{autoCycleCompleted:false});
   expect((await f.change(await f.create(),'completed')).cycle).toBeNull();
   await cyclesOffJourney(f);
-});
-check('bulk changes undo as one action including automatic membership, and expired cycles are never chosen', async()=>{
+}
+async function checkBulkIssueMembership() {
   const f=await fixture(); await f.mutate('/settings/teams/'+f.team.id,'PATCH',{autoCycleStarted:true});
   const issues=await Promise.all([f.create(),f.create()]);
   const response=await f.call('/issues/bulk','POST',{issues:issues.map(i=>({identifier:i.identifier,expectedVersion:i.version})),changes:{statusId:f.team.statuses.find(s=>s.category==='started')!.id}});
@@ -64,8 +62,8 @@ check('bulk changes undo as one action including automatic membership, and expir
   for(const issue of issues){const detail=await (await f.call('/issues/'+issue.identifier)).json() as {cycle:unknown};expect(detail.cycle).toBeNull()}
   await env.DB.prepare('UPDATE cycles SET ends_at=? WHERE id=?').bind(new Date(Date.now()-1000).toISOString(),f.active.id).run();
   expect((await f.change(await f.create(),'started')).cycle).toBeNull();
-});
-check('a rule or cycle changing before commit refuses the whole mutation without orphan automation',async()=>{
+}
+async function checkCommitTimeRules() {
   for (const setting of ['auto_cycle_started','cycles_enabled']) {
     const f=await fixture(); await f.mutate('/settings/teams/'+f.team.id,'PATCH',{autoCycleStarted:true}); const issue=await f.create();
     const DB=beforeCommit(sql=>sql.includes('INSERT INTO issue_activity'),async()=>{await env.DB.prepare('UPDATE teams SET '+setting+'=0 WHERE id=?').bind(f.team.id).run()});
@@ -73,5 +71,11 @@ check('a rule or cycle changing before commit refuses the whole mutation without
     expect(r.status).toBe(400);
     expect((await env.DB.prepare("SELECT id FROM issue_activity WHERE issue_id=? AND kind='issue.cycle_automatically_added'").bind(issue.id).all()).results).toHaveLength(0);
     expect(await env.DB.prepare('SELECT version FROM issues WHERE id=?').bind(issue.id).first('version')).toBe(issue.version);
+  }
+}
+
+it("[TEAM-005 CYCLE-008 ISSUE-006 ISSUE-007 BASE-OPS-005] automatic cycle membership follows current rules for single and bulk changes", { timeout: 90_000 }, async () => {
+  for (const scenario of [checkSingleIssueMembership, checkBulkIssueMembership, checkCommitTimeRules]) {
+    await scenario();
   }
 });

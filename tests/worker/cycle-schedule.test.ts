@@ -1,17 +1,12 @@
 import { pausedCycleSchedule, proveTeamCyclesUpgrade } from "./team-cycles-journey";
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
-import { contractWith } from "../contract-tags";
 import { setupAdministration } from "./administration-fixture";
 import { bindings } from "./base-auth-fixture";
 import { scheduled } from "../../src/core/app/scheduled";
 const tick = (at: string) =>
   scheduled({ scheduledTime: Date.parse(at) }, bindings);
-contractWith(
-  it,
-  "TEAM-005 CYCLE-007 CYCLE-004 CYCLE-006",
-  "cadence creates three future cycles once, records automation, and supplies rollover before closure",
-  async () => {
+async function checkCadenceCreation() {
     const f = await setupAdministration(),
       team = f.initial.teams[0];
     await f.mutate("/settings", "PATCH", { timezone: "UTC" });
@@ -69,13 +64,8 @@ contractWith(
         .first("n"),
     ).toBe(0);
     await pausedCycleSchedule(f,team.id,issue.id,cycles[0].id,new Date(Date.parse(cycles[1].endsAt)+60000).toISOString());
-  },
-);
-contractWith(
-  it,
-  "TEAM-005 CYCLE-007",
-  "cadence edits preserve started cycles and future identities, validate ranges and keep teams independent",
-  async () => {
+  }
+async function checkCadenceEdits() {
     await proveTeamCyclesUpgrade();
     const f = await setupAdministration();
     const team = (
@@ -139,5 +129,10 @@ contractWith(
     expect(final.cycles.filter((c) => c.teamId === team.id)).toEqual(
       after.cycles.filter((c) => c.teamId === team.id),
     );
-  },
-);
+  }
+
+it("[TEAM-005 CYCLE-007 CYCLE-004 CYCLE-006] team cadence maintains future cycles through creation, edits and rollover", { timeout: 90_000 }, async () => {
+  for (const scenario of [checkCadenceCreation, checkCadenceEdits]) {
+    await scenario();
+  }
+});

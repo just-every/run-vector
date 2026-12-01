@@ -404,17 +404,9 @@ it("[ROLE-001 OPS-002 OPS-004 INTAKE-005 INTAKE-006 INTAKE-011 VIEW-002 DATA-002
   expect(changes).toEqual(expect.arrayContaining([[owner.id, guest.id, "member", "guest"], [owner.id, member.id, "member", "admin"], [owner.id, member.id, "admin", "member"], [owner.id, admin.id, "admin", "owner"], [owner.id, admin.id, "owner", "admin"]]));
 });
 
-
-it("[ROLE-002 ROLE-003 ROLE-013 OPS-001 OPS-002 WORK-004] current invited teams scope Guest native, bearer, search, project, notification and document reads", {timeout:120_000}, async () => {
-  await guestVisibilityJourney(await roleWorkspace());
-});
-
-it("[ROLE-002 ROLE-003 ROLE-013 OPS-001 OPS-002 WORK-004] Viewers remain read-only through native and bearer doors and current private-team reads", {timeout:120_000}, async () => {
-  await viewerVisibilityJourney(await roleWorkspace());
-});
-
-it("[ROLE-002 ROLE-003 ROLE-013 OPS-001 OPS-002 WORK-004] current private teams scope native, bearer, search, project, notification and document reads after membership and privacy changes", {timeout:120_000}, async () => {
-  // Agent admission closes the retained-artifact erasure fence. Keep this
-  // journey after the Viewer's existing erasure-census setup in the shared D1.
-  await privateVisibilityJourney(await roleWorkspace());
+it("[ROLE-002 ROLE-003 ROLE-013 OPS-001 OPS-002 WORK-004] live team access limits guest, viewer and former member reads across native and bearer doors", { timeout: 360_000 }, async () => {
+  // The private-team journey uses the Viewer's earlier erasure-census setup.
+  for (const journey of [guestVisibilityJourney, viewerVisibilityJourney, privateVisibilityJourney]) {
+    await journey(await roleWorkspace());
+  }
 });
