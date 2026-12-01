@@ -10,6 +10,7 @@ import { workspaceOptionsSchema } from "../../../shared/workspace-options";
 import type { IssueListData, IssueListQuery } from "../list-schema";
 import { defaultIssueListQuery, issueListSearch } from "./issue-list-controls";
 import { IssueFilters } from "./issue-filters";
+import type { IssueFieldChoice } from "./issue-custom-field-filters";
 import { IssueTimeline } from "../../calendar-view/timeline";
 import { IssueBoard } from "./issue-board";
 import { IssueTable } from "./issue-table";
@@ -21,6 +22,7 @@ import { SaveView } from "../../views/ui/saved-views";
 
 type Props = {
   query: IssueListQuery;
+  fields: IssueFieldChoice[];
   data: IssueListData | null;
   loading: boolean;
   error: Error | null;
@@ -40,6 +42,7 @@ type Props = {
 const scopeNotes = { created: "Only issues you created.", subscribed: "Only issues you follow." } as const;
 export function IssueListView({
   query,
+  fields,
   data,
   loading,
   error,
@@ -184,6 +187,7 @@ export function IssueListView({
               fixedGrouping={layout === "board"}
               query={query}
               options={options}
+              fields={fields}
               onChange={onChange}
               onReset={onReset ?? (() => onChange(defaultIssueListQuery))}
             />

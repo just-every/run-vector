@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { beforePrivateNavigation, settleReads } from "./collaboration-navigation.mjs";
+import { beforePrivateNavigation, navigate, settleReads } from "./collaboration-navigation.mjs";
 import { poll } from "./admin-runtime-support.mjs";
+import { readerApi } from "./role-reader-support.mjs";
 const require = createRequire(import.meta.url);
 
 /** Serious/critical axe findings inside `selector`, and horizontal overflow at both widths. */
@@ -25,9 +26,44 @@ async function inspect(page, selector, name, evidence) {
     await page.setViewportSize({ width, height: 1000 });
     const geometry = await page.evaluate(() => ({ width: innerWidth, document: document.documentElement.scrollWidth }));
     assert.ok(geometry.document <= geometry.width, `${name} at ${width}: no horizontal overflow`);
-    await page.screenshot({ path: resolve(evidence, `field-001-${name}-${width}.png`), fullPage: true });
+    await page.screenshot({ path: resolve(evidence, `${name}-${width}.png`), fullPage: true });
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
+}
+
+async function checkSeverityView(page, expected, majorName) {
+  await page.getByRole("heading", { name: `${majorName} 2`, exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Critical 1", exact: true }).waitFor();
+  const identifiers = await page.locator(".issues-row").evaluateAll((rows) => rows.map((row) => row.dataset.issueIdentifier));
+  assert.deepEqual(identifiers.sort(), expected.ids);
+  assert.equal(await page.getByLabel("Group by", { exact: true }).inputValue(), `field:${expected.field}`);
+  const options = page.getByLabel("Custom field options", { exact: true }).locator("option:checked");
+  await options.first().waitFor({ state: "attached" });
+  assert.deepEqual(await options.allTextContents(), [majorName, "Critical"]);
+}
+
+async function saveSeverityView(page, base, team, field, options) {
+  const marker = "Severity view fixture";
+  const api = readerApi(page, base), ids = [];
+  const [minor, major, critical] = options;
+  for (const [index, option] of [major, major, critical, minor].entries()) {
+    const issue = await api("/issues", "POST", {
+      teamId: team.id, title: `${marker} ${index}`, customFields: { [field.id]: option.id },
+    }, 201);
+    if (option !== minor) ids.push(issue.identifier);
+  }
+  await navigate(page, base + "/app/issues?" + new URLSearchParams({ team: team.id, q: marker }));
+  await page.getByLabel("Custom field", { exact: true }).selectOption({ label: "Severity" });
+  await page.getByLabel("Custom field operator", { exact: true }).selectOption({ label: "Any of" });
+  await page.getByLabel("Custom field options", { exact: true }).selectOption([{ label: "Major" }, { label: "Critical" }]);
+  await page.getByLabel("Group by", { exact: true }).selectOption({ label: "Severity" });
+  const expected = { ids: ids.sort(), field: field.id };
+  await checkSeverityView(page, expected, "Major");
+  await page.getByRole("button", { name: "Save view", exact: true }).click();
+  await page.getByRole("textbox", { name: "View name", exact: true }).fill("Severity view");
+  await page.getByRole("button", { name: "Create view", exact: true }).click();
+  await page.waitForURL(/\/app\/views\/[^/]+$/);
+  return { ...expected, url: page.url() };
 }
 
 /** FIELD-001 through the browser: a team owner defines Severity in team Settings,
@@ -36,6 +72,7 @@ async function inspect(page, selector, name, evidence) {
 export async function severityFieldJourney({ page, runtime, capture, clause, team, issue, evidence }) {
   const { base, sql } = runtime;
   const fields = base + `/app/settings/teams/${team.id}/fields`, detail = base + "/app/issues/" + issue.identifier;
+  let savedView;
   await clause("FIELD-001", "team Severity field defined in Settings, set from the issue and renamed without moving its stored value", async () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await beforePrivateNavigation(page, fields);
@@ -57,7 +94,7 @@ export async function severityFieldJourney({ page, runtime, capture, clause, tea
     const major = options[1].id;
     await page.getByRole("list", { name: "Severity options", exact: true }).getByText("Critical", { exact: true }).waitFor();
     await capture("field-001-settings-created");
-    await inspect(page, ".team-fields", "settings-fields", evidence);
+    await inspect(page, ".team-fields", "field-001-settings-fields", evidence);
 
     // The issue's property bar offers the team's field; one change is one attributed entry.
     await beforePrivateNavigation(page, detail);
@@ -80,6 +117,9 @@ export async function severityFieldJourney({ page, runtime, capture, clause, tea
     await page.locator("details.issue-history > summary").click();
     await page.getByText("Severity: None → Major", { exact: true }).waitFor();
     await capture("field-001-issue-set");
+    await clause("FIELD-002", "filter and group the Issues list by Severity and save the controls", async () => {
+      savedView = await saveSeverityView(page, base, team, field, options);
+    });
 
     // Rename by keyboard: the option keeps its identity, so the issue does not change.
     await beforePrivateNavigation(page, fields);
@@ -110,6 +150,11 @@ export async function severityFieldJourney({ page, runtime, capture, clause, tea
     await page.locator("details.issue-history > summary").click();
     await page.getByText("Severity: None → Serious", { exact: true }).waitFor();
     await capture("field-001-issue-renamed");
-    await inspect(page, ".issue-property-bar", "issue-properties", evidence);
+    await inspect(page, ".issue-property-bar", "field-001-issue-properties", evidence);
+  });
+  await clause("FIELD-002", "reopen the Severity view after an option rename with the same issues and counts", async () => {
+    await navigate(page, savedView.url);
+    await checkSeverityView(page, savedView, "Serious");
+    await inspect(page, ".issues-browser", "field-002-saved-severity-view", evidence);
   });
 }

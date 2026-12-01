@@ -168,9 +168,16 @@ export function IssueBrowserSurface({
   const teamResolved = !!(options && administration);
   const teamError = needsTeam && !teamResolved ? optionResource.error || administrationResource.error : null;
   const waitingForTeam = needsTeam && !teamResolved;
+  const fields = administration?.teams.filter((team) => team.canRead).flatMap((team) =>
+    team.customFields.map((field) => ({
+      ...field,
+      name: shownQuery.team === team.id ? field.name : `${field.name} (${team.name})`,
+    })),
+  ) ?? [];
   return (
     <IssueListView
       query={shownQuery}
+      fields={fields}
       {...resource}
       data={waitingForTeam || teamError ? null : resource.data}
       error={teamError || resource.error}

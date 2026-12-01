@@ -1,5 +1,5 @@
 import { filterExpressionSql } from "./filter-expression-sql";
-import type { IssueListQuery } from "./list-schema";
+import { customFieldGroupingPrefix, isCustomFieldGrouping, type IssueListQuery } from "./list-schema";
 
 // Every optional record projection is constrained to the issue's workspace.
 export const browseJoins = `FROM issues i JOIN teams t ON t.id=i.team_id
@@ -27,8 +27,8 @@ export const browseSort: Record<IssueListQuery["sort"], string> = {
   updated: "i.updated_at DESC",
   manual: "i.identifier ASC",
 };
-export const browseGroup: Record<
-  IssueListQuery["grouping"],
+const standardGroups: Record<
+  Exclude<IssueListQuery["grouping"], `field:${string}`>,
   { key: string; name: string; order: string; rowOrder: string }
 > = {
   none: { key: "'all'", name: "'All issues'", order: "1", rowOrder: "" },
@@ -81,6 +81,18 @@ export const browseGroup: Record<
     rowOrder: "t.name,t.id",
   },
 };
+const customFieldGroup = {
+  key: "COALESCE(group_option.id,'none')",
+  name: "COALESCE(group_option.name,'No value')",
+  order: "MIN(group_option.position) IS NULL,MIN(group_option.position),key",
+  rowOrder: "group_option.position IS NULL,group_option.position,group_option.id",
+};
+export function browseGroup(grouping: IssueListQuery["grouping"]) {
+  return isCustomFieldGrouping(grouping) ? customFieldGroup : standardGroups[grouping];
+}
+
+const issueField = (field: string) => `${field}.team_id=t.id AND ${field}.workspace_id=t.workspace_id AND ${field}.type='single_select'`;
+const issueFieldValue = (field: string) => `json_extract(i.custom_fields_json,'$.'||${field}.id)`;
 const scopeSql = {
   created: "EXISTS(SELECT 1 FROM issue_activity created WHERE created.issue_id=i.id AND created.kind='issue.created' AND created.actor_operator_id=?)",
   subscribed: "EXISTS(SELECT 1 FROM issue_followers f WHERE f.issue_id=i.id AND f.operator_id=?)",
@@ -92,8 +104,15 @@ export function browseWhere(
   actor: string,
 ) {
   // Archived issues (AUTO-003) leave every list; search with archived records and their own pages still find them.
-  const conditions = ["t.workspace_id=?", "i.archived_at IS NULL"],
-    values: string[] = [workspace];
+  const conditions = ["t.workspace_id=?", "i.archived_at IS NULL"];
+  const values: string[] = [];
+  let joins = browseJoins;
+  if (isCustomFieldGrouping(query.grouping)) {
+    joins += ` JOIN custom_field_definitions group_field ON group_field.id=? AND ${issueField("group_field")}
+ LEFT JOIN custom_field_options group_option ON group_option.field_id=group_field.id AND group_option.id=${issueFieldValue("group_field")}`;
+    values.push(query.grouping.slice(customFieldGroupingPrefix.length));
+  }
+  values.push(workspace);
   const equal = (column: string, value: string) => {
     conditions.push(`${column}=?`);
     values.push(value);
@@ -140,6 +159,16 @@ export function browseWhere(
     );
     values.push(query.label);
   }
+  if (query.customFieldOptions) {
+    const options = JSON.stringify(query.customFieldOptions.split(","));
+    const match = query.customFieldOperator === "is_not" ? "NOT EXISTS" : "EXISTS";
+    conditions.push(`EXISTS(SELECT 1 FROM custom_field_definitions filter_field
+      WHERE filter_field.id=? AND ${issueField("filter_field")}
+      AND NOT EXISTS(SELECT 1 FROM json_each(?) selected WHERE NOT EXISTS(
+        SELECT 1 FROM custom_field_options allowed WHERE allowed.field_id=filter_field.id AND allowed.id=selected.value))
+      AND ${match}(SELECT 1 FROM json_each(?) selected WHERE selected.value=${issueFieldValue("filter_field")}))`);
+    values.push(query.customField, options, options);
+  }
   if (query.start === "none") conditions.push("i.start_date IS NULL");
   if (query.start === "overdue") {
     conditions.push("i.start_date<?");
@@ -181,7 +210,7 @@ export function browseWhere(
   if (query.parent === "none") conditions.push("link.issue_id IS NULL");
   else if (query.parent !== "all") equal("parent.identifier", query.parent);
   return {
-    relation: `${browseJoins} WHERE ${conditions.join(" AND ")}`,
+    relation: `${joins} WHERE ${conditions.join(" AND ")}`,
     values,
   };
 }

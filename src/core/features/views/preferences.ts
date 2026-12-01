@@ -81,7 +81,7 @@ export function normalizePreference(
   )
     throw new ViewError(
       "invalid_request",
-      "Choose a valid due date range.",
+      "Choose valid issue filters.",
       400,
     );
   return {

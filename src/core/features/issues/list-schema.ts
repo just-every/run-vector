@@ -6,6 +6,16 @@ const expression = z.string().max(expressionLimit).default('').superRefine((valu
 });
 
 const id = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/);
+export const customFieldGroupingPrefix = "field:";
+const standardGrouping = z.enum([
+  "none", "status", "assignee", "priority", "project", "cycle", "milestone", "parent", "team",
+]);
+const customFieldGrouping = z.templateLiteral([customFieldGroupingPrefix, id]);
+const customFieldOptions = z.string().max(50 * 27 - 1).default("").refine((value) => {
+  if (!value) return true;
+  const options = value.split(",");
+  return new Set(options).size === options.length && options.every((option) => id.safeParse(option).success);
+}, "Choose distinct custom field options by ID.");
 const target = z.union([z.literal("all"), id]).default("all");
 const nullableTarget = z.union([z.enum(["all", "none"]), id]).default("all");
 const date = z.union([z.literal(""), z.iso.date()]).default("");
@@ -47,6 +57,9 @@ export const issueListQuerySchema = z
     project: nullableTarget,
     cycle: nullableTarget,
     label: nullableTarget,
+    customField: z.union([z.literal(""), id]).default(""),
+    customFieldOperator: z.enum(["is", "is_not", "any_of"]).default("is"),
+    customFieldOptions,
     start: z.enum(["all", "overdue", "range", "none", "this_week"]).default("all"),
     startFrom: date,
     startTo: date,
@@ -64,19 +77,7 @@ export const issueListQuerySchema = z
     sort: z
       .enum(["newest", "oldest", "priority", "status", "start", "due", "updated", "manual"])
       .default("newest"),
-    grouping: z
-      .enum([
-        "none",
-        "status",
-        "assignee",
-        "priority",
-        "project",
-        "cycle",
-        "milestone",
-        "parent",
-        "team",
-      ])
-      .default("none"),
+    grouping: z.union([standardGrouping, customFieldGrouping]).default("none"),
     revision: z.string().max(200).default(""),
     offset: z.coerce.number().int().min(0).max(250000).default(0),
     pageSize: z.coerce
@@ -89,8 +90,15 @@ export const issueListQuerySchema = z
     path: ["dueTo"],
   }).refine((q) => !q.startFrom || !q.startTo || q.startFrom <= q.startTo, {
     message: "The start date range must be in order.", path: ["startTo"],
+  }).refine((q) => !q.customFieldOptions || (q.customField &&
+    (q.customFieldOperator === "any_of" || !q.customFieldOptions.includes(","))), {
+    message: "Choose a custom field and use Any of to select multiple options.",
+    path: ["customFieldOptions"],
   });
 export type IssueListQuery = z.output<typeof issueListQuerySchema>;
+export function isCustomFieldGrouping(grouping: IssueListQuery["grouping"]): grouping is `field:${string}` {
+  return grouping.startsWith(customFieldGroupingPrefix);
+}
 const named = z.object({ id: z.string(), name: z.string() });
 const groupCount = z.object({
   key: z.string(),

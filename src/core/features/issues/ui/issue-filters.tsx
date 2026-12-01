@@ -1,18 +1,21 @@
 import { BooleanFilters } from "./boolean-filters";
 import { useState, useEffect } from "react";
-import type { IssueListQuery } from "../list-schema";
+import { customFieldGroupingPrefix, isCustomFieldGrouping, type IssueListQuery } from "../list-schema";
 import type { WorkspaceOptions } from "../../../shared/workspace-options";
 import { defaultIssueListQuery } from "./issue-list-controls";
+import { IssueCustomFieldFilters, type IssueFieldChoice } from "./issue-custom-field-filters";
 
 export function IssueFilters({
   query,
   options,
+  fields,
   onChange,
   onReset,
   fixedGrouping = false,
 }: {
   query: IssueListQuery;
   options: WorkspaceOptions | null;
+  fields: IssueFieldChoice[];
   onChange: (change: Partial<IssueListQuery>) => void;
   onReset: () => void;
   fixedGrouping?: boolean;
@@ -154,6 +157,7 @@ export function IssueFilters({
           "No cycle",
         )}
         {choice("label", "Label", options?.labels ?? [], "All", "No labels")}
+        <IssueCustomFieldFilters fields={fields} query={query} onChange={onChange} />
         {choice("start", "Start date", [
           { id: "this_week", name: "Starts this week" },
           { id: "overdue", name: "Before today" },
@@ -303,6 +307,12 @@ export function IssueFilters({
                 {id === "milestone" ? "Project milestone" : id === "parent" ? "Parent issue" : id[0].toUpperCase() + id.slice(1)}
               </option>
             ))}
+            {!fixedGrouping && fields.map((field) => (
+              <option key={field.id} value={customFieldGroupingPrefix + field.id}>{field.name}</option>
+            ))}
+            {isCustomFieldGrouping(query.grouping) && !fields.some((field) => customFieldGroupingPrefix + field.id === query.grouping) && (
+              <option value={query.grouping}>Selected field unavailable</option>
+            )}
           </select>
         </label>
       </div>
