@@ -2706,7 +2706,7 @@
       "executable": false
     },
     "schema/api-v1.json": {
-      "sha256": "9aca71c14b56861cd4d6fea85b1468644fc34d4ce26abd6ff45287f0fd74f8e4",
+      "sha256": "a187f84851bb9f124326e5d69f20e00ac2cabbd374e000193915b188c1e13afb",
       "executable": false
     },
     "schema/importers.schema.json": {
@@ -3630,7 +3630,7 @@
       "executable": false
     },
     "sdk/generated.ts": {
-      "sha256": "a8c6a450154a08155a833794ea80d3085d0460c328344eefff2e784cce1bdb61",
+      "sha256": "f0f78ec2f4c2b33834f1b49ae3dd066ca783d123a0a096c09fc2ae4f5b43f993",
       "executable": false
     },
     "sdk/tsconfig.json": {

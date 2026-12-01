@@ -484,7 +484,7 @@
                   "customFields": {
                     "type": "object",
                     "additionalProperties": true,
-                    "description": "Custom-field values. A key that is the id of a custom field of the issue's team (FIELD-001, listed in /metadata teams[].customFields and in the issue's fields) takes one of that field's option ids, or null to clear it; a number, another option or another team's field returns 400 without changing the issue. Any other key is an untyped value kept as sent. On update the object replaces the stored map, so send unchanged keys back."
+                    "description": "Custom-field values keyed by field ID. The issue's fields and /metadata list the definitions for its team. Supply a JSON string for text, a finite JSON number for number, or an option ID for single_select. Use null to clear a typed value. Wrong types, unknown options and values from another team return 400 without changing the issue. Other keys are kept as untyped values. On update, send unchanged keys back because the object replaces the stored map."
                   }
                 },
                 "description": "Optional nullable startDate and dueDate use calendar dates. Invalid date order returns 400 without changing the issue. A template selection needs both templateId and templateVersion. Explicit native fields win; omitted fields receive template defaults."
@@ -570,11 +570,11 @@
                     "customFields": {
                       "type": "object",
                       "additionalProperties": true,
-                      "description": "Stored custom-field values: a team field's id maps to an option id; other keys are untyped values."
+                      "description": "Stored custom-field values keyed by field ID. Typed values are strings, finite numbers or single-select option IDs. Other keys are untyped values."
                     },
                     "fields": {
                       "type": "array",
-                      "description": "Custom fields of the issue's current team, each with its stable option ids. Renaming a field or option changes no stored value.",
+                      "description": "Definitions of the issue's current team. Number fields can carry a display unit. Single-select options have stable IDs. Renaming a field or option preserves its stored values.",
                       "items": {
                         "type": "object",
                         "required": [
@@ -583,6 +583,7 @@
                           "name",
                           "description",
                           "type",
+                          "unit",
                           "version",
                           "options"
                         ],
@@ -602,8 +603,17 @@
                           "type": {
                             "type": "string",
                             "enum": [
-                              "single_select"
+                              "single_select",
+                              "text",
+                              "number"
                             ]
+                          },
+                          "unit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Display unit for a number field, or null when no unit applies."
                           },
                           "version": {
                             "type": "integer",
@@ -753,11 +763,11 @@
                     "customFields": {
                       "type": "object",
                       "additionalProperties": true,
-                      "description": "Stored custom-field values: a team field's id maps to an option id; other keys are untyped values."
+                      "description": "Stored custom-field values keyed by field ID. Typed values are strings, finite numbers or single-select option IDs. Other keys are untyped values."
                     },
                     "fields": {
                       "type": "array",
-                      "description": "Custom fields of the issue's current team, each with its stable option ids. Renaming a field or option changes no stored value.",
+                      "description": "Definitions of the issue's current team. Number fields can carry a display unit. Single-select options have stable IDs. Renaming a field or option preserves its stored values.",
                       "items": {
                         "type": "object",
                         "required": [
@@ -766,6 +776,7 @@
                           "name",
                           "description",
                           "type",
+                          "unit",
                           "version",
                           "options"
                         ],
@@ -785,8 +796,17 @@
                           "type": {
                             "type": "string",
                             "enum": [
-                              "single_select"
+                              "single_select",
+                              "text",
+                              "number"
                             ]
+                          },
+                          "unit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Display unit for a number field, or null when no unit applies."
                           },
                           "version": {
                             "type": "integer",
@@ -887,7 +907,7 @@
                   "customFields": {
                     "type": "object",
                     "additionalProperties": true,
-                    "description": "Custom-field values. A key that is the id of a custom field of the issue's team (FIELD-001, listed in /metadata teams[].customFields and in the issue's fields) takes one of that field's option ids, or null to clear it; a number, another option or another team's field returns 400 without changing the issue. Any other key is an untyped value kept as sent. On update the object replaces the stored map, so send unchanged keys back."
+                    "description": "Custom-field values keyed by field ID. The issue's fields and /metadata list the definitions for its team. Supply a JSON string for text, a finite JSON number for number, or an option ID for single_select. Use null to clear a typed value. Wrong types, unknown options and values from another team return 400 without changing the issue. Other keys are kept as untyped values. On update, send unchanged keys back because the object replaces the stored map."
                   }
                 },
                 "description": "Optional nullable startDate and dueDate use calendar dates. Invalid date order returns 400 without changing the issue."
