@@ -18,7 +18,8 @@ export function filterExpressionSql(source: string, blockedSql: string, today: s
         workspaceDateStart(addDays(today, 1 - node.days), timezone),
         workspaceDateStart(addDays(today, 1), timezone),
       );
-      return '(i.updated_at>=? AND i.updated_at<?)';
+      // Imports preserve the source timestamp's offset and precision.
+      return '(julianday(i.updated_at)>=julianday(?) AND julianday(i.updated_at)<julianday(?))';
     }
     if (node.kind === 'not') return `(NOT ${compile(node.child)})`;
     return `(${compile(node.left)} ${node.kind === 'and' ? 'AND' : 'OR'} ${compile(node.right)})`;

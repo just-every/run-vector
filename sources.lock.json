@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "60dc9b315fbdb955546fdf2ccd1c7b368fb5f9136573533e7dfd7ae0ebb89ea5",
+      "sha256": "ff0dbfc5c6e2c0843f60260c88caad5b318787361caf5f1b3e79c42da8c07cff",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e6701518861e0d056841ec343d5f65b00451ea20a939e7f12cad6ab283762c7a",
+      "sha256": "6fdc032b4a782f3966dcc504c41a2bbb11bc2fbba7469870e310e373172afba0",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "a907373a6c329b307a0564f95858745d263d82589872b7e5aec3d2f1ead19215",
+      "sha256": "2c5c72fe1827725df70b90a84f957418ce76bf7a22c7193e6d01c1d68f5fd2b1",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -6106,7 +6106,7 @@
       "executable": false
     },
     "src/core/features/issues/filter-expression-sql.ts": {
-      "sha256": "01a7831b65c54a4b7e96b28a8a8c038a2042d8fe0ad013102c75776028165b14",
+      "sha256": "4826b414c3ec1933dfaa0f2c6ea7ae743ff5a0afb1940da526bb9c78cee82122",
       "executable": false
     },
     "src/core/features/issues/filter-expression.ts": {
@@ -10058,7 +10058,7 @@
       "executable": false
     },
     "tests/worker/relative-date-filters.test.ts": {
-      "sha256": "d4d53d31699d39779429afdae121c88b0427c4cf10db649b27ab1241fabf28e7",
+      "sha256": "1dbe507cc36fa0cd7673e82b5a07f36d2ef7a5cc4be3753e0e377754bdb6136c",
       "executable": false
     },
     "tests/worker/release-notes.test.ts": {
