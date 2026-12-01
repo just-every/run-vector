@@ -797,7 +797,7 @@ try {
   // Planning keeps the complete agent-role matrix without increasing its timeout.
   // Current runs this journey in the fresh projects child below, exactly once.
   if (['all', 'projects'].includes(journeyGroup)) {
-  await projectViewJourney({ page, context, base, state, sql, record });
+  await projectViewJourney({ page, context, base, state, record });
   await withInvitedOperator(page, context, base, state, () => projectMembershipJourney(page, context, base, async (id, name, currentPage) => {
     await currentPage.screenshot({ path: evidence + '/' + name + '.png', fullPage: true });
     record(id, name);

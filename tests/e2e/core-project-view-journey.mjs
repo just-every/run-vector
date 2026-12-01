@@ -3,13 +3,16 @@ import { navigate, settleReads, trackRequests } from './collaboration-navigation
 import { openSavedViewFromPalette } from './core-palette-journey.mjs';
 import { inviteReader, readerApi } from './role-reader-support.mjs';
 import { resetInvitationConfirmationBudget } from './core-confirmation-budget.mjs';
+import { readLocalD1 } from './local-d1-read.mjs';
 
-export async function projectViewJourney({ page, context, base, state, sql, record }) {
+export async function projectViewJourney({ page, context, base, state, record }) {
+  resetInvitationConfirmationBudget(state);
+  await navigate(page, base + '/app');
   const owner = readerApi(page, base);
+  const sql = query => readLocalD1(state, query);
   const marker = 'synthetic-vector-project-view-' + Date.now();
   const readers = [];
   const invite = async type => {
-    resetInvitationConfirmationBudget(state);
     const name = marker + '-' + type;
     const person = await inviteReader({
       owner: page, browser: context.browser(), runtime: { base, state, sql },
@@ -24,6 +27,7 @@ export async function projectViewJourney({ page, context, base, state, sql, reco
     const author = await invite('author');
     await navigate(author.page, base + '/');
     const reader = await invite('reader');
+    await reader.api('/preferences/projects', 'PUT', { filters: { lead: reader.id, health: 'unknown' } });
     const { teams } = await owner('/settings/administration');
     const publicTeam = teams.find(team => !team.isPrivate && !team.archivedAt);
     const privateName = marker + '-private-team';

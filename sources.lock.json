@@ -8722,7 +8722,7 @@
       "executable": false
     },
     "tests/e2e/core-project-view-journey.mjs": {
-      "sha256": "abfa5c321143c7945535dfdf8ec5662505419a0aa5533a61f78cfb3f67454049",
+      "sha256": "d551e5008271d13420f4b00bd971be7bdc507d7dc1828f2dfe1e40659da19284",
       "executable": false
     },
     "tests/e2e/core-related-journey.mjs": {
@@ -8734,7 +8734,7 @@
       "executable": false
     },
     "tests/e2e/core-runtime.mjs": {
-      "sha256": "965b42d09d758c0abf37da958d7ad04c2cedb696b8b6686d394c66da32f0609c",
+      "sha256": "922ae76fbb5ca086973194e9225d5ccd4477f0375cc762016157a97b48243b75",
       "executable": false
     },
     "tests/e2e/core-stream-controls-browser.mjs": {
