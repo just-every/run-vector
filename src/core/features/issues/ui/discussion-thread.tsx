@@ -3,7 +3,8 @@ import { Reactions } from "../../reactions/ui";
 import { useState } from "react";
 import { useHydrated } from "../../../app/initial-resources";
 import type { z } from "zod";
-import { MentionTextarea } from "../../notifications/ui/mention-textarea";
+import { ScreenshotTextarea } from "./screenshot-textarea";
+import { IssueMarkdownImages } from "../../discussion/ui/inline-images";
 import { SafeMarkdown } from "../../markdown/ui/markdown";
 import { NamedLinks } from "../../links/ui/named-links";
 import type { discussionSchema } from "../../discussion/schema";
@@ -57,6 +58,7 @@ export function CommentThread({ root, replies, ...shared }: Shared & { root: Com
     [replying, setReplying] = useState(false),
     [reply, setReply] = useState("");
   const hydrated = useHydrated();
+  const [uploading, setUploading] = useState(false);
   const { mutate } = shared;
   const busy = shared.busy || !hydrated;
   const writable = shared.writable !== false;
@@ -99,16 +101,17 @@ export function CommentThread({ root, replies, ...shared }: Shared & { root: Com
           className="comment-reply"
           onSubmit={(event) => {
             event.preventDefault();
+            if (uploading) return;
             void mutate("comments", json("POST", { body: reply, parentId: root.id }), () => {
               setReply("");
               setReplying(false);
             });
           }}
         >
-          <MentionTextarea aria-label="Reply to thread" placeholder="Write a reply…" required maxLength={100000}
+          <ScreenshotTextarea identifier={shared.identifier} onUploadingChange={setUploading} aria-label="Reply to thread" placeholder="Write a reply…" required maxLength={100000}
             disabled={shared.writable === false || busy} value={reply} onValueChange={setReply} />
-          <button disabled={shared.writable === false || busy}>Post reply</button>
-          <button type="button" disabled={shared.writable === false || busy} onClick={() => setReplying(false)}>Cancel</button>
+          <button disabled={!writable || busy || uploading}>Post reply</button>
+          <button type="button" disabled={!writable || busy || uploading} onClick={() => setReplying(false)}>Cancel</button>
         </form>
       ) : null}
       <div className="comment-thread-actions">
@@ -120,11 +123,11 @@ export function CommentThread({ root, replies, ...shared }: Shared & { root: Com
               Resolved by {root.resolvedBy ?? "a removed operator"}{" "}
               <time dateTime={root.resolvedAt}>{relativeTime(root.resolvedAt)}</time>
             </span>
-            <button type="button" onClick={() => setExpanded(false)}>Collapse</button>
+            <button type="button" disabled={uploading} onClick={() => setExpanded(false)}>Collapse</button>
             <button type="button" disabled={shared.writable === false || busy} onClick={() => void resolve(false)}>Reopen</button>
           </>
         ) : (
-          <button type="button" disabled={shared.writable === false || busy} onClick={() => void resolve(true)}>Resolve thread</button>
+          <button type="button" disabled={!writable || busy || uploading} onClick={() => void resolve(true)}>Resolve thread</button>
         )}
       </div>
     </section>
@@ -134,6 +137,7 @@ export function CommentThread({ root, replies, ...shared }: Shared & { root: Com
 function CommentEntry({ comment: c, identifier, data, busy, mutate, onLinksChanged, email, writable = true }: Shared & { comment: Comment }) {
   const [editing, setEditing] = useState(false),
     [body, setBody] = useState("");
+  const [uploading, setUploading] = useState(false);
   return (
     <article className="comment-entry">
       <strong>{c.actor}</strong>
@@ -145,25 +149,26 @@ function CommentEntry({ comment: c, identifier, data, busy, mutate, onLinksChang
         <form
           onSubmit={(event) => {
             event.preventDefault();
+            if (uploading) return;
             void mutate(`comments/${c.id}`, json("PATCH", { body }), () => setEditing(false));
           }}
         >
           <label>
             Edit comment
-            <MentionTextarea aria-label="Edit comment" required disabled={!writable || busy} value={body} onValueChange={setBody} />
+            <ScreenshotTextarea identifier={identifier} onUploadingChange={setUploading} aria-label="Edit comment" required maxLength={100000} disabled={!writable || busy} value={body} onValueChange={setBody} />
           </label>
-          <button disabled={!writable || busy}>Save comment</button>
-          <button type="button" disabled={!writable || busy} onClick={() => setEditing(false)}>Cancel</button>
+          <button disabled={!writable || busy || uploading}>Save comment</button>
+          <button type="button" disabled={!writable || busy || uploading} onClick={() => setEditing(false)}>Cancel</button>
         </form>
       ) : (
         <>
           <div className="comment-body">
-            <SafeMarkdown
+            <IssueMarkdownImages.Provider value={{ identifier, files: data.files }}><SafeMarkdown
               taskBusy={busy}
               onTaskChange={writable && c.canEdit ? (task) => mutate(`comments/${c.id}/checklist`, json("POST", { expectedBody: c.body, expectedVersion: c.version, ...task })) : undefined}
             >
               {c.body ?? ""}
-            </SafeMarkdown>
+            </SafeMarkdown></IssueMarkdownImages.Provider>
           </div>
           <Reactions identifier={identifier} targetId={c.id} writable={writable} />
           <NamedLinks writable={writable} identifier={identifier} commentId={c.id} links={data.links} onRefresh={onLinksChanged} />

@@ -7,6 +7,7 @@ import {
 } from "react";
 import { useMentionOperators } from "./mention-operators";
 import { useMarkdownAuthoring } from "../../markdown/editor/use-markdown-authoring";
+import type { UploadImage } from "../../markdown/editor/image-upload";
 import {
   canonicalMentionBody,
   editMentionText,
@@ -23,6 +24,8 @@ type Props = Omit<
   value?: string;
   defaultValue?: string;
   onValueChange?: (body: string) => void;
+  uploadImage?: UploadImage;
+  onUploadingChange?: (uploading: boolean) => void;
 };
 
 export function MentionSuggestionOption({
@@ -54,6 +57,8 @@ export function MentionTextarea({
   value,
   defaultValue = "",
   onValueChange,
+  uploadImage,
+  onUploadingChange,
   ...props
 }: Props) {
   const options = useMentionOperators();
@@ -149,6 +154,8 @@ export function MentionTextarea({
     setCaret,
     disabled: Boolean(props.disabled || props.readOnly),
     maxLength: props.maxLength,
+    uploadImage,
+    onUploadingChange,
   });
   function choose(index: number) {
     if (!query || !matches[index]) return;
@@ -173,6 +180,7 @@ export function MentionTextarea({
         {...props}
         ref={textarea}
         value={state.text}
+        readOnly={props.readOnly || authoring.uploading}
         data-canonical-body={canonicalMentionBody(state)}
         aria-controls={
           authoring.menuId ?? (query && matches.length ? listId : undefined)
@@ -200,6 +208,14 @@ export function MentionTextarea({
           props.onPaste?.(event);
           authoring.onPaste(event);
         }}
+        onDragOver={(event) => {
+          props.onDragOver?.(event);
+          authoring.onDragOver(event);
+        }}
+        onDrop={(event) => {
+          props.onDrop?.(event);
+          authoring.onDrop(event);
+        }}
         onSelect={(event) => {
           props.onSelect?.(event);
           if (event.currentTarget === document.activeElement)
@@ -218,6 +234,7 @@ export function MentionTextarea({
             setCaret(null);
         }}
         onKeyDown={(event) => {
+          if (authoring.uploading) return;
           if (authoring.onKeyDown(event)) return;
           props.onKeyDown?.(event);
           if (event.defaultPrevented || !query || event.nativeEvent.isComposing)
@@ -245,7 +262,7 @@ export function MentionTextarea({
         }}
       />
       {authoring.panel}
-      {query && (
+      {query && !authoring.uploading && (
         <span className="mention-suggestions">
           {options.loading && <span role="status">Loading operators…</span>}
           {options.error && (

@@ -81,3 +81,53 @@ for (const method of ["POST", "DELETE"] as const)
         );
       },
     );
+
+contractWith(it, "ISSUE-024 ROLE-002", "accepts screenshots only within the issue's private file boundary", async () => {
+  const f = await privateFixture();
+  const { teams } = await f.mutate("/settings/teams", "POST", {
+    name: "Private screenshot review",
+    identifierPrefix: "SCREENS",
+    isPrivate: true,
+  });
+  const team = teams.find(team => team.identifierPrefix === "SCREENS")!;
+  await f.mutate(`/settings/teams/${team.id}/members/${f.bob}`, "PUT", { role: "member" });
+  const issue = await f.create({ teamId: team.id });
+  const path = `/issues/${issue.identifier}/files`;
+  const upload = (type: string, name: string, body: BodyInit) => callPrivate(path, f.bobCookie, {
+    method: "POST",
+    headers: { "content-type": type, "x-file-name": name },
+    body,
+  });
+
+  const before = await privateState();
+  const objects = (await env.FILES.list()).objects;
+  const refused = await upload("image/svg+xml", "refused.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>');
+  expect(refused.status).toBe(400);
+  expect(await privateState()).toEqual(before);
+  expect((await env.FILES.list()).objects).toEqual(objects);
+
+  const bytes = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jxL8AAAAASUVORK5CYII="), char => char.charCodeAt(0));
+  const accepted = await upload("image/png", "screenshot.png", bytes);
+  expect(accepted.status, await accepted.clone().text()).toBe(201);
+  const { id } = await accepted.json<{ id: string }>();
+  const projection = await f.data(f.bobCookie, `/issues/${issue.identifier}/discussion`);
+  expect(projection.files).toEqual([expect.objectContaining({ id, state: "ready", contentType: "image/png" })]);
+
+  const file = await callPrivate(`${path}/${id}`, f.bobCookie);
+  expect(file.status).toBe(200);
+  expect(file.headers.get("content-type")).toBe("image/png");
+  expect(file.headers.get("content-disposition")).toMatch(/^attachment;/);
+  expect(file.headers.get("x-content-type-options")).toBe("nosniff");
+  expect(file.headers.get("cache-control")).toBe("private, no-store");
+  expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes);
+
+  const observed = observedBucket();
+  for (const [url, cookie] of [
+    [`${path}/${id}`, f.caraCookie],
+    [`/issues/${f.issue.identifier}/files/${id}`, f.cookie],
+  ]) {
+    const hidden = await callPrivate(url, cookie, {}, { FILES: observed.bucket });
+    expectPrivateDenial(hidden, await hidden.text(), 404);
+  }
+  expect(observed.calls.get).toBe(0);
+});

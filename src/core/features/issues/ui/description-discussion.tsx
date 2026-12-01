@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { codePointOffset, quoteAt, textBoundaries, type DescriptionAnchor, type DescriptionAnchorInput } from '../../discussion/anchors';
-import { MentionTextarea } from '../../notifications/ui/mention-textarea';
+import { ScreenshotTextarea } from './screenshot-textarea';
+import { IssueMarkdownImages } from '../../discussion/ui/inline-images';
 import { ReactionProvider } from '../../reactions/ui';
 import { useHydrated } from '../../../app/initial-resources';
 import { CommentThread, commentThreads } from './discussion-thread';
@@ -80,6 +81,7 @@ export function DescriptionDiscussion({ identifier, description, version, writab
   const [selection, setSelection] = useState<DescriptionAnchorInput | null>(null),
     [draft, setDraft] = useState<DescriptionAnchorInput | null>(null), [body, setBody] = useState('');
   const { resource, busy, error, mutate } = useDiscussion(identifier, onRefresh), hydrated = useHydrated();
+  const [uploading, setUploading] = useState(false);
   useEffect(() => {
     if (previousVersion.current !== version) {
       previousVersion.current = version;
@@ -100,7 +102,8 @@ export function DescriptionDiscussion({ identifier, description, version, writab
   }, [description, writable]);
   const threads = commentThreads(resource.data?.comments ?? []).filter(({ root }) => root.anchor);
   return <div className="description-discussion">
-    <div className="description-source" ref={container}>{children}
+    <div className="description-source" ref={container}>
+      <IssueMarkdownImages.Provider value={{ identifier, files: resource.data?.files }}>{children}</IssueMarkdownImages.Provider>
       {writable && description && <button type="button" disabled={!selection || busy || !hydrated} onClick={() => { setDraft(selection); setSelection(null); }}>
         Comment on selection
       </button>}
@@ -113,12 +116,13 @@ export function DescriptionDiscussion({ identifier, description, version, writab
         onLinksChanged={() => { resource.refreshAfterMutation(); onRefresh(); }} />)}</ReactionProvider>
       {draft && <form className="issue-mutation-form comment-composer" onSubmit={event => {
         event.preventDefault();
+        if (uploading) return;
         void mutate('comments', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body, anchor: draft }) }, () => { setDraft(null); setBody(''); });
       }}>
         <blockquote>{draft.quote}</blockquote>
-        <label>Comment on quoted text<MentionTextarea aria-label="Comment on quoted text" required maxLength={100000} disabled={busy || !hydrated} value={body} onValueChange={setBody}/></label>
-        <button disabled={busy || !hydrated}>Start thread</button>
-        <button type="button" disabled={busy} onClick={() => { setDraft(null); setBody(''); }}>Cancel</button>
+        <label>Comment on quoted text<ScreenshotTextarea identifier={identifier} onUploadingChange={setUploading} aria-label="Comment on quoted text" required maxLength={100000} disabled={busy || !hydrated} value={body} onValueChange={setBody}/></label>
+        <button disabled={busy || !hydrated || uploading}>Start thread</button>
+        <button type="button" disabled={busy || uploading} onClick={() => { setDraft(null); setBody(''); }}>Cancel</button>
       </form>}
       {error && <p role="alert">{error}</p>}
       {resource.error && <p role="alert">{resource.error.message} <button type="button" onClick={resource.reload}>Retry description threads</button></p>}

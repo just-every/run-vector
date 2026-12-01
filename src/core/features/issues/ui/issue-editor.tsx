@@ -1,4 +1,4 @@
-import { MentionTextarea } from "../../notifications/ui/mention-textarea";
+import { ScreenshotTextarea } from "./screenshot-textarea";
 import { useRef, useState } from "react";
 import "./issue-editor.css";
 import { ApiError, fetchJson } from "../../../app/api-client";
@@ -35,6 +35,7 @@ function IssueWritingEditor({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [receipt, setReceipt] = useState<IssueDetailData | null>(null);
+  const [uploading, setUploading] = useState(false);
   const current =
     receipt?.identifier === issue.identifier && receipt.version > issue.version
       ? receipt
@@ -45,7 +46,7 @@ function IssueWritingEditor({
   const stale = editing ? current.version > editing.version : false;
 
   async function reloadCurrent() {
-    if (!snapshot || busy) return;
+    if (!snapshot || busy || uploading) return;
     setBusy(true);
     setError("");
     try {
@@ -75,7 +76,7 @@ function IssueWritingEditor({
   }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editing || busy) return;
+    if (!editing || busy || uploading) return;
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
@@ -120,7 +121,7 @@ function IssueWritingEditor({
     <section className={`issue-writing-editor${snapshot ? " is-editing" : ""}`}>
       <button
         type="button"
-        disabled={busy}
+        disabled={busy || uploading}
         onClick={() => {
           setSnapshot(
             snapshot ? null : { issue: structuredClone(current), revision: 0 },
@@ -141,8 +142,8 @@ function IssueWritingEditor({
             disabled={busy}
             aria-label="Issue edit fields"
           >
-            <IssueEditFields issue={editing} />
-            <button type="submit" disabled={busy}>
+            <IssueEditFields issue={editing} onUploadingChange={setUploading} />
+            <button type="submit" disabled={busy || uploading}>
               {busy ? "Saving…" : "Save changes"}
             </button>
             {error || stale ? (
@@ -151,7 +152,7 @@ function IssueWritingEditor({
                   "This issue changed. Your unsaved edit has been kept. Reload before applying it."}{" "}
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || uploading}
                   onClick={() => void reloadCurrent()}
                 >
                   Reload issue
@@ -165,7 +166,10 @@ function IssueWritingEditor({
   );
 }
 
-function IssueEditFields({ issue }: { issue: IssueDetailData }) {
+function IssueEditFields({ issue, onUploadingChange }: {
+  issue: IssueDetailData;
+  onUploadingChange: (uploading: boolean) => void;
+}) {
   return (
     <>
       <label>
@@ -179,7 +183,9 @@ function IssueEditFields({ issue }: { issue: IssueDetailData }) {
       </label>
       <label>
         Description
-        <MentionTextarea
+        <ScreenshotTextarea
+          identifier={issue.identifier}
+          onUploadingChange={onUploadingChange}
           aria-label="Description"
           name="description"
           maxLength={100_000}

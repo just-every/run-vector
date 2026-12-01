@@ -8,7 +8,7 @@ export const ciCommands = [
   'test:worker', 'test:deployment', 'test:public-site', 'build',
   'integration:check', 'test:runtime', { node: ['tests/e2e/cycle-schedule-runtime.mjs'] }, { node: ['tests/e2e/personal-time-runtime.mjs'] }, { node: ['tests/e2e/cycle-report-runtime.mjs'] }, { node: ['tests/e2e/project-report-runtime.mjs'] }, { node: ['tests/e2e/issue-copy-runtime.mjs'] }, { node: ['tests/e2e/related-runtime.mjs'] }, { node: ['tests/e2e/current-intake-runtime.mjs'] }, { node: ['tests/e2e/theme-runtime.mjs'] }, { node: ['tests/e2e/housekeeping-runtime.mjs'] }, 'artifact:delivery', 'test:wave-b',
   'test:data', 'test:integrations', 'test:base-auth', 'test:access',
-  'test:mutation-refresh', 'test:admin', 'test:collaboration',
+  'test:mutation-refresh', 'test:admin', 'test:collaboration', { node: ['tests/e2e/inline-screenshots-runtime.mjs'] },
 ];
 
 // Keep long journeys first. CI shares the initial production build across the
@@ -58,7 +58,7 @@ const verificationGroups = {
   },
   collaboration: {
     browser: true, native: true,
-    commands: ['build', 'test:collaboration'],
+    commands: ['build', 'test:collaboration', { node: ['tests/e2e/inline-screenshots-runtime.mjs'] }],
   },
   development: {
     browser: true, native: true,

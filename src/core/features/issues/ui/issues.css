@@ -377,6 +377,12 @@
   max-width: 100%;
   height: auto;
 }
+
+.safe-markdown .inline-issue-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
 .named-links {
   margin-block: 0.7rem;
 }

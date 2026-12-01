@@ -2,7 +2,9 @@ import { remarkDescriptionAnchors } from "../../discussion/anchors";
 import { useIssueReferences } from '../../issue-references/ui/context';
 import { remarkIssueReferences } from '../../issue-references/ui/remark';
 import { Tooltip } from '../../../ui/tooltip';
-import { useState, type ComponentProps } from "react";
+import { useContext, useState, type ComponentProps } from "react";
+import { attachmentImageReference, inlineImageTypes, issueFileUrl } from "../../discussion/inline-images";
+import { IssueMarkdownImages } from "../../discussion/ui/inline-images";
 import { MarkdownTasks, TaskCheckbox } from "./task-checkbox";
 import remarkGfm from "remark-gfm";
 import { parseTasks } from "../../description-history/tasks";
@@ -123,18 +125,27 @@ function MarkdownLink({href,children,title,node}:ComponentProps<'a'> & ExtraProp
     );
 }
 
+function MarkdownImage({ src, alt, title }: ComponentProps<"img">) {
+  const issue = useContext(IssueMarkdownImages);
+  const source = typeof src === "string" ? src : undefined;
+  const attachment = source?.match(attachmentImageReference);
+  if (attachment && issue) {
+    if (!issue.files) return <span>{alt || "Image"}</span>;
+    const file = issue.files.find(({ id }) => id === attachment[1]);
+    if (!file || file.removalPending || file.state !== "ready" || !inlineImageTypes.has(file.contentType))
+      return <span>File removed or unavailable</span>;
+    return <img className="inline-issue-image" src={issueFileUrl(issue.identifier, file.id)} alt={alt ?? file.name} title={title} />;
+  }
+  const safe = safeUrl(source, true);
+  if (!safe) return <span>{alt || "Image unavailable"}</span>;
+  // A changed URL remounts the control so loading one image cannot also load a replacement.
+  return <RequestedImage key={safe} src={safe} alt={alt || ""} title={title} />;
+}
+
 const components: Components = {
   table: ({ children }) => <table tabIndex={0}>{children}</table>,
   a: MarkdownLink,
-  img({ src, alt, title }) {
-    const safe = safeUrl(typeof src === "string" ? src : undefined, true);
-    if (!safe) return <span>{alt || "Image unavailable"}</span>;
-    // A changed URL remounts the control: permission to fetch one image cannot
-    // silently become permission to fetch a replacement after a comment edit.
-    return (
-      <RequestedImage key={safe} src={safe} alt={alt || ""} title={title} />
-    );
-  },
+  img: MarkdownImage,
 };
 
 /** CommonMark text with no raw HTML and no automatic remote image requests. */
@@ -171,7 +182,9 @@ export function SafeMarkdown({
         rehypePlugins={[rehypeTaskIndices]}
         skipHtml
         components={rendered}
-        urlTransform={(url, key) => safeUrl(url, key === "src")}
+        urlTransform={(url, key) => key === "src" && attachmentImageReference.test(url)
+          ? url
+          : safeUrl(url, key === "src")}
       >
         {children}
       </Markdown>

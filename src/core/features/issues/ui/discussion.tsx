@@ -1,5 +1,6 @@
 import { Reactions, ReactionProvider } from "../../reactions/ui";
-import { MentionTextarea } from "../../notifications/ui/mention-textarea";
+import { ScreenshotTextarea } from "./screenshot-textarea";
+import { issueFileUrl } from "../../discussion/inline-images";
 import { useRef, useState } from "react";
 import { useApiResource } from "../../../app/api-client";
 import { useHydrated } from '../../../app/initial-resources';
@@ -39,6 +40,7 @@ function DiscussionContents({
   const { resource, busy, error, mutate } = useDiscussion(identifier, onRefresh);
   const [filesOpen, setFilesOpen] = useState(false), [body, setBody] = useState("");
   const [uploadError, setUploadError] = useState("");
+  const [uploading, setUploading] = useState(false);
   const json = (method: string, body: unknown) => ({
     method,
     headers: { "Content-Type": "application/json" },
@@ -79,12 +81,15 @@ function DiscussionContents({
         className="issue-mutation-form comment-composer"
         onSubmit={(e) => {
           e.preventDefault();
+          if (uploading) return;
           void mutate("comments", json("POST", { body }), () => setBody(""));
         }}
       >
         <label>
           <span className="visually-hidden">Add a comment</span>
-          <MentionTextarea
+          <ScreenshotTextarea
+            identifier={identifier}
+            onUploadingChange={setUploading}
             aria-label="Add a comment"
             placeholder="Write a comment…"
             required
@@ -94,7 +99,7 @@ function DiscussionContents({
             onValueChange={setBody}
           />
         </label>
-        <button disabled={busy || !hydrated} type="submit">
+        <button disabled={busy || !hydrated || uploading} type="submit">
           Add comment
         </button>
       </form>}
@@ -116,7 +121,7 @@ function DiscussionContents({
         {resource.data?.files.map((f) => (
           <div className="file-entry" key={f.id}>
             {f.state === "ready" && !f.removalPending ? (
-              <a href={`/api/issues/${identifier}/files/${f.id}`} download={f.name}>{f.name}</a>
+              <a href={issueFileUrl(identifier, f.id)} download={f.name}>{f.name}</a>
             ) : (
               <span>
                 {f.name} ·{" "}

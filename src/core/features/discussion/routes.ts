@@ -5,6 +5,7 @@ import { fileSettlementDatabase, MutationAccessError } from "../auth/mutation-da
 import { IssueAccessError, requireIssueAccess } from "../issues/access";
 import { requireIssueProjection } from "../issues/projection-access";
 import { discussionAccess } from "./access";
+import { inlineImageTypes } from "./inline-images";
 import { CommentPermissionError } from "./permissions";
 import { requireOperator } from "../auth/service";
 import { changeResolution, ThreadError } from "./threads";
@@ -46,10 +47,7 @@ async function discussionDenial(c: Context<AppEnvironment>, error: unknown) {
   return c.json({ error: error.code, message: error.message }, error.status);
 }
 const mimeTypes = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/gif",
+  ...inlineImageTypes,
   "application/pdf",
   "text/plain",
   "text/csv",

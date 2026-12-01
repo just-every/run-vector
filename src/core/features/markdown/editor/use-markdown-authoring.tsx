@@ -5,12 +5,14 @@ import {
   useRef,
   useState,
   type ClipboardEvent,
+  type DragEvent,
   type KeyboardEvent,
   type RefObject,
 } from "react";
 import {
   canonicalMentionBody,
   editMentionText,
+  reprojectMentionCaret,
   type MentionEditorState,
 } from "../../notifications/ui/mention-editor-state";
 import {
@@ -24,10 +26,23 @@ import {
 } from "./commands";
 import { MarkdownLinkForm, MarkdownMenu, MarkdownToolbar } from "./controls";
 import { pasteMarkdown } from "./paste";
+import { imageMarkdown, useImageUpload, type UploadImage } from "./image-upload";
 import { selectedTable, tableChange, type TableAction } from "./table";
 import "./editor.css";
 
 type Draft = { state: MentionEditorState; range: Selection };
+
+function editMarkdown(state: MentionEditorState, edits: MarkdownChange["edits"]) {
+  let next = state;
+  for (const edit of edits)
+    next = editMentionText(
+      next,
+      next.text.slice(0, edit.start) + edit.text + next.text.slice(edit.end),
+      { start: edit.start, end: edit.end, inputType: "insertText" },
+    );
+  return next;
+}
+
 export function useMarkdownAuthoring({
   state,
   publish,
@@ -36,6 +51,8 @@ export function useMarkdownAuthoring({
   setCaret,
   disabled,
   maxLength,
+  uploadImage,
+  onUploadingChange,
 }: {
   state: MentionEditorState;
   publish: (state: MentionEditorState) => void;
@@ -44,6 +61,8 @@ export function useMarkdownAuthoring({
   setCaret: (caret: number | null) => void;
   disabled: boolean;
   maxLength?: number;
+  uploadImage?: UploadImage;
+  onUploadingChange?: (uploading: boolean) => void;
 }) {
   const id = useId();
   const [panel, setPanel] = useState<
@@ -56,6 +75,9 @@ export function useMarkdownAuthoring({
   const draft = useRef<Draft | null>(null);
   const draftSource = useRef(state);
   const pendingSelection = useRef<Selection | null>(null);
+  const latest = useRef(state);
+  latest.current = state;
+  const images = useImageUpload(uploadImage, onUploadingChange);
   useLayoutEffect(() => {
     const selection = pendingSelection.current;
     if (!selection || !textarea.current) return;
@@ -74,7 +96,7 @@ export function useMarkdownAuthoring({
     end: textarea.current?.selectionEnd ?? state.text.length,
   });
   const slash =
-    caret === null || dismissed || panel || disabled
+    caret === null || dismissed || panel || disabled || images.uploading
       ? null
       : slashQuery(state.text, caret);
   const menu = panel === "menu" || panel === "language" || !!slash;
@@ -109,13 +131,7 @@ export function useMarkdownAuthoring({
   }
   function apply(change: MarkdownChange, base = state) {
     if (disabled) return;
-    let next = base;
-    for (const edit of change.edits)
-      next = editMentionText(
-        next,
-        next.text.slice(0, edit.start) + edit.text + next.text.slice(edit.end),
-        { start: edit.start, end: edit.end, inputType: "insertText" },
-      );
+    const next = editMarkdown(base, change.edits);
     if (
       maxLength !== undefined &&
       canonicalMentionBody(next).length > maxLength
@@ -133,6 +149,30 @@ export function useMarkdownAuthoring({
     draft.current = null;
     setNotice("");
     restore(change.selection);
+  }
+  function uploadFiles(event: ClipboardEvent<HTMLTextAreaElement> | DragEvent<HTMLTextAreaElement>, files: FileList) {
+    if (!uploadImage || !files.length || event.defaultPrevented) return false;
+    event.preventDefault();
+    if (disabled || images.pending.current) return true;
+    const selection = range();
+    const selectedFiles = Array.from(files);
+    const template = selectedFiles.map(file => imageMarkdown(file, "0".repeat(26))).join(" ");
+    const tooLong = maxLength !== undefined && canonicalMentionBody(
+      editMarkdown(state, [{ ...selection, text: template }]),
+    ).length > maxLength;
+    if (tooLong) {
+      setNotice(`There is not enough room to insert the image. The character limit is ${maxLength.toLocaleString()}.`);
+      return true;
+    }
+    onEdit();
+    void images.upload(selectedFiles, text => {
+      const current = latest.current;
+      const start = reprojectMentionCaret(state, current, selection.start);
+      const end = reprojectMentionCaret(state, current, selection.end);
+      const position = start + text.length;
+      apply({ edits: [{ start, end, text }], selection: { start: position, end: position } }, current);
+    });
+    return true;
   }
   function prepare(): Draft {
     if (draft.current) return draft.current;
@@ -285,12 +325,19 @@ export function useMarkdownAuthoring({
   }
   return {
     onKeyDown,
-    onPaste: (event: ClipboardEvent<HTMLTextAreaElement>) =>
-      pasteMarkdown(event, { disabled, range, apply, setNotice }),
+    onPaste: (event: ClipboardEvent<HTMLTextAreaElement>) => {
+      if (!uploadFiles(event, event.clipboardData.files) && !images.pending.current)
+        pasteMarkdown(event, { disabled, range, apply, setNotice });
+    },
+    onDragOver: (event: DragEvent<HTMLTextAreaElement>) => {
+      if (uploadImage && event.dataTransfer.types.includes("Files")) event.preventDefault();
+    },
+    onDrop: (event: DragEvent<HTMLTextAreaElement>) => uploadFiles(event, event.dataTransfer.files),
+    uploading: images.uploading,
     onEdit,
     controls: (
       <MarkdownToolbar
-        disabled={disabled}
+        disabled={disabled || images.uploading}
         onCommand={command}
         table={caret !== null && !!selectedTable(state.text, range())}
         onTable={editTable}
@@ -335,6 +382,7 @@ export function useMarkdownAuthoring({
             {notice}
           </span>
         )}
+        {images.panel}
       </>
     ),
     menuId: slash && items.length ? id : undefined,
