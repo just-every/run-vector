@@ -8726,7 +8726,7 @@
       "executable": false
     },
     "tests/e2e/core-project-membership-journey.mjs": {
-      "sha256": "09bd3a0e230a5e939fbcecb37193fa29f8a4537f50fe8f5e5adc4e2d8750cc39",
+      "sha256": "4f9bea8ee45b9b29c5c25b8ca71fd96ce410c04e6627e572979023ba8633792c",
       "executable": false
     },
     "tests/e2e/core-project-risk-journey.mjs": {
