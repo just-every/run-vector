@@ -322,7 +322,7 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
   const restoreHash=await digest('synthetic-vector-31075');let restoreJob='';
   let restoreActive=false;
   const beforeRequest=async(surface:Surface,door:Door)=>{
-   if(surface!=='native'||!door.path.startsWith('/data/restore/'))return;
+   if(surface!=='native'||!door.path.startsWith('/data/restore/'))return false;
    restoreJob=createUlid(new Date());
    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM vector_restore_status').first('n')).toBe(0);
    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM vector_restore_operator_grants').first('n')).toBe(0);
@@ -343,6 +343,7 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
     expect(await env.DB.prepare('SELECT effects_held FROM vector_restore_status WHERE id=1').first('effects_held')).toBe(0);
     await env.DB.prepare('UPDATE vector_restore_status SET effects_held=1,reviewed_at=NULL WHERE id=1').run();
    }
+   return true;
   };
   const afterRequest=async()=>{
    if(!restoreActive)return;

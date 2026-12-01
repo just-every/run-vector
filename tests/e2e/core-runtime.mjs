@@ -8,6 +8,8 @@ import { openAccountMenu } from './ui-controls-checks.mjs';
 import { streamControlsReady } from './core-stream-controls-browser.mjs';
 import { requestLedger } from './core-request-ledger.mjs';
 import { invitationConfirmationLedger } from './core-confirmation-budget.mjs';
+import { readLocalD1 } from './local-d1-read.mjs';
+import { writeRuntimeD1 } from './runtime-d1.mjs';
 import { intakePolicyJourney } from './core-intake-policy-journey.mjs';
 import { projectMembershipJourney } from './core-project-membership-journey.mjs';
 import { currentDisjointJourney } from './core-current-disjoint-journey.mjs';
@@ -85,22 +87,7 @@ function command(args) {
     maxBuffer: 16 * 1024 * 1024,
   });
 }
-function sql(query) {
-  const text = command([
-    "d1",
-    "execute",
-    "vector-local",
-    "--local",
-    "--config",
-    "wrangler.jsonc",
-    "--persist-to",
-    state,
-    "--command",
-    query,
-    "--json",
-  ]);
-  return JSON.parse(text)[0].results;
-}
+const sql = query => readLocalD1(state, query);
 command([
   "d1",
   "migrations",
@@ -243,8 +230,10 @@ try {
     "RENDER-404",
     "Unknown documents/assets/dev paths and unsupported host return genuine 404, including navigate requests.",
   );
-  sql(`UPDATE operators SET name='Sarah Chen' WHERE id='${ids.sarah}'`);
-  sql("DELETE FROM access_rate_limits");
+  await writeRuntimeD1(base, [
+    `UPDATE operators SET name='Sarah Chen' WHERE id='${ids.sarah}'`,
+    'DELETE FROM access_rate_limits',
+  ]);
   const email = sql(`SELECT email FROM operators WHERE id='${ids.sarah}'`)[0]
     .email;
   const auth = await req("/auth/request", {
@@ -272,7 +261,7 @@ try {
   });
   assert.equal(privateDoc.status, 200);
   assert.match(await privateDoc.text(), /Sarah Chen/);
-  sql(`UPDATE operators SET name='Sarah Runtime SSR' WHERE id='${ids.sarah}'`);
+  await writeRuntimeD1(base, `UPDATE operators SET name='Sarah Runtime SSR' WHERE id='${ids.sarah}'`);
   const changedHtml = await (
     await req("/app", { headers: { Cookie: cookie } })
   ).text();
@@ -332,7 +321,7 @@ try {
   const expired = opaqueToken(), revoked = opaqueToken();
   const now = Date.now();
   for (const [i,t,expires,revoke] of [[1,expired,now-1000,null],[2,revoked,now+86400000,now]])
-    sql(`INSERT INTO oa_sessions(id,operator_id,operator_version,kind,token_hash,expires_at,revoked_at,created_at) SELECT 'e2e-session-${i}',id,version,'native','${await hashToken(localAuthSecret,'session',t)}',${expires},${revoke??'NULL'},${now} FROM oa_operators WHERE id='${ids.sarah}'`);
+    await writeRuntimeD1(base, `INSERT INTO oa_sessions(id,operator_id,operator_version,kind,token_hash,expires_at,revoked_at,created_at) SELECT 'e2e-session-${i}',id,version,'native','${await hashToken(localAuthSecret,'session',t)}',${expires},${revoke??'NULL'},${now} FROM oa_operators WHERE id='${ids.sarah}'`);
   const matrix = [];
   for (const [stateName, value] of [
     ["missing", ""],
@@ -559,7 +548,7 @@ try {
   assert.equal(scheduledUpload.status, 201);
   const scheduledFile = await scheduledUpload.json();
   const removalRequestedAt = new Date().toISOString();
-  sql(
+  await writeRuntimeD1(base,
     `UPDATE issue_files SET removal_requested_at='${removalRequestedAt}',removal_actor_operator_id='${ids.sarah}' WHERE id='${scheduledFile.id}'`,
   );
   // Wrangler's current built-in local event trigger works with no_bundle Start
@@ -1685,7 +1674,7 @@ try {
     "BASE-ACCESS-001",
     "Native allow-listed single-use sign-in and persisted session revoke work through emitted Worker and browser. Local outbox only; external delivery remains unverified.",
   );
-  sql(`UPDATE operators SET name='Sarah Chen' WHERE id='${ids.sarah}'`);
+  await writeRuntimeD1(base, `UPDATE operators SET name='Sarah Chen' WHERE id='${ids.sarah}'`);
   }
   // The independent phase retains the same strict browser boundary even
   // though the shared issue/auth journey runs in the original two partitions.

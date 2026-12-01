@@ -60,15 +60,20 @@ export async function viewerVisibilityJourney(w:Workspace){
  };
  for(const [surface,registry,send] of [['native',doors,member.call],['bearer',apiDoors,member.api]] as const){
   const mutations=viewerMutations(registry);let attempts=0;
+  // Between ordinary doors, only the excluded counters and bearer-use audit
+  // can change. The last complete snapshot is the next refusal's baseline.
+  let previous: Awaited<ReturnType<typeof stored>> | undefined;
   for(const door of mutations){
    await resetLimits();
    const prepared=census.request(surface,door),path=prepared.path;
-   await census.beforeRequest(surface,door);
-   const before=await stored(),providerCalls=census.edge.calls.length;
+   const fixtureChanged=await census.beforeRequest(surface,door);
+   const before=fixtureChanged || !previous ? await stored() : previous;
+   const providerCalls=census.edge.calls.length;
    const usageBefore=(await env.DB.prepare('SELECT * FROM integration_token_usage ORDER BY id').all()).results;
    const usageIds=new Set(usageBefore.map(row=>row.id));
    const response=prepared.send?await prepared.send():await send(path,door.method==='ALL'?'POST':door.method,prepared.body);
-   expect(await stored(),door.method+' '+path+' refusal changed storage').toEqual(before);
+   const after=await stored();
+   expect(after,door.method+' '+path+' refusal changed storage').toEqual(before);
    expect(census.edge.calls,door.method+' '+path+' refusal reached a provider').toHaveLength(providerCalls);
    // OAuth authenticates the client and code, then refuses issuance for the
    // consenting person's current Viewer role with its native grant error.
@@ -81,6 +86,7 @@ export async function viewerVisibilityJourney(w:Workspace){
    if(surface==='bearer'){expect(usage).toHaveLength(1);expect(usage[0]).toMatchObject({resource:(door.method==='ALL'?'POST':door.method)+':'+path,allowed:1});}
    else expect(usage).toHaveLength(0);
    await census.afterRequest();
+   previous=fixtureChanged ? undefined : after;
    attempts++;
   }
   expect(attempts,surface+' registered mutations from src/core/features/roles/doors.ts').toBe(mutations.length);

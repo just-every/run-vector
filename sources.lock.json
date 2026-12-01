@@ -8818,7 +8818,7 @@
       "executable": false
     },
     "tests/e2e/core-runtime.mjs": {
-      "sha256": "e23653b64705608a5546343e53a92cbc826c2811dec9a614dd9445d718a97311",
+      "sha256": "0a88e4e5e215d7f7330223d4dcda50ba11b26684d7074bdfbac7ff2d385a4675",
       "executable": false
     },
     "tests/e2e/core-stream-controls-browser.mjs": {
@@ -10250,11 +10250,11 @@
       "executable": false
     },
     "tests/worker/role-viewer-census.ts": {
-      "sha256": "45f87e0214ee85098d98be9a3094879b6d261f364d5e53c9f6f5e65dfd224d27",
+      "sha256": "c10a37dd628c136dce33e307f3324cf680eb39b7a67cb082f2f1495ea16f63a3",
       "executable": false
     },
     "tests/worker/role-viewer-journey.ts": {
-      "sha256": "616b062e09e66252c5844a073fbf8ae56ea242b8314e28e1261c6237357b28dd",
+      "sha256": "1fffcbf7a5dc7ef76648ea1d3f8af7077abd350ff866ab3ef1d21d0c290fb11d",
       "executable": false
     },
     "tests/worker/sample-auth-fixture.ts": {
