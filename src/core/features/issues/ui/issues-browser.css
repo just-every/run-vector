@@ -326,10 +326,20 @@
   grid-auto-flow: row;
   grid-template-columns: repeat(var(--board-column-count), minmax(220px, 1fr));
 }
-.board-lane {
+.board-lane,
+.board-swimlane-totals {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
+}
+.board-swimlane-totals > div {
+  padding: 0.35rem 0.7rem;
+}
+.board-swimlane-totals p {
+  margin: 0.2rem 0 0;
+  font-size: var(--app-text-small);
+}
+.board-lane {
   row-gap: 0.5rem;
 }
 .board-lane > h2 {
@@ -435,6 +445,9 @@
   .board-columns {
     display: block;
     overflow: visible;
+  }
+  .board-swimlane-totals {
+    display: none;
   }
   .board-lane {
     display: block;

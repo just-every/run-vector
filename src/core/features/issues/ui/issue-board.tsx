@@ -6,6 +6,7 @@ import type { IssueRow } from "./issue-selection";
 import type { IssueListData } from "../list-schema";
 import {
   BoardCard,
+  boardDragType,
   ordinaryCategories,
   type BoardDrag,
   type BoardMoveReceipt,
@@ -110,7 +111,7 @@ export function IssueBoard({
       if (disclosure) disclosure.open = true;
       control.focus();
     } else {
-      const location = move.field === "status" ? move.statusName : `${move.statusName}, ${move.assigneeName}`;
+      const location = groupByAssignee ? `${move.statusName}, ${move.assigneeName}` : move.statusName;
       onBoardNotice(
         move.identifier,
         `${move.rejected ? "The requested move was not applied. Current server location is" : "Moved to"} ${location}. This issue is outside the current page or filters. Open issue to continue.`,
@@ -137,14 +138,19 @@ export function IssueBoard({
   const active = statuses.some((s) => s.id === selectedColumn)
     ? selectedColumn
     : statuses[0]?.id;
-  const count = (statusId: string) =>
-    statusCounts.find((status) => status.key === statusId)?.count ?? 0;
   const lanes = groupByAssignee ? assigneeLanes(rows, options.operators) : [];
+  const pageCounts = new Map<string, number>();
+  for (const { status } of rows)
+    pageCounts.set(status.id, (pageCounts.get(status.id) ?? 0) + 1);
+  const workflow = statuses.map((status) => ({
+    status,
+    total: statusCounts.find((count) => count.key === status.id)?.count ?? 0,
+    shown: pageCounts.get(status.id) ?? 0,
+  }));
   function columns(lane?: Lane) {
     const Heading = lane ? "h3" : "h2";
-    return statuses.map((status) => {
+    return workflow.map(({ status, total }) => {
       const cards = (lane?.rows ?? rows).filter((row) => row.status.id === status.id);
-      const total = count(status.id);
       function acceptsDrag(source: BoardDrag) {
         return ordinaryCategories.has(status.category) &&
           (!lane || lane.assignable || source.assigneeId === lane.id) &&
@@ -156,13 +162,15 @@ export function IssueBoard({
           className={`board-column${status.id === active ? " is-current" : ""}`}
           aria-label={`${status.name} column`}
           onDragOver={(event) => {
-            if (!dragged.current || !acceptsDrag(dragged.current)) return;
+            if (!dragged.current || !event.dataTransfer.types.includes(boardDragType) ||
+                !acceptsDrag(dragged.current)) return;
             event.preventDefault();
             event.dataTransfer.dropEffect = "move";
           }}
           onDrop={(event) => {
             const source = dragged.current;
-            if (!source || !acceptsDrag(source)) return;
+            if (!source || event.dataTransfer.getData(boardDragType) !== source.identifier ||
+                !acceptsDrag(source)) return;
             event.preventDefault();
             dragged.current = null;
             void source.change({
@@ -171,7 +179,7 @@ export function IssueBoard({
             });
           }}
         >
-          <Heading>{status.name} {!lane && <span>{total}</span>}</Heading>
+          <Heading>{status.name} <span>{lane ? cards.length : total}</span></Heading>
           {!lane && cards.length < total && <p>Showing {cards.length} of {total}</p>}
           {cards.map((row) => (
             <BoardCard
@@ -219,9 +227,9 @@ export function IssueBoard({
               value={active ?? ""}
               onChange={(e) => setColumn(e.target.value)}
             >
-              {statuses.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({count(s.id)})
+              {workflow.map(({ status, total, shown }) => (
+                <option key={status.id} value={status.id}>
+                  {status.name} ({groupByAssignee && shown < total ? `${shown} of ${total}` : total})
                 </option>
               ))}
             </select>
@@ -234,6 +242,16 @@ export function IssueBoard({
             role="region"
             aria-label="Workflow columns"
           >
+            {groupByAssignee && (
+              <div className="board-swimlane-totals" role="group" aria-label="Workflow totals">
+                {workflow.map(({ status, total, shown }) => (
+                  <div key={status.id}>
+                    <span>{status.name} ({total})</span>
+                    {shown < total && <p>Showing {shown} of {total}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
             {groupByAssignee ? lanes.map((lane) => (
               <section
                 key={lane.id ?? "unassigned"}

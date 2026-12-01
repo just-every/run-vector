@@ -10,7 +10,7 @@ it("[VIEW-002 VIEW-003 OPS-004] suspension transfers preserve board queries even
   const body = {
     name: "Board work",
     layout: "board",
-    query: { team: f.team, sort: "priority", grouping: "status" },
+    query: { team: f.team, sort: "priority", grouping: "status", boardSwimlanes: "assignee" },
   };
   const sharedResponse = await f.request(
     "/views",
@@ -19,7 +19,9 @@ it("[VIEW-002 VIEW-003 OPS-004] suspension transfers preserve board queries even
     f.memberCookie,
   );
   expect(sharedResponse.status).toBe(201);
-  const shared = savedViewSchema.parse(await sharedResponse.json());
+  const saved = await sharedResponse.json() as { query: { boardSwimlanes?: string } };
+  expect(saved.query.boardSwimlanes).toBe("assignee");
+  const shared = savedViewSchema.parse(saved);
   const privateResponse = await f.request(
     "/views",
     "POST",
@@ -38,18 +40,24 @@ it("[VIEW-002 VIEW-003 OPS-004] suspension transfers preserve board queries even
       )
     ).status,
   ).toBe(200);
+  const legacyBoard = createUlid(new Date());
   await env.DB.batch(
     Array.from({ length: 100 }, (_, i) =>
       env.DB.prepare(
-        "INSERT INTO saved_views(id,workspace_id,owner_operator_id,name,surface,created_at,updated_at) VALUES(?,?,?,?,'issues','now','now')",
+        "INSERT INTO saved_views(id,workspace_id,owner_operator_id,name,surface,layout,created_at,updated_at) VALUES(?,?,?,?,'issues',?,'now','now')",
       ).bind(
-        createUlid(new Date()),
+        i === 0 ? legacyBoard : createUlid(new Date()),
         f.workspace,
         f.owner,
         i === 0 ? "Board work" : `Owner view ${i}`,
+        i === 0 ? "board" : "list",
       ),
     ),
   );
+  expect(await (await f.request("/views/" + legacyBoard)).json()).toMatchObject({
+    layout: "board",
+    query: { boardSwimlanes: "none" },
+  });
   expect((await f.remove()).status).toBe(200);
   const transferred = savedViewSchema.parse(
     await (await f.request("/views/" + shared.id)).json(),

@@ -15,7 +15,9 @@ export const ordinaryCategories = new Set([
 ]);
 
 type MoveFields = { statusId?: string; assigneeOperatorId?: string | null };
+export const boardDragType = "text/x-vector-status";
 export type BoardDrag = {
+  identifier: string;
   statusId: string;
   assigneeId: string | null;
   change: (fields: MoveFields) => Promise<void>;
@@ -82,7 +84,7 @@ export function BoardCard({
         body?.error === "stale_version"
       ) {
         const parsed = issueDetailSchema.safeParse(body.issue);
-        const assignee = parsed.success && field !== "status"
+        const assignee = parsed.success && assignees
           ? ` Current server assignee is ${parsed.data.assignee?.name ?? "Unassigned"}.`
           : "";
         onNotice(
@@ -109,10 +111,11 @@ export function BoardCard({
       className="board-card"
       draggable={hydrated && !busy && canEdit && ordinaryCategories.has(current.status.category)}
       onDragStart={(event) => {
-        if ((event.target as HTMLElement).closest(".manual-order-controls")) return;
-        event.dataTransfer.setData("text/x-vector-status", row.identifier);
+        if (!hydrated || busy || !canEdit || !ordinaryCategories.has(current.status.category) ||
+            (event.target as HTMLElement).closest(".manual-order-controls")) return;
+        event.dataTransfer.setData(boardDragType, row.identifier);
         event.dataTransfer.effectAllowed = "move";
-        onDrag({ statusId: current.status.id, assigneeId, change });
+        onDrag({ identifier: row.identifier, statusId: current.status.id, assigneeId, change });
       }}
       onDragEnd={() => onDrag(null)}
     >

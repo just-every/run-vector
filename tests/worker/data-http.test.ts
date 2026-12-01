@@ -18,6 +18,12 @@ import {createServerApp} from '../../src/core/app/server';
 import {freshTarget,targetCall,targetSignIn,httpExport,finalHash,finalBody,destination,targetBindings} from './http-archive-fixture';
 it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA-001 DATA-001 VIEW-006 REPORT-004 REPORT-002 PROJ-001] native archive HTTP requires current owner, origin and job identity; authenticated pristine bootstrap restores atomically and requires fresh historical owner authority',async()=>{
  const f=await populatedHttpSource();const peer=f.peerCookie;
+ const savedBoardResponse=await f.call('/views','POST',{
+  name:'Portable assignee board',layout:'board',query:{team:f.team.id,grouping:'status',boardSwimlanes:'assignee'},
+ });
+ expect(savedBoardResponse.status).toBe(201);
+ const savedBoard=await savedBoardResponse.json() as {id:string};
+ expect(savedBoard).toMatchObject({query:{boardSwimlanes:'assignee'}});
  // Create a real scheduled leadership intent before exporting an interrupted source.
  const leadershipRootResponse=await f.call('/initiatives','POST',{name:'synthetic-vector-4030',ownerOperatorId:f.owner});
  expect(leadershipRootResponse.status).toBe(201);
@@ -227,6 +233,9 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  expect((await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM team_cycle_schedules WHERE team_id=?').bind(f.team.id).all()).results).toEqual(cycleConfiguration);
  expect((await targetCall('/auth/request','POST',{email:'peer@http-archive.test'})).status).toBe(409);
  const historical=await targetSignIn();
+ const restoredBoard=await targetCall('/api/views/'+savedBoard.id,'GET',undefined,historical);
+ expect(restoredBoard.status).toBe(200);
+ expect(await restoredBoard.json()).toEqual(savedBoard);
  expect(await Promise.all(releaseHistoryTables.map(async table=>(await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM '+table+' ORDER BY 1,2').all()).results))).toEqual(releaseHistory);
  expect(await releaseJson(await targetCall('/api'+releaseNotesDoor,'GET',undefined,historical))).toEqual(portableReleaseNotes);
  expect(await destination.ARCHIVE_TARGET_DB.prepare("SELECT count(*) n FROM issue_activity WHERE kind='release.published'").first<number>('n')).toBe(0);

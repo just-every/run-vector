@@ -6162,7 +6162,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/board-card.tsx": {
-      "sha256": "797b408a5d21d9c51a87629128306711651e5dd2c65b32c02068eab344a76b87",
+      "sha256": "ac2185e47f46ac2218d0050465ecc2db8131467eb18b1f8d832d755b3b11cfa5",
       "executable": false
     },
     "src/core/features/issues/ui/boolean-filters.tsx": {
@@ -6222,7 +6222,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-board.tsx": {
-      "sha256": "5d4943dfdc51301d30e81bbf29b8f48aedf54f1a983c2bc3034f7849a9cccd1b",
+      "sha256": "fd7637baca1f6dc2ff486ef7b82661d42421b445967b29bde5526e805267cad8",
       "executable": false
     },
     "src/core/features/issues/ui/issue-browser-pane.tsx": {
@@ -6346,7 +6346,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issues-browser.css": {
-      "sha256": "99b4f893666d4ccdad8614dd6097013bb7540330391b1425e6e2a7779d752795",
+      "sha256": "33fc81e3ce1fe20a903a6f2cd73d358df6d04f501c2a052801015b43117433a7",
       "executable": false
     },
     "src/core/features/issues/ui/issues-browser.tsx": {
@@ -8610,7 +8610,7 @@
       "executable": false
     },
     "tests/e2e/core-board-journey.mjs": {
-      "sha256": "2b1b885d3a2da38a570d4ab2c7d15d58e134a60de0633d28d1ba6fb3826769fa",
+      "sha256": "3b1710790335500aa77a4cac9f8a9b9aa06cb09892f5f580563195ddd727c821",
       "executable": false
     },
     "tests/e2e/core-board-support.mjs": {
@@ -9626,7 +9626,7 @@
       "executable": false
     },
     "tests/worker/data-http.test.ts": {
-      "sha256": "d8d496424b89e99a866bb981c7a3c163135942253884e156f061b882c0bf7825",
+      "sha256": "9af98c95b1e17d5e586305f280bb09a1f974a2d8cb271c989d4c791060999aca",
       "executable": false
     },
     "tests/worker/data-import-atomic.test.ts": {
@@ -10286,7 +10286,7 @@
       "executable": false
     },
     "tests/worker/views-removal.test.ts": {
-      "sha256": "cace7e592ff4adca47df8b82b560f3a7820f0d8ce0c313cf4fa362e04c51bbad",
+      "sha256": "22076aec73a1800d71f6072015b9f857855f6fe8eaa6bf4ebc6574c0310473d5",
       "executable": false
     },
     "tests/worker/warehouse-export-journey.ts": {

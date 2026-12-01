@@ -107,6 +107,7 @@ export async function boardJourney(page, context, base, record, capture) {
   await shot('board-page-beyond-100', 1440);
   await page.getByRole('navigation', { name: 'Issue pages', exact: true }).getByRole('button', { name: 'Previous', exact: true }).click();
   await readyBoard(page, { offset: 0 });
+  await checkSwimlaneCounts(page, first, status('backlog'));
 
   // The team control shares the filter reducer, including its status reset.
   for (const control of ['Team']) {
@@ -289,6 +290,9 @@ async function assigneeSwimlanesJourney(page, base, api, { marker, team, status,
   await page.keyboard.press('Enter');
   const unassigned = boardColumn(lane('Unassigned'), review);
   await unassigned.locator(card).waitFor();
+  await unassigned.getByRole('combobox', { name: 'Assignee for ' + issue.identifier, exact: true }).evaluate(node => {
+    if (node !== document.activeElement) throw new Error('Focus should follow the card to its new lane');
+  });
   const returned = await api('/issues/' + issue.identifier);
   assert.equal(returned.assignee, null);
   assert.equal(returned.status.id, review.id);
@@ -296,4 +300,28 @@ async function assigneeSwimlanesJourney(page, base, api, { marker, team, status,
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await page.setViewportSize({ width: 1440, height: 1000 });
   record('VIEW-008', 'The browser reloads a saved assignee board, drags an unassigned card to an empty assignee and status cell in one version-checked edit, finds both changes in the same activity entry, and unassigns the card by keyboard at 390px.');
+}
+
+async function checkSwimlaneCounts(page, first, backlog) {
+  const swimlanes = page.getByRole('combobox', { name: 'Swimlanes', exact: true });
+  assert.equal(await swimlanes.inputValue(), 'none');
+  await swimlanes.selectOption('assignee');
+  await readyBoard(page, { boardSwimlanes: 'assignee' });
+  const total = first.statusCounts.find(row => row.key === backlog.id).count;
+  const shown = first.issues.filter(row => row.status.id === backlog.id).length;
+  assert(shown < total);
+  const totals = page.getByRole('group', { name: 'Workflow totals', exact: true });
+  await totals.getByText(`${backlog.name} (${total})`, { exact: true }).waitFor();
+  await totals.getByText(`Showing ${shown} of ${total}`, { exact: true }).waitFor();
+  const lane = page.getByRole('region', { name: 'Unassigned lane', exact: true });
+  const laneColumn = boardColumn(lane, backlog);
+  assert.equal(Number(await laneColumn.locator('h3 > span').innerText()), await laneColumn.locator('.board-card').count());
+  await page.setViewportSize({ width: 390, height: 844 });
+  const picker = page.getByRole('combobox', { name: 'Board column', exact: true });
+  const backlogOption = picker.locator(`option[value="${backlog.id}"]`);
+  assert.deepEqual((await backlogOption.textContent()).match(/\d+/g).map(Number), [shown, total]);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await swimlanes.selectOption('none');
+  await page.waitForFunction(() => !document.querySelector('.board-swimlanes'));
+  await readyBoard(page);
 }
