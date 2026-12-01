@@ -638,7 +638,7 @@
       "executable": false
     },
     "docs/guide/team.md": {
-      "sha256": "548ae7a31cf9b631f1df4f02788157b2e7f1b9a0c9fc47493c4ec3ceabee4081",
+      "sha256": "ebae0dbebfc28cbc31aa81ac55f555e22fef349b59a5f41b5e7e80e6e230cb15",
       "executable": false
     },
     "docs/guide/triage.md": {
@@ -9394,7 +9394,7 @@
       "executable": false
     },
     "tests/installer/readme.test.mjs": {
-      "sha256": "5bf6072de30c3b45e9856075de11b7bbc7512b6f5eebfe1dac233963584e6e06",
+      "sha256": "41367641ab11e2096ed5298e8b5d53abc62d523be1976d8dfb484d45d0349f69",
       "executable": false
     },
     "tests/installer/retained-archive.mjs": {

@@ -99,7 +99,7 @@ test('README literal clone, own frozen install, optional setup and dev automatic
   await invitation.getByRole('button',{name:'Send invitation'}).click();
   await invitation.getByRole('button',{name:'Confirm and send'}).click();
   await page.locator('.people-notice').getByRole('link',{name:'Sign in'}).click();
-  await page.getByRole('link',{name:'Dispatch reviewer',exact:true}).click();
+  await page.getByRole('link',{name:'Sign in as Dispatch reviewer',exact:true}).click();
   await page.waitForURL(settings.APP_ORIGIN+'/app');
   const reviewer=await page.request.get(settings.APP_ORIGIN+'/api/session');
   assert.equal(reviewer.status(),200);
