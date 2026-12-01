@@ -562,7 +562,7 @@
       "executable": false
     },
     "docs/ARCHIVES.md": {
-      "sha256": "99d50f4d302a368525388a1ffffb476f019755a2a402f194474f4052d9941872",
+      "sha256": "fb5efff8a979f651c9ba05b790194e138a3b1c2d160377c1eb1bfc2ee0a02113",
       "executable": false
     },
     "docs/AUTHENTICATION.md": {
@@ -2694,7 +2694,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "d43ab618d76a4f48e7731d48e1e4ef93bc96a9147fa5852b2326e130d0d10037",
+      "sha256": "f671927a7a192dfe2781b76648385fd246c7ac318bf23f4aba8779680f9a364d",
       "executable": false
     },
     "RELEASE.json": {

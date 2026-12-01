@@ -52,9 +52,9 @@ data through the candidate app.
 
 Run `rer setup --owner-email EMAIL --port PORT --non-interactive` with the
 historical owner's email and a free local port, then `rer dev`. Use the new
-checkout's private entry. Check an issue through Search, read and download its
-attachment, and check a workspace setting. In **Settings → Restore**, review
-members before allowing fresh sign-ins. Keep future effects held during a
+checkout's private entry. Check an issue through Search, expand its **Files**
+section to download the attachment, and check a workspace setting. In
+**Settings → Restore**, review members before allowing fresh sign-ins. Keep future effects held during a
 rehearsal. Keep archive files and their checksums in private storage.
 
 ## Transfer behavior
