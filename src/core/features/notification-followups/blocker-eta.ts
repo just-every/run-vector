@@ -3,7 +3,7 @@ import { reminderCalendar } from '../due-reminders/calendar';
 import { requireIssueAccess } from '../issues/access';
 import { SettingsError } from '../settings/repository';
 import { blockerEtaRequest, type BlockerEtaList } from './blocker-eta-schema';
-import { blockerPairs, currentBlockerEta, eligibleBlockerPair, etaNotMuted } from './blocker-eta-sql';
+import { blockerPairs, currentBlockerEta, eligibleBlockerPair, etaNotMuted, pendingBlockerEtas } from './blocker-eta-sql';
 
 export async function blockerEtas(db: D1Database, actor: string, identifier: string): Promise<BlockerEtaList> {
   const issue = await requireIssueAccess(db, identifier, actor);
@@ -37,8 +37,7 @@ export async function askForBlockerEta(db: D1Database, actor: string, identifier
 
 export async function promiseBlockerEta(db: D1Database, actor: string, id: string, promisedDate: string) {
   db = mutationDatabase(db, actor);
-  const available = `FROM ${blockerPairs} JOIN blocker_eta_followups f ON ${currentBlockerEta}
-    WHERE f.id=? AND f.recipient_id=? AND f.settled_at IS NULL AND ${eligibleBlockerPair}`;
+  const available = `${pendingBlockerEtas} AND f.id=? AND f.recipient_id=?`;
   const timezone = await db.prepare(`SELECT ws.timezone ${available}`).bind(id, actor).first<string>('timezone');
   if (!timezone) throw unavailable();
   if (promisedDate <= reminderCalendar(new Date(), timezone).date)

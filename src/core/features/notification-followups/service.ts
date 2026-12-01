@@ -2,7 +2,7 @@ import { visibleRecipient } from '../notifications/events';
 import type { WorkerBindings } from '../../app/bindings';
 import { reminderCalendar } from '../due-reminders/calendar';
 import { blockerEtaReminder } from './blocker-eta-schema';
-import { blockerPairs, currentBlockerEta, eligibleBlockerPair, etaNotMuted } from './blocker-eta-sql';
+import { etaNotMuted, pendingBlockerEtas } from './blocker-eta-sql';
 
 const effectsAllowed = `NOT EXISTS(SELECT 1 FROM vector_restore_status WHERE effects_held=1)
   AND NOT EXISTS(SELECT 1 FROM rer_portability_state WHERE applying=1)`;
@@ -40,9 +40,8 @@ export async function deliverFollowups(env: WorkerBindings, now: Date) {
 async function deliverBlockerEtas(db: D1Database, now: Date) {
   const workspaces = await db.prepare(`SELECT id,timezone FROM workspace_settings`).all<{ id: string; timezone: string }>();
   const at = now.toISOString();
-  const due = `FROM ${blockerPairs} JOIN blocker_eta_followups f ON ${currentBlockerEta}
-    WHERE ws.id=? AND ws.timezone=? AND f.promised_date<=? AND f.settled_at IS NULL
-    AND ${eligibleBlockerPair} AND ${effectsAllowed}`;
+  const due = `${pendingBlockerEtas}
+    AND ws.id=? AND ws.timezone=? AND f.promised_date<=? AND ${effectsAllowed}`;
   for (const { id, timezone } of workspaces.results) {
     const date = reminderCalendar(now, timezone).date;
     // Both D1 statements use the current pair and promise. Muted dates settle

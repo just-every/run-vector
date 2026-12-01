@@ -1,4 +1,6 @@
 import {inboxSubjects} from './subjects';
+import { pendingBlockerEtas } from '../notification-followups/blocker-eta-sql';
+import { blockerEtaRequest, type BlockerEtaInbox } from '../notification-followups/blocker-eta-schema';
 import { settingsActor } from "../settings/repository";
 import { requireIssueAccess } from "../issues/access";
 import type {
@@ -29,28 +31,31 @@ export async function inbox(
     await db
       .prepare(
         `SELECT id,eventId,identifier,title,documentId,projectId,actor,sourceEventKind,causesJson,createdAt,readAt,snoozedUntil,snoozeOnChange,visibleAt,
-          blockedIdentifier,etaTimezone,promisedDate
-     FROM (${inboxSubjects}) WHERE snoozed=${snoozed ? 1 : 0}
+          CASE WHEN subject.eventId GLOB '${blockerEtaRequest}*' AND subject.documentId IS NULL AND subject.projectId IS NULL THEN
+            (SELECT json_object('blockedIdentifier',blocked.identifier,'timezone',ws.timezone,'promisedDate',f.promised_date)
+             ${pendingBlockerEtas} AND f.id=subject.id AND f.recipient_id=? AND blocker.identifier=subject.identifier)
+          END etaJson
+     FROM (${inboxSubjects}) subject WHERE snoozed=${snoozed ? 1 : 0}
      ${cursor ? "AND (visibleAt<? OR (visibleAt=? AND id<?))" : ""}
      ORDER BY visibleAt DESC,id DESC LIMIT ?`,
       )
       .bind(
-        actor,actor,actor,
+        actor,actor,actor,actor,
         ...(cursor ? [cursor.at, cursor.at, cursor.id] : []),
         limit + 1,
       )
       .all<Omit<InboxItem, "causes" | "blockerEta"> & {
-        causesJson: string; blockedIdentifier: string | null; etaTimezone: string | null; promisedDate: string | null;
+        causesJson: string; etaJson: string | null;
       }>()
   ).results;
   const more = rows.length > limit,
     page = rows.slice(0, limit),
     last = page.at(-1);
   const result = {
-    items: page.map(({ causesJson, sourceEventKind, blockedIdentifier, etaTimezone, promisedDate, ...row }) => ({
+    items: page.map(({ causesJson, sourceEventKind, etaJson, ...row }) => ({
       ...(sourceEventKind==="issue.created"&&(JSON.parse(causesJson) as string[]).includes("status")?{sourceEventKind}:{}),
       ...row,
-      ...(blockedIdentifier && etaTimezone ? { blockerEta: { blockedIdentifier, timezone: etaTimezone, promisedDate } } : {}),
+      ...(etaJson ? { blockerEta: JSON.parse(etaJson) as BlockerEtaInbox } : {}),
       snoozeOnChange: !!row.snoozeOnChange,
       causes: JSON.parse(causesJson) as NotificationKind[],
     })),

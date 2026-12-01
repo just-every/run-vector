@@ -15,6 +15,7 @@ export const blockerPairs = `issue_dependencies d
   JOIN operators o ON o.id=blocker.assignee_operator_id AND o.workspace_id=ws.id`;
 
 export const eligibleBlockerPair = `o.id<>requester.id
+  AND o.role<>'viewer' AND requester.role<>'viewer'
   AND blocked.archived_at IS NULL AND blocker.archived_at IS NULL
   AND bt.archived_at IS NULL AND kt.archived_at IS NULL
   AND bs.category NOT IN ('completed','canceled','duplicate')
@@ -25,6 +26,9 @@ export const eligibleBlockerPair = `o.id<>requester.id
 
 export const currentBlockerEta = `f.blocked_issue_id=blocked.id AND f.blocking_issue_id=blocker.id
   AND f.requester_id=requester.id AND f.recipient_id=o.id`;
+
+export const pendingBlockerEtas = `FROM ${blockerPairs} JOIN blocker_eta_followups f ON ${currentBlockerEta}
+  WHERE f.settled_at IS NULL AND ${eligibleBlockerPair}`;
 
 export const etaNotMuted = `NOT EXISTS(SELECT 1 FROM issue_notification_mutes m WHERE m.issue_id=blocker.id AND m.operator_id=o.id)
   AND NOT EXISTS(SELECT 1 FROM notification_type_mutes m WHERE m.operator_id=o.id AND m.kind='reminder')`;

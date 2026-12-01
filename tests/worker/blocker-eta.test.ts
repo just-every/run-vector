@@ -42,7 +42,7 @@ async function fixture() {
       call('/notifications/' + id + '/blocker-eta', 'PUT', { promisedDate: date });
     return { blocked, blocker, blockerPath, path, dependency, ask, promise };
   }
-  return { ...f, publicTeam, bob, cara, notices, pair };
+  return { ...f, publicTeam, bobId: f.bob, bob, cara, notices, pair };
 }
 
 contractWith(it, 'PUSH-006', 'asks the blocking assignee once, accepts their date, and follows up once at workspace midnight', async () => {
@@ -135,4 +135,23 @@ contractWith(it, 'PUSH-006', 'stopping the follow-up or clearing the blocker can
   const due = date + 'T12:00:00.000Z';
   await Promise.all([tick(due), tick(due)]);
   expect((await f.notices()).filter(item => item.blockerEta || item.eventId.startsWith('blocker-eta-reminder:'))).toHaveLength(0);
+});
+
+contractWith(it, 'PUSH-006', 'a read-only assignee keeps Inbox history without an actionable ETA or a new reminder', async () => {
+  const f = await fixture();
+  const pair = await f.pair('Review the release');
+  const date = promisedDate();
+  const id = (await pair.ask()).blockers[0].id!;
+  await ok(await pair.promise(id, date));
+  await ok(await f.call('/settings/operators/' + f.bobId + '/role', 'PATCH', { role: 'viewer', teamIds: [] }));
+
+  const request = (await f.notices()).find(item => item.id === id);
+  expect(request?.identifier).toBe(pair.blocker.identifier);
+  expect(request?.blockerEta).toBeUndefined();
+  expect((await pair.promise(id, date)).status).toBe(403);
+  await tick(date + 'T12:00:00.000Z');
+  expect(await f.notices()).toHaveLength(1);
+  await ok(await f.call(pair.path + '/' + id, 'DELETE'));
+  expect(await ok(await f.call(pair.path))).toEqual({ blockers: [] });
+  expect((await f.call(pair.path, 'POST', { blocker: pair.blocker.identifier })).status).toBe(409);
 });
