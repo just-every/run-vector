@@ -1,8 +1,9 @@
 import { z } from 'zod'
+import { roles } from '../features/roles/matrix'
 import { themeChoiceSchema } from '../features/settings/appearance-schema'
 
 export const navigationPageSchema = z.object({
-  id: z.string(), name: z.string(), editorConfigured: z.boolean(), theme: themeChoiceSchema,
+  id: z.string(), name: z.string(), role: z.enum(roles), editorConfigured: z.boolean(), theme: themeChoiceSchema,
   resources: z.record(z.string(), z.json()),
 })
 type Page = z.output<typeof navigationPageSchema>

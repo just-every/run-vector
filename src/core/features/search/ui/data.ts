@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import type { Role } from '../../roles/matrix'
+import { canReadCustomers, canWriteCustomers } from '../../customers/permissions'
 
 export const workspaceSearchSchema = z.object({
   documents:z.array(z.object({id:z.string(),title:z.string()})),
@@ -22,10 +24,13 @@ export type PaletteEntry = {
     | '/app/projects'
     | '/app/new-issue'
     | '/app/search'
+    | '/app/customers'
+    | '/app/customers/new'
     | '/app/board'
     | '/app/issues/$identifier'
     | '/app/projects/$projectId'
     | '/app/views/$viewId'
+  available?: (role: Role) => boolean
   action?: "copy-issue"
   params?: { identifier: string } | { projectId: string } | { viewId: string }
 }
@@ -73,17 +78,34 @@ const commands: PaletteEntry[] = [
     detail: 'Portfolio health and risks',
     destination: '/app/projects',
   },
+  {
+    id: 'command:customers',
+    group: 'Commands',
+    title: 'Open Customers',
+    detail: 'Browse customer records',
+    destination: '/app/customers',
+    available: canReadCustomers,
+  },
+  {
+    id: 'command:new-customer',
+    group: 'Commands',
+    title: 'Create customer',
+    detail: 'Add a company to Customers',
+    destination: '/app/customers/new',
+    available: canWriteCustomers,
+  },
 ]
 
 export function paletteEntries(
   search: z.output<typeof workspaceSearchSchema> | null,
   query: string,
+  role: Role,
 ): PaletteEntry[] {
   const term = query.trim().toLocaleLowerCase()
   const commandEntries = commands.filter(
     (command) =>
-      !term ||
-      `${command.title} ${command.detail}`.toLocaleLowerCase().includes(term),
+      (!command.available || command.available(role)) &&
+      (!term || `${command.title} ${command.detail}`.toLocaleLowerCase().includes(term)),
   )
   if (!term || !search) return commandEntries
   return [

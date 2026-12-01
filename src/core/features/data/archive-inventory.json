@@ -2276,6 +2276,31 @@
     "created_at",
     "read_at"
   ],
+  "customer_activity": [
+    "id",
+    "customer_id",
+    "actor_operator_id",
+    "version",
+    "occurred_at",
+    "changes_json"
+  ],
+  "customer_domains": [
+    "workspace_id",
+    "customer_id",
+    "domain"
+  ],
+  "customers": [
+    "id",
+    "workspace_id",
+    "name",
+    "owner_operator_id",
+    "status",
+    "tier",
+    "employee_count",
+    "annual_revenue_usd",
+    "contacts_json",
+    "version"
+  ],
   "custom_field_definitions": [
     "id",
     "workspace_id",

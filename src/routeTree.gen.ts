@@ -32,6 +32,9 @@ import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as AppBoardIdentifierRouteImport } from './routes/app.board.$identifier'
 import { Route as AppCurrentIndexRouteImport } from './routes/app.current.index'
 import { Route as AppCurrentIdentifierRouteImport } from './routes/app.current.$identifier'
+import { Route as AppCustomersIndexRouteImport } from './routes/app.customers.index'
+import { Route as AppCustomersCustomerIdRouteImport } from './routes/app.customers.$customerId'
+import { Route as AppCustomersNewRouteImport } from './routes/app.customers.new'
 import { Route as AppCyclesIndexRouteImport } from './routes/app.cycles.index'
 import { Route as AppCyclesCycleIdRouteImport } from './routes/app.cycles.$cycleId'
 import { Route as AppDocumentsDocumentIdRouteImport } from './routes/app.documents.$documentId'
@@ -191,6 +194,21 @@ const AppCurrentIdentifierRoute = AppCurrentIdentifierRouteImport.update({
   id: '/$identifier',
   path: '/$identifier',
   getParentRoute: () => AppCurrentRoute,
+} as any)
+const AppCustomersIndexRoute = AppCustomersIndexRouteImport.update({
+  id: '/customers/',
+  path: '/customers/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCustomersCustomerIdRoute = AppCustomersCustomerIdRouteImport.update({
+  id: '/customers/$customerId',
+  path: '/customers/$customerId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCustomersNewRoute = AppCustomersNewRouteImport.update({
+  id: '/customers/new',
+  path: '/customers/new',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppCyclesIndexRoute = AppCyclesIndexRouteImport.update({
   id: '/cycles/',
@@ -448,6 +466,8 @@ export interface FileRoutesByFullPath {
   '/docs/': typeof DocsIndexRoute
   '/app/board/$identifier': typeof AppBoardIdentifierRoute
   '/app/current/$identifier': typeof AppCurrentIdentifierRoute
+  '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
+  '/app/customers/new': typeof AppCustomersNewRoute
   '/app/cycles/$cycleId': typeof AppCyclesCycleIdRoute
   '/app/documents/$documentId': typeof AppDocumentsDocumentIdRoute
   '/app/inbox/snoozed': typeof AppInboxSnoozedRoute
@@ -473,6 +493,7 @@ export interface FileRoutesByFullPath {
   '/app/teams/$teamId': typeof AppTeamsTeamIdRoute
   '/app/views/$viewId': typeof AppViewsViewIdRouteWithChildren
   '/app/current/': typeof AppCurrentIndexRoute
+  '/app/customers/': typeof AppCustomersIndexRoute
   '/app/cycles/': typeof AppCyclesIndexRoute
   '/app/initiatives/': typeof AppInitiativesIndexRoute
   '/app/issues/': typeof AppIssuesIndexRoute
@@ -512,6 +533,8 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsIndexRoute
   '/app/board/$identifier': typeof AppBoardIdentifierRoute
   '/app/current/$identifier': typeof AppCurrentIdentifierRoute
+  '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
+  '/app/customers/new': typeof AppCustomersNewRoute
   '/app/cycles/$cycleId': typeof AppCyclesCycleIdRoute
   '/app/documents/$documentId': typeof AppDocumentsDocumentIdRoute
   '/app/inbox/snoozed': typeof AppInboxSnoozedRoute
@@ -537,6 +560,7 @@ export interface FileRoutesByTo {
   '/app/teams/$teamId': typeof AppTeamsTeamIdRoute
   '/app/views/$viewId': typeof AppViewsViewIdRouteWithChildren
   '/app/current': typeof AppCurrentIndexRoute
+  '/app/customers': typeof AppCustomersIndexRoute
   '/app/cycles': typeof AppCyclesIndexRoute
   '/app/initiatives': typeof AppInitiativesIndexRoute
   '/app/issues': typeof AppIssuesIndexRoute
@@ -582,6 +606,8 @@ export interface FileRoutesById {
   '/docs/': typeof DocsIndexRoute
   '/app/board/$identifier': typeof AppBoardIdentifierRoute
   '/app/current/$identifier': typeof AppCurrentIdentifierRoute
+  '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
+  '/app/customers/new': typeof AppCustomersNewRoute
   '/app/cycles/$cycleId': typeof AppCyclesCycleIdRoute
   '/app/documents/$documentId': typeof AppDocumentsDocumentIdRoute
   '/app/inbox/snoozed': typeof AppInboxSnoozedRoute
@@ -607,6 +633,7 @@ export interface FileRoutesById {
   '/app/teams/$teamId': typeof AppTeamsTeamIdRoute
   '/app/views/$viewId': typeof AppViewsViewIdRouteWithChildren
   '/app/current/': typeof AppCurrentIndexRoute
+  '/app/customers/': typeof AppCustomersIndexRoute
   '/app/cycles/': typeof AppCyclesIndexRoute
   '/app/initiatives/': typeof AppInitiativesIndexRoute
   '/app/issues/': typeof AppIssuesIndexRoute
@@ -653,6 +680,8 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/app/board/$identifier'
     | '/app/current/$identifier'
+    | '/app/customers/$customerId'
+    | '/app/customers/new'
     | '/app/cycles/$cycleId'
     | '/app/documents/$documentId'
     | '/app/inbox/snoozed'
@@ -678,6 +707,7 @@ export interface FileRouteTypes {
     | '/app/teams/$teamId'
     | '/app/views/$viewId'
     | '/app/current/'
+    | '/app/customers/'
     | '/app/cycles/'
     | '/app/initiatives/'
     | '/app/issues/'
@@ -717,6 +747,8 @@ export interface FileRouteTypes {
     | '/docs'
     | '/app/board/$identifier'
     | '/app/current/$identifier'
+    | '/app/customers/$customerId'
+    | '/app/customers/new'
     | '/app/cycles/$cycleId'
     | '/app/documents/$documentId'
     | '/app/inbox/snoozed'
@@ -742,6 +774,7 @@ export interface FileRouteTypes {
     | '/app/teams/$teamId'
     | '/app/views/$viewId'
     | '/app/current'
+    | '/app/customers'
     | '/app/cycles'
     | '/app/initiatives'
     | '/app/issues'
@@ -786,6 +819,8 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/app/board/$identifier'
     | '/app/current/$identifier'
+    | '/app/customers/$customerId'
+    | '/app/customers/new'
     | '/app/cycles/$cycleId'
     | '/app/documents/$documentId'
     | '/app/inbox/snoozed'
@@ -811,6 +846,7 @@ export interface FileRouteTypes {
     | '/app/teams/$teamId'
     | '/app/views/$viewId'
     | '/app/current/'
+    | '/app/customers/'
     | '/app/cycles/'
     | '/app/initiatives/'
     | '/app/issues/'
@@ -1004,6 +1040,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/current/$identifier'
       preLoaderRoute: typeof AppCurrentIdentifierRouteImport
       parentRoute: typeof AppCurrentRoute
+    }
+    '/app/customers/': {
+      id: '/app/customers/'
+      path: '/customers'
+      fullPath: '/app/customers/'
+      preLoaderRoute: typeof AppCustomersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/customers/$customerId': {
+      id: '/app/customers/$customerId'
+      path: '/customers/$customerId'
+      fullPath: '/app/customers/$customerId'
+      preLoaderRoute: typeof AppCustomersCustomerIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/customers/new': {
+      id: '/app/customers/new'
+      path: '/customers/new'
+      fullPath: '/app/customers/new'
+      preLoaderRoute: typeof AppCustomersNewRouteImport
+      parentRoute: typeof AppRoute
     }
     '/app/cycles/': {
       id: '/app/cycles/'
@@ -1481,6 +1538,8 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppTriageRoute: typeof AppTriageRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppCustomersCustomerIdRoute: typeof AppCustomersCustomerIdRoute
+  AppCustomersNewRoute: typeof AppCustomersNewRoute
   AppCyclesCycleIdRoute: typeof AppCyclesCycleIdRoute
   AppDocumentsDocumentIdRoute: typeof AppDocumentsDocumentIdRoute
   AppInitiativesInitiativeIdRoute: typeof AppInitiativesInitiativeIdRoute
@@ -1492,6 +1551,7 @@ interface AppRouteChildren {
   AppSettingsAuditRoute: typeof AppSettingsAuditRoute
   AppTeamsTeamIdRoute: typeof AppTeamsTeamIdRoute
   AppViewsViewIdRoute: typeof AppViewsViewIdRouteWithChildren
+  AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppCyclesIndexRoute: typeof AppCyclesIndexRoute
   AppInitiativesIndexRoute: typeof AppInitiativesIndexRoute
   AppProjectsIndexRoute: typeof AppProjectsIndexRoute
@@ -1514,6 +1574,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppTriageRoute: AppTriageRoute,
   AppIndexRoute: AppIndexRoute,
+  AppCustomersCustomerIdRoute: AppCustomersCustomerIdRoute,
+  AppCustomersNewRoute: AppCustomersNewRoute,
   AppCyclesCycleIdRoute: AppCyclesCycleIdRoute,
   AppDocumentsDocumentIdRoute: AppDocumentsDocumentIdRoute,
   AppInitiativesInitiativeIdRoute: AppInitiativesInitiativeIdRoute,
@@ -1525,6 +1587,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsAuditRoute: AppSettingsAuditRoute,
   AppTeamsTeamIdRoute: AppTeamsTeamIdRoute,
   AppViewsViewIdRoute: AppViewsViewIdRouteWithChildren,
+  AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppCyclesIndexRoute: AppCyclesIndexRoute,
   AppInitiativesIndexRoute: AppInitiativesIndexRoute,
   AppProjectsIndexRoute: AppProjectsIndexRoute,

@@ -321,6 +321,7 @@ try {
   assert.deepEqual(decoded.result, {
     id: ids.sarah,
     name: "Sarah Runtime SSR",
+    role: "owner",
     resources: {},
     editorConfigured: false,
     theme: "system",

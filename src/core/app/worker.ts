@@ -1,6 +1,7 @@
 import {aliasRedirect} from '../features/data/aliases/routes';
 import { agentResponse } from '../features/agent-door/runtime';
 import {initiativePageDenial} from '../features/initiatives/authority';
+import {customerPageDenial} from '../features/customers/access';
 import {releasePageDenial} from '../features/releases/authority';
 import { auditAuthority } from '../features/audit/repository';
 import { receiveIntakeMail } from '../features/email-intake/inbound';
@@ -93,7 +94,7 @@ export async function handleRequest(
       });
     }
   }
-  if(admitted){const denial=await initiativePageDenial(env,url.pathname,admitted.id) ?? await releasePageDenial(env,url.pathname,admitted.id);if(denial)return denial;}
+  if(admitted){const denial=await initiativePageDenial(env,url.pathname,admitted.id) ?? await releasePageDenial(env,url.pathname,admitted.id) ?? await customerPageDenial(env.DB,url.pathname,admitted.id);if(denial)return denial;}
   // Refuse malformed parent-list filters before SSR tries to load resources.
   if (admitted && /^\/app\/(?:issues|board)(?:\/backlog)?\/?$/.test(url.pathname) &&
       url.searchParams.has('includeSubTeams') &&
@@ -143,7 +144,7 @@ export async function handleRequest(
   if (admitted && !(await timed('fence', () => operatorProjectionAdmitted(env.DB, admitted.id, workspace, admitted.fence)))) return Response.json({error:"unauthenticated"}, {status:401, headers:{"Cache-Control":"no-store"}});
   if (url.pathname.startsWith("/app") || url.pathname.startsWith("/_serverFn/"))
     response.headers.set("Cache-Control", "no-store");
-  if(admitted){const denial=await initiativePageDenial(env,url.pathname,admitted.id) ?? await releasePageDenial(env,url.pathname,admitted.id);if(denial)return denial;}
+  if(admitted){const denial=await initiativePageDenial(env,url.pathname,admitted.id) ?? await releasePageDenial(env,url.pathname,admitted.id) ?? await customerPageDenial(env.DB,url.pathname,admitted.id);if(denial)return denial;}
   if (admitted) response.headers.append('Server-Timing', timings.join(', '));
   return response.headers.get("content-type")?.includes("text/html")?editorDocument(response,env):response;
 }

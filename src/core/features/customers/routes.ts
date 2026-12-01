@@ -1,0 +1,44 @@
+import type { Context, Hono } from 'hono'
+import type { z } from 'zod'
+import type { AppEnvironment } from '../../app/bindings'
+import { readRequestJson } from '../../app/input'
+import { IntegrationError } from '../integrations/errors'
+import { customerWorkspace } from './access'
+import { listCustomers, readCustomer, readCustomerOptions } from './read'
+import { customerEdit, customerId, newCustomer } from './schema'
+import { createCustomer, editCustomer } from './write'
+
+function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value)
+  if (result.success) return result.data
+  const issue = result.error.issues[0]
+  const field = issue.path.join('.')
+  throw new IntegrationError(400, 'invalid_customer_input', field ? `${field}: ${issue.message}` : issue.message)
+}
+
+async function withCustomerWorkspace<T>(c: Context<AppEnvironment>, read: (workspace: string) => Promise<T>) {
+  const db = c.env.DB, actor = c.get('operatorId')
+  const workspace = await customerWorkspace(db, actor)
+  const result = await read(workspace)
+  if (await customerWorkspace(db, actor) !== workspace)
+    throw new IntegrationError(404, 'not_found', 'Customer is unavailable.')
+  return result
+}
+
+export function addCustomerRoutes(app: Hono<AppEnvironment>) {
+  app.get('/customers', async c => c.json(await withCustomerWorkspace(c, workspace => listCustomers(c.env.DB, workspace))))
+  app.get('/customers/options', async c => c.json(await withCustomerWorkspace(c, workspace => readCustomerOptions(c.env.DB, workspace))))
+  app.get('/customers/:id', async c => {
+    const id = parse(customerId, c.req.param('id'))
+    return c.json(await withCustomerWorkspace(c, workspace => readCustomer(c.env.DB, workspace, id)))
+  })
+  app.post('/customers', async c => {
+    const input = parse(newCustomer, await readRequestJson(c.req.raw))
+    return c.json(await withCustomerWorkspace(c, workspace => createCustomer(c.env.DB, workspace, c.get('operatorId'), input)), 201)
+  })
+  app.patch('/customers/:id', async c => {
+    const id = parse(customerId, c.req.param('id'))
+    const input = parse(customerEdit, await readRequestJson(c.req.raw))
+    return c.json(await withCustomerWorkspace(c, workspace => editCustomer(c.env.DB, workspace, c.get('operatorId'), id, input)))
+  })
+}

@@ -31,6 +31,8 @@ export const matrix = {
   'dashboards.write': row('Create, edit or share a dashboard (REPORT-003)', 'yes', 'yes', 'own', 'no'),
   'calendar.feeds': row('Create, rotate or revoke a calendar feed (CAL-001)', 'yes', 'yes', 'own', 'no', 'own'),
   'initiatives.write': row('Create and edit initiatives; add projects to them (INIT-001)', 'yes', 'yes', 'yes', 'no'),
+  'customers.read': row('See customers, customer pages and customer requests (CUST-001, CUST-007)', 'yes', 'yes', 'yes', 'no', 'yes'),
+  'customers.write': row('Create and edit customers; add, edit their own or move customer requests (CUST-005, CUST-008)', 'yes', 'yes', 'yes', 'no'),
   'releases.write': row('Create, edit or release a release (RELEASE-001)', 'yes', 'yes', 'teams', 'no'),
   'members.manage': row('Invite, or remove by suspension, Members and Guests (OPS-002, OPS-004, ROLE-011)', 'yes', 'yes', 'member-invites', 'no'),
   'leaders.manage': row('Invite, promote to, or remove by suspension Owners and Admins (OPS-002, ROLE-001, ROLE-011)', 'yes', 'no', 'no', 'no'),

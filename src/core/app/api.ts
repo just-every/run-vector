@@ -18,6 +18,7 @@ import {addDocumentRoutes} from '../features/documents/routes';
 import {addInitiativeRoutes} from '../features/initiatives/routes';
 import {addSubscriptionRoutes} from '../features/subscriptions/routes';
 import {addGithubIssueProjection} from '../features/integrations/github/issue-projection';
+import {addCustomerRoutes} from '../features/customers/routes';
 import {addReleaseRoutes} from '../features/releases/routes';
 import {releaseAuthority} from '../features/releases/authority';
 import { addGithubRuleRoutes } from '../features/integrations/github/rule-routes';
@@ -258,6 +259,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
   addInitiativeRoutes(app);
   addDocumentRoutes(app);
   addReleaseRoutes(app);
+  addCustomerRoutes(app);
   addGithubIssueProjection(app);
   addGithubRuleRoutes(app);
   addCalendarFeedRoutes(app);

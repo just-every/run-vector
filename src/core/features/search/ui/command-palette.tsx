@@ -1,6 +1,6 @@
 import { copyPaletteEntries, copySearchTerm } from "../../issue-copy/palette";
 import { IssueCopyDialog } from "../../issue-copy/ui";
-import { useRouterState } from "@tanstack/react-router";
+import { useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchJson } from "../../../app/api-client";
@@ -18,6 +18,7 @@ type CommandPaletteProps = { onDismiss: () => void };
 
 export function CommandPalette({ onDismiss }: CommandPaletteProps) {
   const navigate = useNavigate();
+  const { operator } = useRouteContext({ from: "/app" });
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
@@ -39,14 +40,14 @@ export function CommandPalette({ onDismiss }: CommandPaletteProps) {
   const copyTerm = copySearchTerm(query);
   const entries = useMemo(
     () => [
-      ...paletteEntries(copyTerm === null ? currentSearch : null, query),
+      ...paletteEntries(copyTerm === null ? currentSearch : null, query, operator.role),
       ...copyPaletteEntries(currentIdentifier, currentSearch, query),
       ...savedViewPaletteEntries(
         copyTerm === null ? currentSearch : null,
         query,
       ),
     ],
-    [query, currentSearch, currentIdentifier, copyTerm],
+    [query, currentSearch, currentIdentifier, copyTerm, operator.role],
   );
   const [activeId, setActiveId] = useState<string | null>(null);
   const activeIndex = Math.max(

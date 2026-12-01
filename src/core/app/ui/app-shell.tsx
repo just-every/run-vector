@@ -1,3 +1,4 @@
+import { canReadCustomers } from '../../features/customers/permissions'
 import {TriageProvider,TriageCount} from '../../features/triage-responsibility/ui';
 import { useHydrated } from '../initial-resources'
 import { MobileAccount } from './mobile-account'
@@ -40,6 +41,7 @@ type NavigationItem = {
     | '/app/projects'
     | '/app/roadmap'
     | '/app/releases'
+    | '/app/customers'
     | '/app/initiatives'
     | '/app/issues'
     | '/app/triage'
@@ -56,6 +58,7 @@ const navigation: NavigationItem[] = [
   { to: '/app/initiatives', label: 'Initiatives', icon: '◎' },
   { to: '/app/roadmap', label: 'Roadmap', icon: '▰' },
   { to: '/app/releases', label: 'Releases', icon: '◉' },
+  { to: '/app/customers', label: 'Customers', icon: '♧' },
   { to: '/app/issues', label: 'Issues', icon: '▤' },
   { to: '/app/board', label: 'Board', icon: '▥' },
   { to: '/app/triage', label: 'Triage', icon: '▹' },
@@ -77,6 +80,7 @@ export function AppShell({ children }: AppShellProps) {
 
 function AppShellContent({ children }: AppShellProps) {
   const { operator } = useRouteContext({ from: '/app' })
+  const visibleNavigation = navigation.filter(item => item.to !== '/app/customers' || canReadCustomers(operator.role))
   const hydrated = useHydrated()
   const location = useLocation()
   const navigate = useNavigate()
@@ -228,7 +232,7 @@ function AppShellContent({ children }: AppShellProps) {
           <VectorMark label={productConfig.productName} />
         </Link>
         <nav className="app-nav" aria-label="Workspace">
-          {navigation.map((item) => (
+          {visibleNavigation.map((item) => (
             <NavLink key={item.to} item={item} pathname={location.pathname} />
           ))}
         </nav>
@@ -325,7 +329,7 @@ function AppShellContent({ children }: AppShellProps) {
         <div className="app-mobile-places-row">
           <NavLink item={navigation[0]!} pathname={location.pathname} />
           <div ref={mobileNavigation} className="app-mobile-places">
-            {navigation.filter(item => item.to !== '/app' && item.to !== '/app/inbox').map(item => (
+            {visibleNavigation.filter(item => item.to !== '/app' && item.to !== '/app/inbox').map(item => (
               <NavLink key={item.to} item={item} pathname={location.pathname} />
             ))}
           </div>
