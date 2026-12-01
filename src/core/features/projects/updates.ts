@@ -36,7 +36,7 @@ async function postProjectUpdate(db: D1Database, actor: string, projectId: strin
   const now = new Date();
   const [write, read] = await db.batch([
     db.prepare(`INSERT INTO project_updates(id,project_id,author_id,request_id,status,body,target_date,audience,created_at)
-      SELECT ?,p.id,o.id,?,?,?,p.target_date,(SELECT json_group_array(id) FROM (${projectPrivateTeams('p')} ORDER BY id)),?
+      SELECT ?,p.id,o.id,?,?,?,p.target_date,(SELECT json_group_array(team_id) FROM (${projectPrivateTeams('p')} ORDER BY team_id)),?
       FROM projects p JOIN operators o ON o.workspace_id=p.workspace_id
       WHERE p.id=? AND o.id=? AND o.removed_at IS NULL AND ${canPost}
       ON CONFLICT(project_id,request_id) DO NOTHING`)

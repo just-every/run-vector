@@ -6,15 +6,15 @@
 export const visibleTeam = (person: string, team: string) =>
   `EXISTS(SELECT 1 FROM main.teams visible_team WHERE visible_team.id=${team} AND visible_team.workspace_id=${person}.workspace_id AND (${person}.role='owner' OR EXISTS(SELECT 1 FROM main.team_members visible_member WHERE visible_member.operator_id=${person}.id AND visible_member.team_id=visible_team.id) OR (${person}.role<>'guest' AND visible_team.is_private=0)))`
 
-export const projectPrivateTeams = (project: string) => `SELECT DISTINCT t.id
+export const projectPrivateTeams = (project: string) => `SELECT DISTINCT t.id AS team_id
  FROM main.teams t JOIN main.issues i ON i.team_id=t.id
  WHERE i.project_id=${project}.id AND t.workspace_id=${project}.workspace_id AND t.is_private=1`
 
 export const projectUpdateVisible = (person: string, audience: string, project: string) => `
  ${person}.role<>'guest' AND NOT EXISTS(
-   SELECT id FROM (${projectPrivateTeams(project)}
+   SELECT 1 FROM (${projectPrivateTeams(project)}
      UNION SELECT value FROM json_each(${audience})) private_team
-   WHERE ${person}.role<>'owner' AND NOT (${visibleTeam(person,'private_team.id')}))`
+   WHERE ${person}.role<>'owner' AND NOT (${visibleTeam(person,'private_team.team_id')}))`
 
 /** Explicit request exposure is directory metadata, never content membership. */
 export const requestableTeam=(person:string,team:string)=>`(${person}.role IN('owner','admin','member') AND EXISTS(SELECT 1 FROM main.teams request_team WHERE request_team.id=${team} AND request_team.workspace_id=${person}.workspace_id AND request_team.requests_enabled=1 AND request_team.archived_at IS NULL))`

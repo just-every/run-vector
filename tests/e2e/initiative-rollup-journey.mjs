@@ -29,7 +29,9 @@ export async function initiativeRollupJourney({page,base,root,child,projects,tea
       && new URL(response.url()).pathname==='/api'+projectPath(project)+'/updates');
     await form.getByRole('button',{name:'Post update',exact:true}).click();
     assert.equal((await posted).status(),201);
-    await expect(page.getByRole('article',{name:'Latest project update'})).toContainText(text);
+    const latest=page.getByRole('article',{name:'Latest project update'});
+    await expect(latest).toHaveCount(1);
+    await expect(latest).toContainText(text);
   }
 
   async function editDelayed(change) {
@@ -64,7 +66,7 @@ export async function initiativeRollupJourney({page,base,root,child,projects,tea
   await expect(fact(steady,'Target slip')).toHaveText('No slip');
   await capture('initiative-project-slip');
 
-  await editDelayed(form=>form.getByLabel('Project lifecycle',{exact:true}).selectOption('paused'));
+  await editDelayed(form=>form.locator('select[name="lifecycle"]').selectOption('paused'));
   await expect(row(delayed)).toContainText('Paused');
   await expect(fact(delayed,'Latest update')).toContainText('Off track');
   await expect(fact(delayed,'Target date').locator('time')).toHaveAttribute('datetime','2000-03-01');

@@ -5330,7 +5330,7 @@
       "executable": false
     },
     "src/core/features/initiatives/repository.ts": {
-      "sha256": "b51e1d59c9f6538dd889e97cd88284ebb688fa74a885ea1a89e8586ab8b97a31",
+      "sha256": "8170c1d1d5fc9bc3d183e881d897e634778d37f6764a2aa637d349bd7741d9bb",
       "executable": false
     },
     "src/core/features/initiatives/routes.ts": {
@@ -6986,7 +6986,7 @@
       "executable": false
     },
     "src/core/features/projects/ui/project-detail.tsx": {
-      "sha256": "67faff0268b2a1b9edc685bd3c01d0a27f71582dd552174a9a1cc8d1f039d765",
+      "sha256": "6c5024304dfedfa5935aec39886e714fc79338bbae9e1bc4104e7826744e8cfc",
       "executable": false
     },
     "src/core/features/projects/ui/project-list.tsx": {
@@ -7014,7 +7014,7 @@
       "executable": false
     },
     "src/core/features/projects/ui/project-updates.tsx": {
-      "sha256": "9609454e5af01e77a5cc1a60b896d17cc34099a6332d3a16c7e7e8e261c5a18c",
+      "sha256": "49d5158b51c7607352a77635b0f361f7767cba5ecaf03807d9829d1d2f3086b1",
       "executable": false
     },
     "src/core/features/projects/ui/projects-workspace.tsx": {
@@ -7038,7 +7038,7 @@
       "executable": false
     },
     "src/core/features/projects/updates.ts": {
-      "sha256": "dfd79b306b5d44867566f31718cee211d1783c3650017c83664d7fcc317fa027",
+      "sha256": "98c6f9327dc59a7989dab0ea993298ee240dee759588b9811731dae4ac716c43",
       "executable": false
     },
     "src/core/features/reactions/reactions.css": {
@@ -7226,7 +7226,7 @@
       "executable": false
     },
     "src/core/features/roles/visibility-sql.ts": {
-      "sha256": "b5f490940532d4fb79962f2c5948e964d0d2185494ab8168a44a3f69431fd8e5",
+      "sha256": "e5b6c56b56d08cda8ce01481b10f90da70ce07bc436d2918143980b08e2c0965",
       "executable": false
     },
     "src/core/features/sample-data/repository.ts": {
@@ -8918,7 +8918,7 @@
       "executable": false
     },
     "tests/e2e/initiative-rollup-journey.mjs": {
-      "sha256": "46d003d4882a53c08fbf6d9601995298a351038c83b50dc6a808197ad155987f",
+      "sha256": "089fcc98f02e891a1c0cf951d7c879ec3b2ba89a46e9d85d361a7b34e7837dde",
       "executable": false
     },
     "tests/e2e/initiatives-journey.mjs": {

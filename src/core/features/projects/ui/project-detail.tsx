@@ -49,14 +49,10 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     (item) => item.id === projectId,
   );
   const viewer = administration.data?.viewer;
-  const loadedProject = project.data;
   return (
     <ProjectDetailContent
       project={project.data}
-      updates={<ProjectUpdates key={projectId} project={project.data} onPosted={update=>{
-        project.publishReceipt(current=>({...(current ?? loadedProject),latestProjectUpdate:update}));
-        project.refreshAfterMutation();
-      }}/>}
+      updates={<ProjectUpdates key={'updates:'+projectId} project={project.data} onPosted={project.refreshAfterMutation}/>}
       dependencies={<ProjectDependencies key={project.data.id} project={project.data}
         writable={!!viewer && decide({ role: viewer.role, memberInvites: false, teams: new Map() }, { row: "projects.dependencies" }) === "allow"}
         candidates={(administration.data?.projects ?? []).filter(item => !item.archivedAt).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))}

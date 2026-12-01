@@ -9,6 +9,7 @@ import {initiativeInput,initiativeEdit,initiativeProjects,type Initiative} from 
 import {visibilityDatabase} from '../roles/visibility-database';
 import {loadWorkspaceSnapshot} from '../streams';
 import {getProjectSummary} from '../projects/service';
+import {dayNumber} from '../calendar-view/timeline-dates';
 import type {ProjectUpdate} from '../projects/update-schema';
 const projection='n.id,n.workspace_id AS workspaceId,n.parent_id AS parentId,n.owner_operator_id AS ownerOperatorId,o.name AS ownerName,n.name,n.description,n.target_date AS targetDate,n.status,n.version';
 export async function initiativeAccess(db:D1Database,actor:string){
@@ -114,7 +115,7 @@ export async function readInitiative(db:D1Database,actor:string,id:string){
   const {id,name,lifecycle,health,progress,targetDate}=project;
   const latestUpdate=link.status&&link.createdAt?{status:link.status,createdAt:link.createdAt}:null;
   const slipDays=lifecycle!=='paused'&&targetDate&&link.targetDate
-   ? Math.max(0,(Date.parse(targetDate)-Date.parse(link.targetDate))/86400000) : null;
+   ? Math.max(0,dayNumber(targetDate)-dayNumber(link.targetDate)) : null;
   return [{id,name,lifecycle,health,progress,targetDate,latestUpdate,slipDays,
    teams:project.teams.map(team=>team.name),issueCount:visibleIssueCounts.get(id)??0}];
  })}));
