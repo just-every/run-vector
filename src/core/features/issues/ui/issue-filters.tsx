@@ -83,6 +83,10 @@ export function IssueFilters({
     options?.statuses.filter(
       (s) => query.team === "all" || s.teamId === query.team,
     ) ?? [];
+  const groupingTeam = fields.find((field) => customFieldGroupingPrefix + field.id === query.grouping)?.teamId;
+  const filterTeam = fields.find((field) => field.id === query.customField)?.teamId;
+  const filterFields = groupingTeam ? fields.filter((field) => field.teamId === groupingTeam) : fields;
+  const groupFields = filterTeam ? fields.filter((field) => field.teamId === filterTeam) : fields;
   return (
     <>
       <BooleanFilters value={query.expression} onChange={expression => onChange({ expression })}/>
@@ -157,7 +161,7 @@ export function IssueFilters({
           "No cycle",
         )}
         {choice("label", "Label", options?.labels ?? [], "All", "No labels")}
-        <IssueCustomFieldFilters fields={fields} query={query} onChange={onChange} />
+        <IssueCustomFieldFilters fields={filterFields} query={query} onChange={onChange} />
         {choice("start", "Start date", [
           { id: "this_week", name: "Starts this week" },
           { id: "overdue", name: "Before today" },
@@ -307,10 +311,10 @@ export function IssueFilters({
                 {id === "milestone" ? "Project milestone" : id === "parent" ? "Parent issue" : id[0].toUpperCase() + id.slice(1)}
               </option>
             ))}
-            {!fixedGrouping && fields.map((field) => (
+            {!fixedGrouping && groupFields.map((field) => (
               <option key={field.id} value={customFieldGroupingPrefix + field.id}>{field.name}</option>
             ))}
-            {isCustomFieldGrouping(query.grouping) && !fields.some((field) => customFieldGroupingPrefix + field.id === query.grouping) && (
+            {isCustomFieldGrouping(query.grouping) && !groupFields.some((field) => customFieldGroupingPrefix + field.id === query.grouping) && (
               <option value={query.grouping}>Selected field unavailable</option>
             )}
           </select>

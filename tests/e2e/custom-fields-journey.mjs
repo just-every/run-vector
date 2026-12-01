@@ -42,17 +42,17 @@ async function checkSeverityView(page, expected, majorName) {
   assert.deepEqual(await options.allTextContents(), [majorName, "Critical"]);
 }
 
+const severityMarker = "Severity view fixture";
 async function saveSeverityView(page, base, team, field, options) {
-  const marker = "Severity view fixture";
   const api = readerApi(page, base), ids = [];
   const [minor, major, critical] = options;
   for (const [index, option] of [major, major, critical, minor].entries()) {
     const issue = await api("/issues", "POST", {
-      teamId: team.id, title: `${marker} ${index}`, customFields: { [field.id]: option.id },
+      teamId: team.id, title: `${severityMarker} ${index}`, customFields: { [field.id]: option.id },
     }, 201);
     if (option !== minor) ids.push(issue.identifier);
   }
-  await navigate(page, base + "/app/issues?" + new URLSearchParams({ team: team.id, q: marker }));
+  await navigate(page, base + "/app/issues?" + new URLSearchParams({ team: team.id, q: severityMarker }));
   await page.getByLabel("Custom field", { exact: true }).selectOption({ label: "Severity" });
   await page.getByLabel("Custom field operator", { exact: true }).selectOption({ label: "Any of" });
   await page.getByLabel("Custom field options", { exact: true }).selectOption([{ label: "Major" }, { label: "Critical" }]);
@@ -156,5 +156,30 @@ export async function severityFieldJourney({ page, runtime, capture, clause, tea
     await navigate(page, savedView.url);
     await checkSeverityView(page, savedView, "Serious");
     await inspect(page, ".issues-browser", "field-002-saved-severity-view", evidence);
+  });
+  await clause("FIELD-002", "switch teams without retaining an incompatible field filter or grouping", async () => {
+    const api = readerApi(page, base);
+    const { teams } = await api("/metadata");
+    const other = teams.find((entry) => entry.id !== team.id && entry.canRead && !entry.archivedAt);
+    const metadata = await api(`/settings/teams/${other.id}/custom-fields`, "POST", {
+      name: "Impact", type: "single_select", options: [{ name: "High" }],
+    }, 201);
+    const impact = metadata.teams.find((entry) => entry.id === other.id).customFields.find((field) => field.name === "Impact");
+    const otherIssue = await api("/issues", "POST", {
+      teamId: other.id, title: `${severityMarker} other team`, customFields: { [impact.id]: impact.options[0].id },
+    }, 201);
+    await navigate(page, savedView.url);
+    await checkSeverityView(page, savedView, "Serious");
+    const fieldPicker = page.getByLabel("Custom field", { exact: true });
+    const groupingPicker = page.getByLabel("Group by", { exact: true });
+    assert.equal(await fieldPicker.locator(`option[value="${impact.id}"]`).count(), 0);
+    assert.equal(await groupingPicker.locator(`option[value="field:${impact.id}"]`).count(), 0);
+    await page.getByLabel("Team", { exact: true }).selectOption(other.id);
+    await page.locator(`.issues-row[data-issue-identifier="${otherIssue.identifier}"]`).waitFor();
+    assert.equal(await fieldPicker.inputValue(), "");
+    assert.equal(await groupingPicker.inputValue(), "none");
+    await fieldPicker.selectOption(impact.id);
+    await groupingPicker.selectOption(`field:${impact.id}`);
+    await page.getByRole("heading", { name: "High 1", exact: true }).waitFor();
   });
 }

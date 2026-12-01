@@ -9,7 +9,7 @@ import {
 import { useEffect } from "react";
 import { IssueBrowserPane } from "./issue-browser-pane";
 import { useApiResource } from "../../../app/api-client";
-import { issueListSchema, type IssueListData, type IssueListQuery } from "../list-schema";
+import { customFieldGroupingPrefix, isCustomFieldGrouping, issueListSchema, type IssueListData, type IssueListQuery } from "../list-schema";
 import {
   changeIssueListFilters,
   issueListApiUrl,
@@ -168,16 +168,45 @@ export function IssueBrowserSurface({
   const teamResolved = !!(options && administration);
   const teamError = needsTeam && !teamResolved ? optionResource.error || administrationResource.error : null;
   const waitingForTeam = needsTeam && !teamResolved;
-  const fields = administration?.teams.filter((team) => team.canRead).flatMap((team) =>
-    team.customFields.map((field) => ({
-      ...field,
-      name: shownQuery.team === team.id ? field.name : `${field.name} (${team.name})`,
-    })),
-  ) ?? [];
+  const teams = administration?.teams ?? [];
+  function fieldsInScope({ team, includeSubTeams }: Pick<IssueListQuery, "team" | "includeSubTeams">) {
+    const inScope = new Set([team]);
+    if (team !== "all" && includeSubTeams === "true") {
+      const children = teams.filter((entry) => entry.parentTeamId !== null);
+      for (const parent of inScope) {
+        for (const entry of children) {
+          if (entry.parentTeamId === parent) inScope.add(entry.id);
+        }
+      }
+    }
+    return teams.filter((entry) => entry.canRead && (team === "all" || inScope.has(entry.id)))
+      .flatMap((entry) => entry.customFields.map((field) => ({
+        id: field.id, teamId: entry.id, options: field.options,
+        name: team === entry.id ? field.name : `${field.name} (${entry.name})`,
+      })));
+  }
+  function changeControls(changes: Partial<IssueListQuery>) {
+    if (!administration || (changes.team === undefined && changes.includeSubTeams === undefined)) {
+      onChange(changes);
+      return;
+    }
+    const next = { ...shownQuery, ...changes };
+    const available = new Set(fieldsInScope(next).map((field) => field.id));
+    const reset: Partial<IssueListQuery> = {};
+    if (next.customField && !available.has(next.customField)) {
+      reset.customField = "";
+      reset.customFieldOperator = "is";
+      reset.customFieldOptions = "";
+    }
+    if (isCustomFieldGrouping(next.grouping) && !available.has(next.grouping.slice(customFieldGroupingPrefix.length))) {
+      reset.grouping = "none";
+    }
+    onChange({ ...changes, ...reset });
+  }
   return (
     <IssueListView
       query={shownQuery}
-      fields={fields}
+      fields={fieldsInScope(shownQuery)}
       {...resource}
       data={waitingForTeam || teamError ? null : resource.data}
       error={teamError || resource.error}
@@ -194,7 +223,7 @@ export function IssueBrowserSurface({
       layout={layout}
       title={title}
       viewActions={viewActions}
-      onChange={onChange}
+      onChange={changeControls}
       onOpen={onOpen}
       onReset={onReset}
       description={description}

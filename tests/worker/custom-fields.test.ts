@@ -8,5 +8,5 @@ it('[FIELD-001 ISSUE-023 ROLE-001 ROLE-009] a team Severity field is defined by 
   const fields = await severityDefinitions(w)
   const values = await severityValues(w, fields)
   const created = await severityWriters(w, fields.severity, fields.other, values.issue, values.legacy)
-  await severityArchive(w, [values.issue.id, created.id])
+  await severityArchive(w, fields.severity, [values.issue.id, created.id])
 }, 240_000)

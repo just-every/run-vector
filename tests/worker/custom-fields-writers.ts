@@ -4,7 +4,7 @@ import { expect } from 'vitest'
 import { agentRequest, agentToolClient } from './agent-resource-journey'
 import { origin } from './base-auth-fixture'
 import { json, refused, type Severity } from './custom-fields-journey'
-import { destination, finalBody, freshTarget, httpExport, stageArchive, targetCall } from './http-archive-fixture'
+import { destination, finalBody, freshTarget, httpExport, stageArchive, targetCall, targetSignIn } from './http-archive-fixture'
 import { resetLimits, type roleWorkspace } from './role-fixture'
 
 type Workspace = Awaited<ReturnType<typeof roleWorkspace>>
@@ -76,10 +76,16 @@ export async function severityWriters(w: Workspace, severity: Severity, other: s
   return created
 }
 
-/** Definitions, options and issue values survive a native archive round-trip unchanged. */
-export async function severityArchive(w: Workspace, issueIds: string[]) {
+/** Definitions, options, issue values and saved controls survive a native archive round-trip. */
+export async function severityArchive(w: Workspace, severity: Severity, issueIds: string[]) {
   await resetLimits()
-  const records = await httpExport(w.people.owner.call), cookie = await freshTarget()
+  const { owner } = w.people, major = severity.options[1]!.id
+  const view = await json(owner.call('/views', 'POST', { name: 'Archived Severity view', query: {
+    team: w.team.id, customField: severity.id, customFieldOptions: major, grouping: `field:${severity.id}`,
+  } }), 201)
+  const before = await json(owner.call(`/issues?team=${w.team.id}&customField=${severity.id}&customFieldOptions=${major}&grouping=field:${severity.id}`))
+  expect(before.issues.map((issue: Issue) => issue.id)).toEqual(expect.arrayContaining(issueIds))
+  const records = await httpExport(owner.call), cookie = await freshTarget()
   const job = await stageArchive(records, cookie)
   const finalized = await targetCall('/api/portability/imports/' + job + '/finalize', 'POST', finalBody(records), cookie)
   expect(finalized.status, await finalized.clone().text()).toBe(200)
@@ -89,4 +95,11 @@ export async function severityArchive(w: Workspace, issueIds: string[]) {
     expect(await rows(destination.ARCHIVE_TARGET_DB), table + ' restored').toEqual(await rows(env.DB))
   }
   for (const id of issueIds) expect(await fieldsOf(destination.ARCHIVE_TARGET_DB, id)).toEqual(await fieldsOf(env.DB, id))
+  const historical = await targetSignIn()
+  const restored = await json(targetCall(`/api/views/${view.id}`, 'GET', undefined, historical))
+  expect(restored).toEqual(view)
+  const search = new URLSearchParams(Object.entries(restored.query).map(([key, value]) => [key, String(value)]))
+  const after = await json(targetCall('/api/issues?' + search, 'GET', undefined, historical))
+  expect(after.issues.map((issue: Issue) => issue.id)).toEqual(before.issues.map((issue: Issue) => issue.id))
+  expect(after.allGroups).toEqual(before.allGroups)
 }

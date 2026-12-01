@@ -1,7 +1,7 @@
 import type { CustomField } from "../../custom-fields/schema";
 import type { IssueListQuery } from "../list-schema";
 
-export type IssueFieldChoice = Pick<CustomField, "id" | "name" | "options">;
+export type IssueFieldChoice = Pick<CustomField, "id" | "teamId" | "name" | "options">;
 
 export function IssueCustomFieldFilters({ fields, query, onChange }: {
   fields: IssueFieldChoice[];
