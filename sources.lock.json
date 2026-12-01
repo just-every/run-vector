@@ -7978,7 +7978,7 @@
       "executable": false
     },
     "src/core/features/updates/scheduled.ts": {
-      "sha256": "66a9d3186f79ec02a85c85ec107081a483534f8e84f968dc4eeb79dad216552e",
+      "sha256": "74b99c57a182d000e3b4bd0230098db11589d275fe7f6f606a6d80aa423cabe7",
       "executable": false
     },
     "src/core/features/updates/schema.ts": {
@@ -10318,7 +10318,7 @@
       "executable": false
     },
     "tests/worker/update-reminders.test.ts": {
-      "sha256": "7bea6a6785cf9b8142b83f2acca5e56e9480a90f11110564874f80cae15ad442",
+      "sha256": "977995fa5082d0c9182d7083aa8d4ea8e95f760de446b0dfb380567ccb703693",
       "executable": false
     },
     "tests/worker/video-preview-journey.ts": {

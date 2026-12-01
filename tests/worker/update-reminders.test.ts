@@ -57,6 +57,10 @@ contractWith(it, "AUTO-005 PROJ-010 INIT-002",
       at("2026-11-05T23:03:00Z");
       await Promise.all([tick("2026-11-05T23:02:00Z"), tick("2026-11-05T23:02:00Z")]);
       await tick("2026-11-05T23:03:00Z");
+      const audits = await json<{ entries: { subjectRef: string }[] }>(
+        await f.call("/settings/audit?kind=automation&action=update_reminder.delivered"),
+      );
+      expect(audits.entries.map(entry => entry.subjectRef).sort()).toEqual([project.id, initiative.id].sort());
       const projectInbox = await notices(leadCall);
       expect(projectInbox).toMatchObject([{ updateDraftHref: "/app" + projectPanel.replace(/\/updates$/, "") + "?draft=update#updates", readAt: null }]);
       expect(await notices(f.call)).toMatchObject([{ updateDraftHref: "/app" + initiativePath + "?draft=update#updates" }]);

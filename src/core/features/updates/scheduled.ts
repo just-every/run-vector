@@ -1,3 +1,4 @@
+import { auditStatement } from "../audit/producer";
 import { activeRecipient } from "../notifications/events";
 import { coveredPeriod, scheduledUpdateFields, scheduledUpdateSource, updateProgress, type ScheduledUpdate } from "./progress";
 import { recipientCanUpdate, updateSubjects } from "./subjects";
@@ -17,6 +18,15 @@ export async function sendUpdateReminders({ DB: db }: { DB: D1Database }, now: D
 /** A unique due date is the receipt and the Inbox item. Audit only the winning insert. */
 async function claim(db: D1Database, schedule: ScheduledUpdate, due: string, at: string) {
   const id = crypto.randomUUID().replaceAll("-", "");
+  const audit = auditStatement({
+    workspace: schedule.workspace_id,
+    actor: "update_reminders",
+    kind: "automation",
+    action: "update_reminder.delivered",
+    subject: schedule.subject_id,
+    at,
+    condition: { sql: "EXISTS(SELECT 1 FROM update_reminders WHERE id=?)", params: [id] },
+  });
   await db.batch([
     db.prepare(`INSERT INTO update_reminders(id,workspace_id,subject_kind,subject_id,period_on,recipient_id,created_at)
       SELECT ?,s.workspace_id,s.subject_kind,s.subject_id,?,o.id,?
@@ -34,8 +44,6 @@ async function claim(db: D1Database, schedule: ScheduledUpdate, due: string, at:
       ON CONFLICT(subject_kind,subject_id,period_on) DO NOTHING`)
       .bind(id, due, at, schedule.subject_kind, schedule.subject_id, schedule.workspace_id,
         schedule.revision, schedule.timezone, schedule.reminder_time, schedule.recipient, due, due),
-    db.prepare(`INSERT INTO audit_records(id,actor_operator_id,action,subject_identifier,subject_id,created_at,updated_at)
-      SELECT id,NULL,'update_reminder.delivered',subject_kind,subject_id,created_at,created_at
-      FROM update_reminders WHERE id=?`).bind(id),
+    db.prepare(audit.sql).bind(...audit.params),
   ]);
 }
