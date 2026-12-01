@@ -933,7 +933,8 @@
   gap: 0.35rem;
   min-width: 0;
 }
-.issue-label-create input {
+.issue-label-create input,
+.issue-label-create select {
   width: 100%;
   min-width: 0;
   min-height: 44px;

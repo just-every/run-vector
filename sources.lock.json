@@ -6354,7 +6354,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issues.css": {
-      "sha256": "1a0be607b93c8de3d7d405353331a3742b2b32d45108710f257476ee365baa99",
+      "sha256": "dde4f0c5a96c4ab6e555a5eeb6c912229b6effd21b09e1151b0c879be47c91af",
       "executable": false
     },
     "src/core/features/issues/ui/new-issue-draft.ts": {
