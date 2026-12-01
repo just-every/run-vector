@@ -45,7 +45,9 @@ export async function signalIssueSync(env: WorkerBindings) {
 }
 
 function snapshot(db: D1Database, { id, workspaceId, fence }: Admission) {
-  const session = nativeSessionAdmission(fence);
+  // A socket outlives the request that authenticated it. Recheck provider
+  // generation and pins in the same D1 read as the subscription's scope.
+  const session = nativeSessionAdmission(fence, { checkProvider: true });
   return db.prepare(`SELECT (
     SELECT json_group_array(json_array(id,revision)) FROM (
       SELECT t.id, COALESCE(r.revision,0) AS revision

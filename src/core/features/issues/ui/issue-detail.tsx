@@ -48,7 +48,10 @@ export function IssueDetail({
   onBack,
   onChanged,
 }: IssueDetailProps) {
-  const detail = useApiResource(`/api/issues/${identifier}`, documentIssueDetailSchema, undefined, { abortPendingOnDispose: false });
+  const detail = useApiResource(`/api/issues/${identifier}`, documentIssueDetailSchema, undefined, {
+    abortPendingOnDispose: false,
+    liveIssueSync: true,
+  });
   const options = useApiResource("/api/options", optionsSchema);
   const navigate=useNavigate();
   const [committed,setCommitted]=useState<DocumentIssueDetailData|null>(null);

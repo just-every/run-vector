@@ -14,6 +14,8 @@ async function observeSocket(page) {
   let reconnectAttempts = 0;
   let connected;
   const ready = new Promise(resolve => { connected = resolve; });
+  let serverClosed;
+  const closed = new Promise(resolve => { serverClosed = resolve; });
   const frames = [];
   await page.routeWebSocket(url => url.pathname === socketPath, client => {
     if (disconnected) {
@@ -22,6 +24,10 @@ async function observeSocket(page) {
     }
     browserSide = client;
     serverSide = client.connectToServer();
+    serverSide.onClose((code, reason) => {
+      serverClosed(code);
+      if (!disconnected) void client.close({ code, reason });
+    });
     serverSide.onMessage(frame => {
       frames.push(frame);
       client.send(frame);
@@ -31,6 +37,7 @@ async function observeSocket(page) {
   return {
     frames,
     ready,
+    closed,
     get reconnectAttempts() { return reconnectAttempts; },
     async disconnect() {
       disconnected = true;
@@ -40,12 +47,13 @@ async function observeSocket(page) {
   };
 }
 
-async function observeTitle(page, issue, title) {
-  return page.evaluateHandle(({ id, title }) => ({
+async function observeTitle(page, issue, title, inspector) {
+  return page.evaluateHandle(({ id, title, inspector }) => ({
     visible: new Promise((resolve, reject) => {
       const observer = new MutationObserver(() => {
         const element = document.getElementById(id);
         if (!element?.textContent.includes(title) || !element.getClientRects().length) return;
+        if (inspector && document.getElementById('issue-title')?.textContent !== title) return;
         observer.disconnect();
         window.clearTimeout(deadline);
         resolve(Date.now());
@@ -56,7 +64,7 @@ async function observeTitle(page, issue, title) {
       }, 6000);
       observer.observe(document.body, { childList: true, characterData: true, subtree: true });
     }),
-  }), { id: 'issue-row-' + issue.identifier, title });
+  }), { id: 'issue-row-' + issue.identifier, title, inspector });
 }
 
 export async function currentJourney(owner, context, base, teamId, evidence, record, runtime) {
@@ -86,6 +94,7 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
     ];
     await beforePrivateNavigation(current, currentUrl);
     const views = await Promise.all(surfaces.map(async ([name, page, url]) => {
+      if (page !== current) page.on('pageerror', error => member.errors.push(error.message));
       const socket = await observeSocket(page);
       await page.goto(url);
       await row(page, issue).waitFor();
@@ -95,6 +104,7 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
     }));
     const subscriptionOwner = await current.getByRole('group', { name: 'Your issue notifications', exact: true }).elementHandle();
     assert.ok(subscriptionOwner);
+    await current.getByRole('heading', { name: issue.title, exact: true }).waitFor();
     const poll = () => current.waitForResponse(response => response.url() === base + '/api/current' && response.status() === 200);
     const update = (updated, title) => api('/issues/' + updated.identifier, 'PATCH', { expectedVersion: updated.version, title });
 
@@ -109,7 +119,7 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
     const samples = [];
     for (let n = 0; n < 20; n++) {
       const title = marker + ' update ' + String(n).padStart(2, '0');
-      const watchers = await Promise.all(views.map(({ page }) => observeTitle(page, issue, title)));
+      const watchers = await Promise.all(views.map(({ name, page }) => observeTitle(page, issue, title, name === 'Current')));
       const frameCounts = views.map(({ socket }) => socket.frames.length);
       const mutation = await owner.evaluate(async ({ identifier, version, title }) => {
         const started = Date.now();
@@ -161,7 +171,13 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
     assert.ok(proof.blockedReconnects > 0, 'Current attempted to reconnect during the transport outage');
     assert.ok(proof.fromRequestStartMs <= 5000, 'Already-open Current polls the issue change within five seconds while disconnected');
     assert.deepEqual(member.errors, []);
-    record('SYNC-001', 'Two native sessions measure 20 socket-driven updates in Current, Issues and Board, reject unauthorized upgrades, and conceal private-team changes from the Member.');
+
+    const signOut = await withOperatorClient(member.context, client =>
+      client.post(base + '/auth/signout', { headers: { Origin: base }, data: {}, maxRedirects: 0 }).then(response => response.status()));
+    assert.equal(signOut, 204, 'The other session signs out through its native door');
+    assert.deepEqual(await Promise.all(views.slice(1).map(async ({ page, socket }) =>
+      Promise.race([socket.closed, page.waitForEvent('close', { timeout: 5000 })]))), [1008, 1008]);
+    record('SYNC-001', 'Two native sessions measure 20 socket-driven updates in Current (including its inspector), Issues and Board, reject unauthorized upgrades, conceal private-team changes from the Member, and close the session’s sockets on sign-out.');
     record('CURR-008', 'After a real socket disconnect, already-open Current observes a separate-session intake decision within five seconds, without navigation or reload.');
   } finally {
     await member.context.close();

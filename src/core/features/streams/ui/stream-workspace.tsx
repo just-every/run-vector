@@ -46,6 +46,7 @@ function CurrentWorkspace({
 }) {
   // Leave room for request and render latency within Current's five-second freshness budget.
   const stream = useApiResource("/api/current", currentStreamSchema, 2000, {
+    liveIssueSync: true,
     // A route change stops polling; let a read already admitted by this
     // document finish, as the issue browser does, without canceling its I/O.
     abortPendingOnDispose: false,

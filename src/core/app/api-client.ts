@@ -91,6 +91,7 @@ export function createApiResourceController<T>(
   let pending: AbortController | null = null;
   const reads = new Set<Promise<void>>();
   let mutationPending = false;
+  let mutationBackground = true;
   let mutationRefresh: Promise<void> | null = null;
   let cancelResume: (() => void) | null = null;
   const write = (next: ResourceState<T>) => {
@@ -144,13 +145,14 @@ export function createApiResourceController<T>(
         settled();
       }
     },
-    refreshAfterMutation(): Promise<void> {
+    refreshAfterMutation({ background = false } = {}): Promise<void> {
       if (!active) return Promise.resolve();
       // A committed update invalidates an older receipt, but does not cancel
       // its admitted read. Coalesce commits while that read drains, then read
       // again; a commit during the new read queues one more current snapshot.
       ++sequence;
       mutationPending = true;
+      mutationBackground &&= background;
       mutationRefresh ??= (async () => {
         try {
           while (active && mutationPending) {
@@ -159,7 +161,9 @@ export function createApiResourceController<T>(
             do { await Promise.all([...reads]); } while (active && reads.size);
             if (!active) break;
             mutationPending = false;
-            await resource.refresh();
+            const backgroundRead = mutationBackground;
+            mutationBackground = true;
+            await resource.refresh({ background: backgroundRead });
           }
         } finally {
           // Release ownership in the same turn as the final pending check.
@@ -197,7 +201,7 @@ export function useApiResource<S extends z.ZodType>(
   url: string,
   schema: S,
   pollMs?: number,
-  { abortPendingOnDispose = true }: { abortPendingOnDispose?: boolean } = {},
+  { abortPendingOnDispose = true, liveIssueSync = false }: { abortPendingOnDispose?: boolean; liveIssueSync?: boolean } = {},
 ) {
   url = resourceKey(url);
   const initial = useInitialResource(url, schema);
@@ -230,16 +234,21 @@ export function useApiResource<S extends z.ZodType>(
       resourceStateForIdentity(latestSnapshot.current, url, schema),
     );
     currentController.current = controller;
+    const secondary = isSecondaryRead(url);
+    const stopSync = liveIssueSync ? onIssueSync(() => {
+      void controller.refreshAfterMutation({ background: secondary });
+    }) : undefined;
     const dispose = () => {
       if (currentController.current === controller) currentController.current = null;
       controller.dispose({ abortPending: abortPendingOnDispose });
+      stopSync?.();
     };
     // Let an immediately discarded mount dispose before starting network work.
     // Draining disposal retires the controller without canceling its admitted
     // transport; fetchJson keeps that read in the private-read lifecycle.
     if (latestInitial.current === null)
       queueMicrotask(() => { if (latestInitial.current === null) void controller.refresh(); });
-    if (isSecondaryRead(url)) {
+    if (secondary) {
       const stop = onSecondaryRefresh(() => {
         if (!isMissingResourceError(latestSnapshot.current.error))
           void controller.refresh({ skipIfPending: true, background: true });
@@ -247,10 +256,6 @@ export function useApiResource<S extends z.ZodType>(
       return () => { dispose(); stop(); };
     }
     if (!pollMs) return dispose;
-    const path = new URL(url, window.location.origin).pathname;
-    const stopSync = path === '/api/current' || path === '/api/issues'
-      ? onIssueSync(() => { void controller.refreshAfterMutation(); })
-      : undefined;
     const interval = window.setInterval(() => {
       if (document.visibilityState === "visible")
         void controller.refresh({ skipIfPending: true });
@@ -262,11 +267,10 @@ export function useApiResource<S extends z.ZodType>(
     document.addEventListener("visibilitychange", visible);
     return () => {
       dispose();
-      stopSync?.();
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [url, schema, pollMs, abortPendingOnDispose]);
+  }, [url, schema, pollMs, abortPendingOnDispose, liveIssueSync]);
 
   useEffect(() => {
     if (initial !== null) currentController.current?.publishReceipt(() => initial);

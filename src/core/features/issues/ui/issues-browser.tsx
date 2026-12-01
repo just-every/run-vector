@@ -157,7 +157,7 @@ export function IssueBrowserSurface({
     issueListApiUrl(shownQuery),
     issueListSchema,
     4000,
-    { abortPendingOnDispose: false },
+    { abortPendingOnDispose: false, liveIssueSync: true },
   );
   useEffect(() => {
     const changed = () => resource.refreshAfterMutation();

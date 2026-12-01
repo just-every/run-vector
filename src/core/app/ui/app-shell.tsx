@@ -109,6 +109,7 @@ function AppShellContent({ children }: AppShellProps) {
       window.location.assign('/signin')
     } catch (cause) {
       privateReads.resume()
+      window.dispatchEvent(new Event('vector:auth-changed'))
       setAccountError(
         cause instanceof Error ? cause.message : 'Sign out failed.',
       )
