@@ -1,3 +1,4 @@
+import { WorkCustomerRequests } from '../../customers/ui/requests';
 import {SlaCountdown} from '../../slas/countdown';
 import {DocumentsSection} from '../../documents/ui/list';
 import {IssueSpecification,documentIssueDetailSchema,type DocumentIssueDetailData} from '../../documents/ui/specification';
@@ -320,6 +321,7 @@ function IssueInspector({
             />
           </section>
         </details>
+        <WorkCustomerRequests target={{ kind: 'issue', id: issue.id }} onChanged={onRefresh} />
         <details className="secondary-section">
           <summary>Relationships · {issue.dependencies.length}</summary>
           <Dependencies writable={writable}

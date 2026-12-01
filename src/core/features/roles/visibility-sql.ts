@@ -52,11 +52,12 @@ export function visibilityCtes(actor: string) {
     `issue_activity AS (SELECT r.rowid AS rowid,r.* FROM main.issue_activity r WHERE
       ((r.kind<>'issue.mentioned' OR json_extract(r.next_value_json,'$.sourceIssueId') IN(SELECT id FROM issues)
         OR json_extract(r.next_value_json,'$.sourceDocumentId') IN(SELECT id FROM documents)) AND ${issue()})
+      AND (NOT (${guest}) OR r.kind NOT GLOB 'customer_request.*')
       AND (${safeHistory('previous_value_json')} AND ${safeHistory('next_value_json')}))`,
     ...['project_labels', 'project_milestones'].map(t => scoped(t, project())),
     scoped('project_dependencies', 'r.blocked_project_id IN(SELECT id FROM projects) AND r.blocking_project_id IN(SELECT id FROM projects)'),
     scoped('project_notifications', 'r.project_id IN(SELECT id FROM projects) AND r.related_project_id IN(SELECT id FROM projects)'),
-    scoped('project_activity', `${project()} AND ${safeHistory('previous_value_json')} AND ${safeHistory('next_value_json')}`),
+    scoped('project_activity', `${project()} AND (NOT (${guest}) OR r.kind NOT GLOB 'customer_request.*') AND ${safeHistory('previous_value_json')} AND ${safeHistory('next_value_json')}`),
     scoped('project_membership_events', `${project()} AND (NOT (${restricted}) OR r.identifier IN(SELECT identifier FROM issues) OR r.identifier IN(SELECT identifier FROM issue_deletions))`),
     scoped('cycle_membership_events', `r.cycle_id IN(SELECT id FROM cycles) AND (NOT (${restricted}) OR r.identifier IN(SELECT identifier FROM issues) OR r.identifier IN(SELECT identifier FROM issue_deletions))`),
     // Aggregate-only history cannot be divided into teams. Guest reports build

@@ -6,6 +6,7 @@ import { canReadCustomers, canWriteCustomers } from '../permissions'
 import { customerDetail, customerOptions, customersList } from '../schema'
 import { CustomerForm } from './form'
 import { CustomerActivity, formatCount, formatRevenue } from './activity'
+import { RequestResults, useCustomerRequests } from './requests'
 import './customers.css'
 
 export function CustomersPage() {
@@ -68,6 +69,8 @@ function CustomerRecord({ id }: { id: string }) {
   const { operator } = useRouteContext({ from: '/app' })
   const record = useApiResource('/api/customers/' + encodeURIComponent(id), customerDetail)
   const owners = useApiResource('/api/customers/options', customerOptions)
+  const scope = { kind: 'customer' as const, id }
+  const requests = useCustomerRequests(scope)
   const [editing, setEditing] = useState(false)
   const customer = record.data
   if (!customer || record.error) return record.error ? <FailedResource kind="customer" retry={record.reload} />
@@ -106,7 +109,11 @@ function CustomerRecord({ id }: { id: string }) {
         {customer.contacts.map(({ name, email }, index) => <li key={index}><strong>{name}</strong> · {email}</li>)}
       </ul> : <p>No contacts yet.</p>}
     </section>
-    <CustomerActivity activity={customer.activity} members={members} />
+    <section className="customer-section customer-requests" aria-label="Customer requests">
+      <h2>Requests</h2>
+      <RequestResults resource={requests} scope={scope} writable={canWriteCustomers(operator.role)} onChanged={requests.reload} />
+    </section>
+    <CustomerActivity activity={customer.activity} members={members} requests={requests.error ? [] : requests.data?.history ?? []} />
   </main>
 }
 

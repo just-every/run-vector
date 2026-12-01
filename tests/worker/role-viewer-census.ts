@@ -99,6 +99,8 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
  const initiative=await call(owner,'/initiatives','POST',{name:'synthetic-vector-31021',ownerOperatorId:owner.id});
  const release=await call(owner,'/releases','POST',{name:'synthetic-vector-31022',teamId:w.team.id});
  const customer=await call(owner,'/customers','POST',{name:'synthetic-vector-customer',domains:['census-customer.example']});
+ const requestInput={target:{kind:'issue',id:issue.id},customer:{id:customer.id},words:'synthetic-vector-customer-request'};
+ const customerRequest=await call(member,'/customer-requests','POST',requestInput);
  const otherLabelState=await call(owner,'/settings/labels','POST',{name:'synthetic-vector-31023',color:'#3355aa'});
  const otherLabel=otherLabelState.labels.find((row:any)=>row.name==='synthetic-vector-31023');
  const milestoneState=await call(owner,'/settings/projects/'+project.id+'/milestones','POST',{name:'synthetic-vector-31024'});
@@ -192,6 +194,8 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
    const releasePath=method==='POST'?'/releases':method==='PATCH'?'/releases/:id':'/releases/:id/scope';
    both(method,releasePath,releasePath,method==='POST'?{name:'synthetic-vector-31039',teamId:w.team.id}:method==='PATCH'?{expectedVersion:release.version,description:'synthetic-vector-31040'}:{expectedVersion:release.version,issueIdentifiers:[issue.identifier],projectIds:[project.id]},{id:release.id});
   }
+  native('POST','/customer-requests',requestInput);
+  native('PATCH','/customer-requests/:id',{target:{kind:'project',id:project.id},expectedVersion:customerRequest.version},{id:customerRequest.id});
   native('POST','/customers',{name:'synthetic-vector-customer-create',domains:['census-create.example']});
   native('PATCH','/customers/:id',{expectedVersion:customer.version,annualRevenueUsd:120000},{id:customer.id});
   native('POST','/releases/:id/notes',{expectedReleaseVersion:release.version},{id:release.id});

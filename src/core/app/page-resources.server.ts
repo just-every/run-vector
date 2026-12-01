@@ -1,3 +1,4 @@
+import { customerRequestsPath } from '../features/customers/request-schema'
 import { requestBindings } from './request-bindings.server'
 import { readSettingsResources } from './settings-page-resources.server'
 import { visibilityDatabase } from '../features/roles/visibility-database'
@@ -55,9 +56,13 @@ export async function readPageResources(env: WorkerBindings, request: Request, o
     }
     return pending
   }
+  const issueCustomers = (issue: unknown) => {
+    const id = (issue as { id?: string } | null)?.id
+    if (id) return read(customerRequestsPath({ kind: 'issue', id }))
+  }
   const detail = async (identifier: string) => {
     const base = '/api/issues/' + encodeURIComponent(identifier)
-    await Promise.all([read(base), read(base + '/discussion'), read(base + '/subscription'), read(base + '/github'), read(base + '/reminders'), read(base + '/references'), read(base + '/email-intake'), read(base + '/reactions')])
+    await Promise.all([read(base).then(issueCustomers), read(base + '/discussion'), read(base + '/subscription'), read(base + '/github'), read(base + '/reminders'), read(base + '/references'), read(base + '/email-intake'), read(base + '/reactions')])
   }
   const shared = [read('/api/triage-responsibility'), read('/api/settings/personal-time'), read('/api/views'), read('/api/notifications/count'), read('/api/mentions/options')]
   const path = url.pathname
@@ -87,7 +92,9 @@ export async function readPageResources(env: WorkerBindings, request: Request, o
       const resources = snapshot && await selectedStreamResources(visibilityDatabase(env.DB,operator.id), snapshot, operator, identifier)
       if (resources) {
         Object.assign(values, resources)
-        await Promise.all(['reminders', 'references', 'email-intake', 'reactions'].map(suffix => read('/api/issues/' + encodeURIComponent(identifier) + '/' + suffix)))
+        const base = '/api/issues/' + encodeURIComponent(identifier)
+        await Promise.all([issueCustomers(values[base]), ...['reminders', 'references', 'email-intake', 'reactions']
+          .map(suffix => read(base + '/' + suffix))])
       }
       else await detail(identifier)
     }
@@ -106,8 +113,10 @@ export async function readPageResources(env: WorkerBindings, request: Request, o
     await Promise.all([read(issueListApiUrl(surface === 'board' && shown.team === 'all' && teams?.length === 1 ? { ...shown, team: teams[0]!.id } : shown)), selected ? detail(selected) : Promise.resolve()])
   } else if (path.replace(/\/$/, '') === '/app/customers') await read('/api/customers')
   else if (path === '/app/customers/new') await read('/api/customers/options')
-  else if (/^\/app\/customers\/[0-9A-HJKMNP-TV-Z]{26}$/.test(path))
-    await Promise.all([read('/api/customers/' + path.split('/').at(-1)), read('/api/customers/options')])
+  else if (/^\/app\/customers\/[0-9A-HJKMNP-TV-Z]{26}$/.test(path)) {
+    const id = path.split('/').at(-1)!
+    await Promise.all([read('/api/customers/' + id), read('/api/customers/options'), read(customerRequestsPath({ kind: 'customer', id }))])
+  }
   else if (path === '/app/roadmap') await read('/api/roadmap')
   else if (path === '/app/projects') {
     const preference = await read('/api/preferences/projects') as { filters: { includeArchived?: boolean } } | null

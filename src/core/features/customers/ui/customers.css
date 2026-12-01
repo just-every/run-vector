@@ -76,3 +76,8 @@
 .customer-contacts { border-top: 1px solid rgb(var(--app-ink-rgb) / 16%); padding-top: 10px; }
 .customer-contacts button { justify-self: start; align-self: end; }
 @media (max-width: 600px) { .customer-page { padding-bottom: 100px; } }
+.customer-requests { overflow-wrap: anywhere; }
+.customer-requests .customer-form { margin: 10px 0; }
+.customer-requests .customer-list { margin-top: 8px; }
+.customer-requests button { padding: 6px 10px; }
+.customer-requests .customer-list button { margin-top: 5px; }

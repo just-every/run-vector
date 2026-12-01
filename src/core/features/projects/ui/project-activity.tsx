@@ -1,3 +1,4 @@
+import { customerRequestActivityLabels } from '../../customers/activity-labels';
 import { useDateFormat } from '../../../shared/date-format';
 import { projectIcon } from '../appearance';
 import type { ProjectDetailData } from './data';
@@ -26,7 +27,7 @@ export function ProjectActivity({activity}:{activity:ProjectDetailData['activity
     {activity.length===0?<p>No project activity recorded.</p>:<ul className="project-fact-list">{activity.map(entry=>{
       const field=fields[entry.kind.replace(/^project\./,'').replace(/_changed$/,'')];
       const dependency=entry.dependency&&dependencyActivityText(entry.kind,entry.dependency);
-      return <li key={entry.id}><strong>{dependency ? dependency.title : field ? `${field} changed` : entry.kind === 'project.created' ? 'Project created' : 'Project updated'}</strong>
+      return <li key={entry.id}><strong>{dependency ? dependency.title : field ? `${field} changed` : customerRequestActivityLabels[entry.kind] ?? (entry.kind === 'project.created' ? 'Project created' : 'Project updated')}</strong>
         {dependency&&<span>{dependency.detail}</span>}
         {field&&<span>{value(entry.previousValue,field,formatInstant,date)} → {value(entry.nextValue,field,formatInstant,date)}</span>}
         <small>{entry.actorName ?? 'Removed operator'} · <time dateTime={entry.createdAt}>{formatInstant(entry.createdAt)}</time></small></li>;

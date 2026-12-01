@@ -6,7 +6,7 @@ import { actor, invite, request } from './base-auth-fixture'
 import { archiveRows, destination, finalBody, freshTarget, httpExport, stageArchive, targetCall, targetSignIn } from './http-archive-fixture'
 
 it('[CUST-005 DATA-001 DATA-005] the native archive round trip preserves customer fields, references and activity', { timeout: 120_000 }, async () => {
-  const { call, cookie } = await setupAdministration()
+  const { call, cookie, create } = await setupAdministration()
   const memberCookie = await invite('customer-owner@archive.test', cookie)
   const member = await actor(memberCookie)
   const created = await call('/customers', 'POST', {
@@ -26,6 +26,15 @@ it('[CUST-005 DATA-001 DATA-005] the native archive round trip preserves custome
   expect(edited.status, await edited.clone().text()).toBe(200)
   const customer = await edited.json() as Customer
 
+  const issue = await create()
+  const requestPath = '/customer-requests?kind=customer&id=' + id
+  const added = await call('/customer-requests', 'POST', {
+    target: { kind: 'issue', id: issue.id },
+    customer: { id },
+    words: 'Please preserve our **original words**.',
+  })
+  expect(added.status, await added.clone().text()).toBe(201)
+  const requests = await (await call(requestPath)).json()
   const records = await httpExport(call)
   const target = await freshTarget()
   const targetDb = destination.ARCHIVE_TARGET_DB
@@ -42,11 +51,14 @@ it('[CUST-005 DATA-001 DATA-005] the native archive round trip preserves custome
   const detail = await targetCall('/api' + path, 'GET', undefined, historical)
   expect(detail.status, await detail.clone().text()).toBe(200)
   expect(await detail.json()).toEqual(customer)
+  const restoredRequests = await targetCall('/api' + requestPath, 'GET', undefined, historical)
+  expect(restoredRequests.status, await restoredRequests.clone().text()).toBe(200)
+  expect(await restoredRequests.json()).toEqual(requests)
   const reexport = await httpExport((path, method, body) => targetCall('/api' + path, method, body, historical))
-  for (const table of ['customers', 'customer_domains', 'customer_activity']) {
+  for (const table of ['customers', 'customer_domains', 'customer_activity', 'customer_requests', 'customer_request_events']) {
     const stored = (await env.DB.prepare('SELECT * FROM ' + table + ' ORDER BY 1,2').all()).results
     const exported = archiveRows(records, table)
-    expect(exported).toHaveLength(table === 'customers' ? 1 : 2)
+    expect(exported).toHaveLength(table === 'customer_domains' || table === 'customer_activity' ? 2 : 1)
     expect(exported).toEqual(expect.arrayContaining(stored))
     expect(archiveRows(reexport, table)).toEqual(exported)
   }

@@ -1,3 +1,4 @@
+import { customerRequestActivityLabels } from '../../customers/activity-labels';
 import type { StreamOptions } from "../../streams/ui/data";
 
 // History rows say what changed: each stored before/after pair becomes
@@ -95,5 +96,5 @@ export function activityTitle(kind: string, nextValue?: unknown) {
     "thread.resolved": "Resolved a thread",
     "thread.reopened": "Reopened a thread",
   };
-  return titles[kind] ?? kind.replace(/^issue\./, "").replaceAll(/[._]/g, " ").replace(/^./, (letter) => letter.toUpperCase());
+  return customerRequestActivityLabels[kind] ?? titles[kind] ?? kind.replace(/^issue\./, "").replaceAll(/[._]/g, " ").replace(/^./, (letter) => letter.toUpperCase());
 }

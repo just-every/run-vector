@@ -1,3 +1,4 @@
+import { WorkCustomerRequests } from '../../customers/ui/requests';
 import {DocumentsSection} from '../../documents/ui/list';
 import { useDateFormat } from "../../../shared/date-format";
 import {SubjectSubscribe} from '../../subscriptions/ui/subscriptions';
@@ -62,6 +63,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         project.publishReceipt(() => receipt);
         project.refreshAfterMutation();
       }} />}
+      customers={<WorkCustomerRequests target={{ kind: 'project', id: projectId }} onChanged={project.refreshAfterMutation} />}
       management={(!administration.data || ["guest","viewer"].includes(administration.data.viewer.role)) ? null :
         <section
           className="administration-panel project-management"
@@ -103,11 +105,13 @@ function ProjectDetailContent({
   management,
   milestones,
   dependencies,
+  customers,
 }: {
   project: ProjectDetailData;
   management: ReactNode;
   milestones: ReactNode;
   dependencies: ReactNode;
+  customers: ReactNode;
 }) {
   const health = activeHealthLabel(project.health);
   const { date } = useDateFormat();
@@ -175,6 +179,7 @@ function ProjectDetailContent({
       ) : null}
       {project.issues.length > 0 && <ProjectReportPanel report={project.report} />}
       {project.issues.length > 0 && <ProjectCycleHistory history={project.cycleHistory} />}
+      {customers}
       <ProjectActivity activity={project.activity} />
       {project.issues.length > 0 && <div className="project-detail__grid">
         <section className="project-detail__section">

@@ -7,6 +7,9 @@ import { customerWorkspace } from './access'
 import { listCustomers, readCustomer, readCustomerOptions } from './read'
 import { customerEdit, customerId, newCustomer } from './schema'
 import { createCustomer, editCustomer } from './write'
+import { readRequests } from './request-read'
+import { moveRequest, newRequest, requestScope } from './request-schema'
+import { addRequest, moveCustomerRequest } from './request-write'
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value)
@@ -28,6 +31,19 @@ async function withCustomerWorkspace<T>(c: Context<AppEnvironment>, read: (works
 }
 
 export function addCustomerRoutes(app: Hono<AppEnvironment>) {
+  app.get('/customer-requests', async c => {
+    const scope = parse(requestScope, c.req.query())
+    return c.json(await withCustomerWorkspace(c, workspace => readRequests(c.env.DB, workspace, scope)))
+  })
+  app.post('/customer-requests', async c => {
+    const input = parse(newRequest, await readRequestJson(c.req.raw))
+    return c.json(await withCustomerWorkspace(c, workspace => addRequest(c.env.DB, workspace, c.get('operatorId'), input)), 201)
+  })
+  app.patch('/customer-requests/:id', async c => {
+    const id = parse(customerId, c.req.param('id'))
+    const input = parse(moveRequest, await readRequestJson(c.req.raw))
+    return c.json(await withCustomerWorkspace(c, workspace => moveCustomerRequest(c.env.DB, workspace, c.get('operatorId'), id, input)))
+  })
   app.get('/customers', async c => c.json(await withCustomerWorkspace(c, workspace => listCustomers(c.env.DB, workspace))))
   app.get('/customers/options', async c => c.json(await withCustomerWorkspace(c, workspace => readCustomerOptions(c.env.DB, workspace))))
   app.get('/customers/:id', async c => {

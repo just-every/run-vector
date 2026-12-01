@@ -6,7 +6,7 @@ import type { CustomerChange, CustomerEdit, NewCustomer } from './schema'
 const invalidOwner = () => new IntegrationError(400, 'invalid_customer_owner', 'Choose an active workspace member as the customer owner.')
 const staleCustomer = () => new IntegrationError(409, 'stale_customer', 'This customer changed. Reload before saving again.')
 
-async function commit(db: D1Database, statements: D1PreparedStatement[]) {
+export async function commitCustomerBatch(db: D1Database, statements: D1PreparedStatement[]) {
   try {
     return await db.batch(statements)
   } catch (error) {
@@ -17,23 +17,31 @@ async function commit(db: D1Database, statements: D1PreparedStatement[]) {
 }
 
 export async function createCustomer(db: D1Database, workspaceId: string, actor: string, input: NewCustomer) {
-  const now = new Date()
+  const { id, statements } = prepareCustomerCreation(db, workspaceId, actor, input, new Date())
+  const [created] = await commitCustomerBatch(db, statements)
+  if (!created.meta.changes) throw invalidOwner()
+  return readCustomer(db, workspaceId, id)
+}
+
+export function prepareCustomerCreation(
+  db: D1Database, workspaceId: string, actor: string, input: NewCustomer, now: Date,
+  admission: { sql: string; values: string[] } = { sql: '1', values: [] },
+) {
   const id = createUlid(now), owner = input.ownerOperatorId ?? actor
-  const [created] = await commit(db, [
+  const statements = [
     db.prepare(`INSERT INTO customers
       (id, workspace_id, name, owner_operator_id, status, tier, employee_count, annual_revenue_usd, contacts_json, version)
-      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 1 WHERE ${ownerExists}`)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 1 WHERE ${ownerExists} AND (${admission.sql})`)
       .bind(id, workspaceId, input.name, owner, input.status, input.tier, input.employeeCount, input.annualRevenueUsd,
-        JSON.stringify(input.contacts), workspaceId, owner),
+        JSON.stringify(input.contacts), workspaceId, owner, ...admission.values),
     db.prepare(`INSERT INTO customer_domains (workspace_id, customer_id, domain)
       SELECT c.workspace_id, c.id, d.value FROM customers c, json_each(?) d WHERE c.workspace_id=? AND c.id=?`)
       .bind(JSON.stringify(input.domains), workspaceId, id),
     db.prepare(`INSERT INTO customer_activity (id, customer_id, actor_operator_id, version, occurred_at, changes_json)
       SELECT ?, id, ?, version, ?, '[]' FROM customers WHERE workspace_id=? AND id=?`)
       .bind(createUlid(now), actor, now.toISOString(), workspaceId, id),
-  ])
-  if (!created.meta.changes) throw invalidOwner()
-  return readCustomer(db, workspaceId, id)
+  ]
+  return { id, statements }
 }
 
 export async function editCustomer(db: D1Database, workspaceId: string, actor: string, id: string, edit: CustomerEdit) {
@@ -74,7 +82,7 @@ export async function editCustomer(db: D1Database, workspaceId: string, actor: s
         .bind(workspaceId, id, JSON.stringify(next.domains), eventId),
     )
   }
-  const [event] = await commit(db, statements)
+  const [event] = await commitCustomerBatch(db, statements)
   const saved = await readCustomer(db, workspaceId, id)
   if (!event.meta.changes) {
     if (saved.version !== expectedVersion) throw staleCustomer()
