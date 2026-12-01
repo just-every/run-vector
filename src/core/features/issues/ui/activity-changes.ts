@@ -1,3 +1,4 @@
+import { defaultIssueTypeSettings, type IssueTypeDefinition } from "../../custom-fields/issue-type-schema";
 import type { StreamOptions } from "../../streams/ui/data";
 
 // History rows say what changed: each stored before/after pair becomes
@@ -30,6 +31,7 @@ const FIELDS: Record<string, { label: string; show?: (value: unknown, options: S
   descriptionRestore: { label: "Restored description revision", show: value => { const restore = value as { revisionId?: string } | null; return restore?.revisionId ?? ""; } },
   expectedOutcome: { label: "Expected outcome" },
   customerImpact: { label: "Customer impact" },
+  issueType: { label: "Issue type" },
   customFields: { label: "Custom fields" },
 };
 
@@ -52,13 +54,18 @@ function customFieldChanges(previous: unknown, next: unknown, fields: TypedField
   return untyped ? [...typed, { field: FIELDS.customFields!.label }] : typed;
 }
 
-export function activityChanges(kind: string, previousValue: unknown, nextValue: unknown, options: StreamOptions | null, formatDate: (value: string) => string, fields: TypedField[] = []): Change[] {
+export function activityChanges(kind: string, previousValue: unknown, nextValue: unknown, options: StreamOptions | null, formatDate: (value: string) => string, fields: TypedField[] = [], types: IssueTypeDefinition[] = []): Change[] {
   // A created or imported issue's values are the issue itself, not a change.
   if (kind === "issue.created" || kind === "issue.imported") return [];
   const before = record(previousValue), after = record(nextValue);
   return Object.keys(FIELDS)
     .filter((key) => key in after || key in before)
     .flatMap((key): Change[] => {
+      if (key === "issueType") {
+        const show = (value: unknown) => types.find(type => type.key === value)?.name ??
+          defaultIssueTypeSettings.types.find(type => type.key === value)?.name ?? "No type";
+        return [{ field: "Issue type", from: show(before[key]), to: show(after[key]) }];
+      }
       if (key === "customFields") return customFieldChanges(before[key], after[key], fields);
       const field = FIELDS[key]!;
       const show = (key === "dueDate" || key === "startDate") ? (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value) ? formatDate(value.slice(0, 10)) : "Not set" : field.show;

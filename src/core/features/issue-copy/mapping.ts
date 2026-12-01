@@ -1,6 +1,8 @@
 import type { CopySource } from "./snapshot";
 import type { DroppedCopyValue } from "./schema";
 import { IssueMutationError } from "../issues/errors";
+import { readIssueTypeSettings } from "../custom-fields/issue-type-schema";
+import { admitIssueType } from "../custom-fields/issue-type-validation";
 import { mapCopiedFieldValues } from "../custom-fields/copy";
 
 /** Native moves and copies share workspace team/status eligibility. Labels and
@@ -80,11 +82,28 @@ export async function mapCopyValues(
     teamId,
   );
   dropped.push(...fields.dropped);
+  let issueType = source.issue_type;
+  if (issueType && source.team_id !== teamId) {
+    drop("issueType", issueType, "Issue types belong to their original team.");
+    issueType = null;
+  }
+  if (issueType) {
+    const row = await db.prepare("SELECT issue_types_json FROM teams WHERE id=?").bind(teamId)
+      .first<{ issue_types_json: string | null }>();
+    if (!row) throw new IssueMutationError("invalid_option", "The destination team is unavailable.");
+    const settings = readIssueTypeSettings(row.issue_types_json);
+    if (settings.enabled) await admitIssueType(db, settings, issueType, fields.values);
+    else {
+      drop("issueType", issueType, "Issue types are disabled in the destination team.");
+      issueType = null;
+    }
+  }
   return {
     labels,
     milestoneId,
     cycleId,
     projectId,
+    issueType,
     customFields: fields.values,
     fieldValues: fields.checked,
     customFieldMappings: fields.mappings,

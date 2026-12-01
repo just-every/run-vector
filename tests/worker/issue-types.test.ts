@@ -1,0 +1,101 @@
+import { Buffer } from 'node:buffer'
+import { expect, it } from 'vitest'
+import { contractTitle } from '../contract-tags'
+import { json, severityOf } from './custom-fields-journey'
+import { roleWorkspace, resetLimits } from './role-fixture'
+import type { ImportInput, ImportPreview } from '../../src/core/features/data/import/types'
+import type { IssueListData } from '../../src/core/features/issues/list-schema'
+
+it(contractTitle('ISSUE-021', 'team issue types require Severity, group the list and explicitly map Jira types'), async () => {
+  const { team, people: { owner, member }, initial } = await roleWorkspace()
+  const path = `/settings/teams/${team.id}/issue-types`
+  const settingsAfterField = await json(owner.call(`/settings/teams/${team.id}/custom-fields`, 'POST', {
+    name: 'Severity', type: 'single_select', options: [{ name: 'Major' }],
+  }))
+  const severity = severityOf(settingsAfterField, team.id)
+  const fields = { [severity.id]: severity.options[0]!.id }
+  const expected = team.issueTypes
+  const settings = {
+    enabled: true,
+    types: expected.types.map(type => type.key === 'bug' ? { ...type, requiredFieldIds: [severity.id] } :
+      type.key === 'feature' ? { ...type, name: 'Enhancement' } : type),
+  }
+  const create = (title: string, issueType?: string, customFields?: Record<string, string>, teamId = team.id) =>
+    owner.call('/issues', 'POST', { title, teamId, issueType, customFields })
+  await json(create('Legacy issue'), 201)
+  await json(create('Disabled typed issue', 'bug', fields), 400)
+  await json(member.call(path, 'PATCH', { expected, settings }), 403)
+  await json(owner.call(path, 'PATCH', { expected, settings }))
+  await json(owner.call(path, 'PATCH', { expected, settings }), 409)
+  await json(create('Other team issue', 'feature', undefined, initial.teams[0]!.id), 400)
+  const missing = await json(create('Invalid Bug', 'bug'), 400)
+  expect(missing.message).toMatch(/Bug.*Severity/)
+  const bug = await json(create('Native Bug', 'bug', fields), 201)
+  const feature = await json(member.api('/issues', 'POST', { title: 'Native feature', teamId: team.id, issueType: 'feature' }), 201)
+  const issuePath = '/issues/' + bug.identifier
+  const cleared = await json(owner.call(issuePath, 'PATCH', { expectedVersion: bug.version, customFields: {} }), 400)
+  expect(cleared.message).toMatch(/Bug.*Severity/)
+  expect(await json(owner.call(issuePath))).toMatchObject({ issueType: 'bug', customFields: fields, version: bug.version })
+  const changed = await json(owner.call('/issues/' + feature.identifier, 'PATCH', {
+    expectedVersion: feature.version, issueType: 'task',
+  }))
+  expect(changed).toMatchObject({ issueType: 'task', activity: expect.arrayContaining([
+    expect.objectContaining({ kind: 'issue.updated', previousValue: { issueType: 'feature' }, nextValue: { issueType: 'task' } }),
+  ]) })
+
+  await resetLimits()
+  const input: ImportInput = {
+    format: 'jira-csv', name: 'issue-types.csv', source: 'jira-issue-types',
+    base64: Buffer.from('Issue id,Issue key,Summary,Issue Type,Status\n100,TYPE-1,Jira Story,Story,Open\n101,TYPE-2,Jira Bug,Bug,Open\n').toString('base64'),
+    mapping: {}, defaults: { team: team.id },
+    references: { status: { Open: team.statuses.find(status => status.category === 'unstarted')!.id } },
+    jira: { issueTypes: { Story: { type: 'feature' }, Bug: { type: 'bug' } } },
+  }
+  const preview = (value: ImportInput): Promise<ImportPreview> => json(owner.call('/data/import/preview', 'POST', value))
+  const invalid = await preview(input)
+  expect(invalid.ready).toBe(false)
+  expect(invalid.errors).toContainEqual(expect.objectContaining({ sourceKey: 'TYPE-2', message: expect.stringMatching(/Bug.*Severity/) }))
+  const completeInput: ImportInput = { ...input, jira: { issueTypes: { ...input.jira!.issueTypes, Bug: { type: 'bug', customFields: fields } } } }
+  const review = await preview(completeInput)
+  expect(review.errors).toEqual([])
+  expect(review.omissions).toEqual([])
+  expect(review.ready).toBe(true)
+  let run = await json(owner.call('/data/import/apply', 'POST', {
+    input: { ...completeInput, effectiveAt: review.effectiveAt }, reviewedFingerprint: review.fingerprint,
+    operationKey: 'jira-issue-types', acknowledgeOmissions: false,
+  }))
+  if (run.state !== 'completed') run = await json(owner.call('/data/import/runs/' + run.id + '/resume', 'POST', {}))
+  expect(run.state).toBe('completed')
+  expect(await json(owner.call('/issues/TYPE-1'))).toMatchObject({ issueType: 'feature' })
+  expect(await json(owner.call('/issues/TYPE-2'))).toMatchObject({ issueType: 'bug', customFields: fields })
+
+  const list = (grouping = 'type'): Promise<IssueListData> => json(owner.call('/issues?' + new URLSearchParams({ team: team.id, grouping })))
+  const grouped = await list()
+  expect(grouped.total).toBe(5)
+  const titles = Object.fromEntries(grouped.groups.map(group => [
+    group.name, grouped.issues.filter(issue => issue.groupKey === group.key).map(issue => issue.title).sort(),
+  ]))
+  expect(titles).toEqual({ Bug: ['Jira Bug', 'Native Bug'], Enhancement: ['Jira Story'], Task: ['Native feature'], 'No type': ['Legacy issue'] })
+  const disabled = { ...settings, enabled: false }
+  await json(owner.call(path, 'PATCH', { expected: settings, settings: disabled }))
+  expect(await json(owner.call(issuePath))).toMatchObject({ issueType: null, lastIssueType: { key: 'bug', name: 'Bug' }, version: bug.version })
+  expect((await list()).groups).toEqual([{ key: 'none', name: 'No type', count: 5 }])
+  await json(owner.call(path, 'PATCH', { expected: disabled, settings }))
+  expect(await json(owner.call(issuePath))).toMatchObject({ issueType: 'bug', version: bug.version })
+  const rollback = await json(owner.call('/data/import/runs/' + run.id + '/rollback', 'POST', { confirmed: true }))
+  expect(rollback.state).toBe('rolled_back')
+  expect((await list()).total).toBe(3)
+
+  const copy = (teamId: string) => json(owner.call(issuePath + '/copy', 'POST', { expectedVersion: bug.version, teamId }), 201)
+  expect((await copy(team.id)).issue).toMatchObject({ issueType: 'bug', customFields: fields })
+  const destination = initial.teams[0]!
+  expect((await copy(destination.id)).issue).toMatchObject({ issueType: null })
+  const moved = await owner.call(issuePath + '/team', 'POST', {
+    teamId: destination.id, statusId: destination.statuses.find(status => status.category === 'backlog')!.id,
+    expectedVersion: bug.version,
+  })
+  expect(await json(moved)).toMatchObject({ team: { id: destination.id }, issueType: null })
+  const undo = JSON.parse(moved.headers.get('x-vector-undo')!)
+  await json(owner.call('/issues/undo', 'POST', { actionId: undo.actionId }))
+  expect(await json(owner.call(issuePath))).toMatchObject({ team: { id: team.id }, issueType: 'bug', customFields: fields })
+}, 120_000)

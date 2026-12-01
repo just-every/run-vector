@@ -12,7 +12,7 @@ import { createIssueInputSchema } from '../../issues/input';
 import { importValidationErrors } from './validation';
 import { importFieldLabel } from './field-labels';
 import { emptyIssueValue,type NativeIssueValue } from './native-snapshot';
-import { importField,resolveReference,stringField,listField,type ImportReferences } from './references';
+import { importField,resolveReference,stringField,listField,type ImportReferences,type ReferenceRow } from './references';
 import { linearPriority,isLinear } from './linear';
 import type { ImportActor } from './authority';
 import type { ImportDiagnostic,ImportField,ImportInput } from './types';
@@ -34,7 +34,7 @@ export function rowOmissions(record:SourceRecord,input:ImportInput):ImportDiagno
     result.push({row,field,code:'unmapped_column',message:'This column is not mapped to a Vector field; its value stays in the original file.'});
   return result;
 }
-export function mapImportRow(record:SourceRecord,input:ImportInput,refs:ImportReferences,actor:ImportActor,effectiveAt:string,sequence:number,inRun:Set<string>=new Set()): MappedRow {
+export function mapImportRow(record:SourceRecord,input:ImportInput,refs:ImportReferences,actor:ImportActor,effectiveAt:string,sequence:number,inRun:Set<string>=new Set(),jiraFields:ReferenceRow[]=[]): MappedRow {
   const errors:ImportDiagnostic[]=[],omissions=rowOmissions(record,input),row=record.location.row!;
   const result:MappedRow={record,parent:'',dependencies:[],duplicateOf:'',blocks:[],related:[],errors,omissions};
   if(!record.payload || typeof record.payload!=='object' || Array.isArray(record.payload))return result;
@@ -44,7 +44,7 @@ export function mapImportRow(record:SourceRecord,input:ImportInput,refs:ImportRe
   };
   const text=(field:ImportField,max?:number)=>stringField(importField(input,payload,field),importFieldLabel(field),max);
   const team=take('team',()=>resolveReference(refs.teams,text('team'), 'team',input));
-  const type=team&&input.format==='jira-csv'?mappedJiraType(record,input,team,refs.customFields,errors):null;
+  const type=team&&input.format==='jira-csv'?mappedJiraType(record,input,team,jiraFields,errors):null;
   const status=team?take('status',()=>resolveReference(refs.statuses.filter(status=>status.team_id===team.id),text('status'),'status',input,String(team.name),input.format==='jira-csv'&&!payload.status)):undefined;
   // A person who is not an active operator (someone who left, say) does not
   // block the run: the issue lands unassigned and the report names them.

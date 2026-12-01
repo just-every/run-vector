@@ -1,6 +1,6 @@
 # Jira CSV file importer
 
-Choose **Jira All Fields CSV (supported profile)** in Settings → Move in, or use `pnpm run import:issues -- preview --format jira-csv` with the same file, source namespace and mapping configuration. The existing preview, apply, status, resume, report and whole-run rollback services handle it. No new schema is needed. This is a file importer, not a Jira integration: it makes no Atlassian requests and never fetches attachment URLs.
+Choose **Jira All Fields CSV (supported profile)** in Settings → Move in, or use `pnpm run import:issues -- preview --format jira-csv` with the same file, source namespace and mapping configuration. The existing preview, apply, status, resume, report and whole-run rollback services handle it. This is a file importer, not a Jira integration: it makes no Atlassian requests and never fetches attachment URLs.
 
 The current claim is **documented format, synthetic-only; real export not supplied**. Export the selected Jira issues with **All Fields** and preserve the UTF-8 file. [Atlassian's Cloud export guide](https://support.atlassian.com/jira/kb/how-to-export-issues-from-jira-cloud-in-csv-format/) documents separate chronological Comment columns and attachment URLs. Attachment bytes are absent; supply bytes separately if wanted. Public import examples support some accepted encodings below, but do not establish that every native export has these spellings or encodings. Server and Data Center variants are unverified.
 
@@ -8,7 +8,7 @@ The current claim is **documented format, synthetic-only; real export not suppli
 
 Preview writes nothing. One structured `jiraReview` appears in the public preview response, the Settings Data page, the CLI's private review file and the stored reconciliation report. Each present concept lists original column names/positions, distinct physical starting rows, nonempty occurrence counts, repeated-value counts, and action/reason groups with their own distinct-row and value totals. Every occurrence retains the source ID, key, raw value and row. Comment/attachment details separately show author, source timestamp, body or filename and URL; URLs render as text, never links. Unresolved assignees, sprints and outside-file relationships list each source row/value and reason.
 
-Status and priority confirmation tables show suggestions only. Selecting a target invalidates the previous review; preview again before apply. The server repeats preflight, checks the fingerprint (including every configuration option), refuses all row errors, and requires omission acknowledgement. Parents and Blocks become in-file native relationships; Duplicate becomes a named link to its in-file canonical issue through the shared Linear mechanism without guessing a status. Imported comments retain their original author name and normalized timestamp. Old keys are visible in issue details and searchable while the Issue id remains the authoritative identity. Epics are ordinary issues with the existing `epic` label and can be parents. Attachment links require the explicit `jira.attachmentLinks` opt-in; bytes are always absent and never fetched.
+Status and priority confirmation tables show suggestions only. Selecting a target invalidates the previous review; preview again before apply. The server repeats preflight, checks the fingerprint (including every configuration option), refuses all row errors, and requires omission acknowledgement. Parents and Blocks become in-file native relationships; Duplicate becomes a named link to its in-file canonical issue through the shared Linear mechanism without guessing a status. Imported comments retain their original author name and normalized timestamp. Old keys are visible in issue details and searchable while the Issue id remains the authoritative identity. An explicit issue type mapping uses the destination team’s enabled Vector type. Unmapped Epics retain the existing `epic` label behavior and can be parents. Attachment links require the explicit `jira.attachmentLinks` opt-in; bytes are always absent and never fetched.
 
 Headers are matched ignoring case and surrounding whitespace, while every original spelling, position and raw value remains in the source record. Repeated multivalue and unknown headers are preserved as ordered occurrences, including empty occurrences. Repeated scalar columns are refused because choosing one would hide another. Mapped CSV and Linear CSV still require distinct headers. Quoted commas, semicolons, Unicode and multiline text are preserved; original bytes, including BOM and line endings, are retained.
 
@@ -18,7 +18,7 @@ Each Issue id must occur only once in a Jira file, including otherwise identical
 | --- | --- |
 | Issue id; Issue key; Summary | All three columns and each row's values are required. Issue id is the stable, opaque source record ID scoped to the supplied source namespace. Summary becomes title. Issue key is retained in the original and import activity, displayed beside the stable source ID and resolved by search and the issue lookup route. A later file changing the key conflicts with its retained ID instead of creating another issue. |
 | Description | Imports as description when present. |
-| Issue Type | Epic becomes an ordinary issue with the exact existing `epic` label; a missing label is an error. Other types (including subtasks) are retained and listed as omitted. In-file Parent links apply to any ordinary issue, including subtasks. |
+| Issue Type | Map each source type explicitly to an enabled destination type. A mapped type’s required team fields need confirmed option values. Unmapped Epic rows still require the exact existing `epic` label. Other unmapped types stay in the original and appear in omissions. In-file Parent links apply to any ordinary issue, including subtasks. |
 | Status; Status Category | Status requires an explicit source-value → native status-ID entry, even when its name matches. Status Category is retained for review only; suggestions are To Do → Unstarted, In Progress → Started, Done → Completed. A default native status applies only when Status is empty/absent. |
 | Priority | Requires an explicit source-value → `none`, `low`, `medium`, `high` or `urgent` table. Suggestions are Highest → urgent, High → high, Medium → medium, Low → low, Lowest → low; none resolves automatically. |
 | Assignee; Reporter | Assignee resolves only through explicit mapping to an existing nonremoved native operator whose mapped Base identity is active. Blank stays unassigned; an unmapped token imports unassigned with a per-row omission; an explicitly mapped missing/removed/inactive target is a row error. Reporter is retained and omitted. No operators are created or account identities guessed. |
@@ -63,10 +63,16 @@ The CLI's `--mapping` file accepts this shape (replace IDs with active records f
   "jira": {
     "sourceOffset": "+10:00",
     "shortYearCentury": 2000,
+    "issueTypes": {
+      "Story": {"type": "feature"},
+      "Bug": {"type": "bug", "customFields": {"SEVERITY_FIELD_ID": "SEVERITY_OPTION_ID"}}
+    },
     "priorities": {"Highest": "urgent", "High": "high", "Medium": "medium", "Low": "low", "Lowest": "low"}
   }
 }
 ```
+
+In Settings, choose the default team and confirm each mapping under **Jira issue type mappings**. The CLI uses the same `jira.issueTypes` configuration. Each source name maps to a stable type key (`bug`, `feature`, `task`, or `epic`). Required custom-field options apply to every row with that source type.
 
 Optionally add `"originalEstimateSecondsPerUnit": 3600` inside `jira` only if the team explicitly chooses one native estimate unit per hour. It is not a default and is not needed for story points.
 
@@ -83,7 +89,7 @@ The single DATA-009 public-route journey uses `tests/fixtures/import/jira/genera
 
 Preview checks exact occurrence counts, physical rows, identities and metadata against fixture expectations and leaves every issue, relation and import table count unchanged. Refusals cover unknown status even with a known category, every-date ambiguity, required-column absence, unconfirmed mappings, invalid explicit targets, missing omission acknowledgement and changed configuration after review. A small native apply proves automatic Epic labeling, active mapped assignment, last nonempty sprint selection and explicit exact estimate conversion, persists the same review, and rolls back. Original date/identity/scalar assertions remain in the same journey. DATA-010 exercises 300-row staged apply and same-operation replay, 5 parents, 2 Blocks dependencies, 1 symmetric related pair, 2 canonical Duplicate links, 102 imported comments and 173 label assignments. The second 300-row run opts in to 38 attachment links and is wholly rolled back. Reconciliation compares native SQL counts and label/status/team/cycle dimensions. Two later native edits produce exactly two rollback conflicts with no changes. Public routes refuse signed-out, removed-operator and API-token requests (401), and cross-origin mutations (403).
 
-No migration or upgrade proof is required: existing import-kit lifecycle, source identities, exact originals and `vector_import_reports.report_json` are reused. The optional detailed Jira review is removed when person erasure finds its raw source metadata, avoiding duplicate author tokens in retained summaries; source metadata also exposes the author token to the existing erasure matcher. This does not establish real export fidelity, attachment-byte handling or hosted Jira behavior.
+The importer reuses the import-kit lifecycle, source identities, originals and `vector_import_reports.report_json`. Mapped issue types use the native issue and team fields introduced in migration `0142_issue_types.sql`. The optional detailed Jira review is removed when person erasure finds its raw source metadata, avoiding duplicate author tokens in retained summaries; source metadata also exposes the author token to the existing erasure matcher. This does not establish real export fidelity, attachment-byte handling or hosted Jira behavior.
 
 When imported comments have the same source timestamp, their physical Comment
 column order is retained within each issue. Their source timestamps and authors

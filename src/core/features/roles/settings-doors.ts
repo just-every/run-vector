@@ -6,6 +6,7 @@ export const settingsFormDoors: Record<string, readonly string[]> = {
   'slas/panel.tsx#TeamSla': ['PUT /settings/teams/:id/sla'],
   'triage-responsibility/panel.tsx#TeamTriageRotation': ['PUT /settings/teams/:id/triage-rotation'],
   'issue-templates/controls.tsx#IssueTemplateSettings': ['POST /issue-templates'],
+  'custom-fields/ui/team-issue-types.tsx#TeamIssueTypes': ['PATCH /settings/teams/:id/issue-types'],
   'custom-fields/ui/add-field.tsx#AddField': ['POST /settings/teams/:id/custom-fields'],
   'integrations/ui/channel-settings.tsx#ChannelSettings': [
     'POST /settings/integrations/slack', 'POST /settings/integrations/slack/signing-secret',

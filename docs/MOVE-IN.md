@@ -187,8 +187,9 @@ mappings, references and the complete omission report before acknowledging it
 and applying. A source namespace scopes opaque numeric Issue IDs; select the
 existing team by its
 native ID for the proven mapping path. Mutable Issue keys are separately
-retained and remain visible/searchable as old identifiers. Epic rows use the
-existing exact `epic` label. Parents, outward Blocks links and duplicate-to-
+retained and remain visible/searchable as old identifiers. Confirm issue type
+mappings against the destination team and select any required field values.
+Unmapped Epic rows use the existing exact `epic` label. Parents, outward Blocks links and duplicate-to-
 canonical links are resolved inside the same run. A new Blocks edge targeting
 a retained reused issue is a positional preflight error; it cannot silently
 change that retained issue. Imported comments carry their

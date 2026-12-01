@@ -1,3 +1,4 @@
+import { currentIssueType } from "../custom-fields/issue-type-validation";
 import { parentStateMatches } from "./parent-state";
 import type { UndoAction, UndoFailure } from "./schema";
 import { duplicateGraphSql, issueSnapshotObjectSql } from "./snapshot";
@@ -14,6 +15,7 @@ const reasons = {
   project: "The original project is unavailable or archived.",
   milestone: "The original milestone is unavailable for its project in this workspace.",
   cycle: "The original cycle is closed or unavailable for this team.",
+  issueType: "The original issue type or its required fields changed.",
   labels: "An original label is unavailable in this workspace.",
   origin: "The original deferral decision is unavailable.",
   canonical: "The original canonical issue is unavailable or is now a duplicate.",
@@ -26,6 +28,8 @@ const value = (side: "before" | "after", field: string) => `json_extract(m.${sid
 export function undoAdmission(db: D1Database, actor: string, sessionHash: string, raw: string, action: UndoAction) {
   const before = (field: string) => value("before", field), after = (field: string) => value("after", field);
   const changed = (field: string) => `${before(field)} IS NOT ${after(field)}`;
+  const type = action.fields.includes("issueType") ? before("issueType") : "i.issue_type";
+  const fields = action.fields.includes("customFields") ? before("customFields") : "i.custom_fields_json";
   const sql = `WITH command AS (SELECT ? body), actor AS (
       SELECT id,workspace_id FROM operators WHERE id=? AND removed_at IS NULL
     ), eligible AS (
@@ -65,6 +69,9 @@ export function undoAdmission(db: D1Database, actor: string, sessionHash: string
       ((${changed("cycleId")}) OR (${changed("teamId")})) AND ${before("cycleId")} IS NOT NULL
         AND NOT EXISTS(SELECT 1 FROM cycles original WHERE original.id=${before("cycleId")}
           AND original.team_id=${before("teamId")} AND original.closed_at IS NULL) cycle,
+      ((${changed("issueType")}) OR (${changed("customFields")})) AND ${type} IS NOT NULL
+        AND EXISTS(SELECT 1 FROM main.teams t WHERE t.id=${before("teamId")} AND json_extract(t.issue_types_json,'$.enabled')=1)
+        AND NOT ${currentIssueType(before("teamId"), type, fields)} issueType,
       (${changed("labelIds")}) AND EXISTS(SELECT 1 FROM json_each(m.before,'$.labelIds') selected
         WHERE NOT EXISTS(SELECT 1 FROM labels original JOIN actor ON actor.workspace_id=original.workspace_id
           WHERE original.id=selected.value)) labels,

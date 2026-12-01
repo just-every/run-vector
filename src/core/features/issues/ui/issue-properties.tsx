@@ -1,11 +1,11 @@
-import { IssueTypePicker } from "../../custom-fields/ui/issue-type-picker";
+import { IssueFieldProperties } from "../../custom-fields/ui/issue-field-properties";
 import { canSelectCycle } from "../../cycles/ui/commitment-choices";
 import { useState } from "react";
 import { ApiError, fetchJson } from "../../../app/api-client";
 import { useHydrated } from "../../../app/initial-resources";
 import type { StreamOptions } from "../../streams/ui/data";
 import { issueDetailSchema, type IssueDetailData } from "./data";
-import { IssueFieldPicker, fieldValues, withFieldValue } from "../../custom-fields/ui/issue-field-picker";
+import { fieldValues } from "../../custom-fields/ui/issue-field-picker";
 
 export function IssueProperties({
   issue: suppliedIssue,
@@ -30,7 +30,7 @@ export function IssueProperties({
   const [conflict, setConflict] = useState(false);
   const change = (field: string, value: string) => save({ [field]: value || null });
   async function save(body: Record<string, unknown>) {
-    if (busy || conflict) return;
+    if (busy || conflict) return false;
     setBusy(true);
     setError("");
     try {
@@ -48,6 +48,7 @@ export function IssueProperties({
       );
       setReceipt(updated);
       onRefresh(updated);
+      return true;
     } catch (e) {
       const stale = e instanceof ApiError && e.status === 409;
       setConflict(stale);
@@ -58,6 +59,7 @@ export function IssueProperties({
             ? e.message
             : "The change could not be saved.",
       );
+      return false;
     } finally {
       setBusy(false);
     }
@@ -186,19 +188,11 @@ export function IssueProperties({
       {picker("Milestone", "milestoneId", issue.milestoneId ?? "",
         options?.milestones.filter(item => item.projectId === issue.project?.id) ?? [],
         "No milestone", !issue.project)}
-      {issue.issueTypes.length > 0 && <IssueTypePicker types={issue.issueTypes} value={issue.issueType}
-        disabled={!writable || !hydrated || busy || conflict}
-        onChange={issueType => void save({ issueType })} />}
-      {issue.fields.map((field) => (
-        <IssueFieldPicker
-          key={field.id}
-          field={field}
-          value={values?.[field.id]}
-          required={issue.issueTypes.find(type => type.key === issue.issueType)?.requiredFieldIds.includes(field.id)}
-          disabled={!writable || !hydrated || busy || conflict || !values}
-          onChange={(optionId) => values && void save({ customFields: withFieldValue(values, field.id, optionId) })}
-        />
-      ))}
+      {issue.lastIssueType && <div className="issue-property-wide">
+        <span className="issue-property-name">Last issue type</span> {issue.lastIssueType.name}
+      </div>}
+      <IssueFieldProperties key={issue.identifier} types={issue.issueTypes} type={issue.issueType}
+        fields={issue.fields} values={values} disabled={!writable || !hydrated || busy || conflict} save={save} />
       {error ? (
         <p role="alert">
           {error}{" "}

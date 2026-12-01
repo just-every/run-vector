@@ -8,13 +8,14 @@ import { readNativeIssues } from './native-targets';
 import { readJiraReviewedOmissions } from './jira-reused-review';
 import { jiraHeader,jiraRelations } from './jira';
 import { isLinear } from './linear';
-import { loadImportReferences,importField,referenceAlias } from './references';
+import { loadImportReferences,loadJiraTypeFields,importField,referenceAlias } from './references';
 import { mapImportRow,rowOmissions,stableImportId,type MappedRow } from './row-values';
 import type { ImportActor } from './authority';
 import { importFields,type ImportDiagnostic,type ImportInput } from './types';
 
 export async function mapImport(db:D1Database,actor:ImportActor,input:ImportInput,source:SourceBundle,effectiveAt:string,mappingVersion:string,origin:string) {
   const refs=await loadImportReferences(db,actor.workspace),errors:ImportDiagnostic[]=[],omissions:ImportDiagnostic[]=[],rows:MappedRow[]=[],effects=new Map<string,MappingResult>(),counters=new Map<string,number>(),floors=new Map<string,number>(),reusedRanks=new Map<string,number>();
+  const jiraFields=await loadJiraTypeFields(db,actor.workspace,input,refs.teams);
   for(const [field,column] of Object.entries(input.mapping)) {
     if(!(importFields as readonly string[]).includes(field) || typeof column!=='string' || !source.records.some(record=>record.payload && typeof record.payload==='object' && !Array.isArray(record.payload) && Object.hasOwn(record.payload,column)))
       errors.push({row:0,field,code:'invalid_mapping',message:'Choose a column that exists in this file.'});
@@ -72,7 +73,7 @@ export async function mapImport(db:D1Database,actor:ImportActor,input:ImportInpu
         counters.set(prefix,sequence);
       }
     }
-    const mapped=mapImportRow(record,input,refs,actor,effectiveAt,sequence,inRun);
+    const mapped=mapImportRow(record,input,refs,actor,effectiveAt,sequence,inRun,jiraFields);
     rows.push(mapped);errors.push(...mapped.errors);omissions.push(...mapped.omissions);
   }
   // "X blocks Y" belongs to Y's snapshot. Reusing Y cannot change a prior

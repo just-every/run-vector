@@ -235,6 +235,7 @@ export function buildIssueDetail(
     id: issue.id,
     issueType: typeSettings.enabled ? issue.issueType : null,
     issueTypes: typeSettings.enabled ? typeSettings.types : [],
+    lastIssueType: typeSettings.enabled ? null : typeSettings.types.find(type => type.key === issue.issueType) ?? null,
     identifier: issue.identifier,
     title: issue.title,
     description: issue.description,

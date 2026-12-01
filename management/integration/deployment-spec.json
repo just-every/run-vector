@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_issue_types.sql",
+      "sha256": "28ae0e999984e6fe8efa4f9634c4e6450862b22a499c996161891f19f501bb4d",
+      "sql": "ALTER TABLE teams ADD COLUMN issue_types_json TEXT CHECK(issue_types_json IS NULL OR json_valid(issue_types_json));\nALTER TABLE issues ADD COLUMN issue_type TEXT CHECK(issue_type IN ('bug','feature','task','epic'));\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

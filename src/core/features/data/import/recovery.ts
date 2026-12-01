@@ -1,5 +1,7 @@
 import { readD1ImportJob,type D1ImportContext } from '../../../../../vendor/base/import-kit/src/d1/index';
 import { stored } from '../../../../../vendor/base/import-kit/src/d1/jobs';
+import { currentIssueType } from '../../custom-fields/issue-type-validation';
+import { currentFieldValues } from '../../custom-fields/validation';
 import { loadImportReferences } from './references';
 import type { NativeIssueValue } from './native-snapshot';
 import { ImportError } from './types';
@@ -21,6 +23,9 @@ export async function explainResumeFailure(id:string,context:D1ImportContext,err
   if(!team||team.archived_at||team.identifier_prefix!==issue.origin_prefix)return changed('team','The selected team or its identifier prefix changed');
   const activity=JSON.parse(String(value.activity[0].next_value_json)) as {statusCategory:string;format?:string};
   if(!status||status.team_id!==issue.team_id||status.category!==activity.statusCategory)return changed('status','The selected status changed');
+  if(issue.issue_type&&!await db.prepare(`SELECT 1 WHERE ${currentIssueType('?', '?', '?')} AND ${currentFieldValues('?')}`)
+    .bind(issue.team_id,issue.issue_type,issue.custom_fields_json,issue.custom_fields_json,issue.team_id).first())
+   return changed('issueType','The selected issue type or its required fields changed');
   for(const label of value.labels)if(!refs.labels.some(row=>row.id===label.label_id)){
    const payload=entry.source.payload as Record<string,unknown>;
    const names=activity.format==='jira-csv'&&Array.isArray(payload.labels)?' ('+payload.labels.map(String).join(', ').slice(0,300)+')':'';

@@ -290,6 +290,7 @@ export const doors: Door[] = [
   { method: 'PATCH', path: '/settings/labels/:id', row: 'labels.manage' },
   { method: 'DELETE', path: '/settings/labels/:id', row: 'labels.manage' },
   { method: 'POST', path: '/settings/teams/:id/custom-fields', row: 'custom-fields.team', teams: team('id') },
+  { method: 'PATCH', path: '/settings/teams/:id/issue-types', row: 'custom-fields.team', teams: team('id') },
   { method: 'PATCH', path: '/settings/teams/:id/custom-fields/:fieldId', row: 'custom-fields.team', teams: team('id') },
   // Intake and triage
   { method: 'POST', path: '/intake', row: 'intake.create', teams: bodyTeam },

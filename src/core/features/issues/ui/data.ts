@@ -47,6 +47,7 @@ export const issueDetailSchema = z.object({
   customFields: z.unknown(),
   issueType: issueTypeKey.nullable().default(null),
   issueTypes: z.array(issueTypeDefinition).default([]),
+  lastIssueType: issueTypeDefinition.nullable().default(null),
   /** FIELD-001: the typed fields of the issue's team, with their options. */
   fields: z.array(z.object({ id: z.string(), name: z.string(), options: z.array(z.object({ id: z.string(), name: z.string() })) })),
   team: z.object({

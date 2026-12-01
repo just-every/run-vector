@@ -3,7 +3,7 @@ import { ImportError,type ImportField,type ImportInput } from './types';
 import { ownEntry,referenceAliasKey,referenceMatches } from './lookup';
 
 export type ReferenceRow = Record<string,Json> & { id:string };
-export type ImportReferences = Record<'teams'|'statuses'|'operators'|'projects'|'cycles'|'labels'|'customFields',ReferenceRow[]>;
+export type ImportReferences = Record<'teams'|'statuses'|'operators'|'projects'|'cycles'|'labels',ReferenceRow[]>;
 export async function loadImportReferences(db:D1Database,workspace:string): Promise<ImportReferences> {
   const queries = {
     teams:'SELECT * FROM teams WHERE workspace_id=? ORDER BY name,id',
@@ -12,10 +12,6 @@ export async function loadImportReferences(db:D1Database,workspace:string): Prom
     projects:'SELECT * FROM projects WHERE workspace_id=? ORDER BY name,id',
     cycles:'SELECT c.* FROM cycles c JOIN teams t ON t.id=c.team_id WHERE t.workspace_id=? ORDER BY c.name,c.id',
     labels:'SELECT * FROM labels WHERE workspace_id=? ORDER BY name,id',
-    customFields:`SELECT d.id,d.name,d.team_id,(SELECT json_group_array(json_object('id',o.id,'name',o.name))
-      FROM custom_field_options o WHERE o.field_id=d.id) options_json
-      FROM custom_field_definitions d JOIN teams t ON t.id=d.team_id
-      WHERE t.workspace_id=? AND d.type='single_select' ORDER BY d.id`,
   };
   const entries=await Promise.all(Object.entries(queries).map(async([name,query])=>{
     const rows=(await db.prepare(query+' LIMIT 5001').bind(workspace).all<ReferenceRow>()).results;
@@ -24,6 +20,18 @@ export async function loadImportReferences(db:D1Database,workspace:string): Prom
   }));
   return Object.fromEntries(entries) as ImportReferences;
 }
+/** Jira's profile chooses one default team. Ordinary imports need no typed field lookup. */
+export async function loadJiraTypeFields(db: D1Database, workspace: string, input: ImportInput, teams: ReferenceRow[]) {
+  if (input.format !== 'jira-csv' || !Object.keys(input.jira?.issueTypes ?? {}).length || !input.defaults?.team) return [];
+  const raw = input.defaults.team;
+  const [team] = referenceMatches(teams, referenceAlias(input, 'team', raw) ?? raw);
+  if (!team || team.archived_at) return [];
+  return (await db.prepare(`SELECT d.id,d.name,d.team_id,(SELECT json_group_array(json_object('id',o.id))
+    FROM custom_field_options o WHERE o.field_id=d.id) options_json
+    FROM custom_field_definitions d JOIN teams t ON t.id=d.team_id
+    WHERE t.workspace_id=? AND t.id=? AND d.type='single_select'`).bind(workspace, team.id).all<ReferenceRow>()).results;
+}
+
 /** An explicit mapping wins: `Team/Name` for a team's own status or cycle, then
  * the bare name. Otherwise an exact name, then one case-insensitive name match. */
 export function referenceAlias(input:ImportInput,field:ImportField,value:string,team?:string):string|undefined {

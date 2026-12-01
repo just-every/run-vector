@@ -1,3 +1,5 @@
+import type { IssueTypeKey } from "../custom-fields/issue-type-schema";
+
 export type CopySource = {
   id: string;
   identifier: string;
@@ -15,6 +17,7 @@ export type CopySource = {
   expected_outcome: string | null;
   customer_impact: string | null;
   custom_fields_json: string;
+  issue_type: IssueTypeKey | null;
   version: number;
   parent_id: string | null;
   position: number;
@@ -38,6 +41,7 @@ const fields = [
   "expected_outcome",
   "customer_impact",
   "custom_fields_json",
+  "issue_type",
   "version",
 ];
 /** The same ordered SQL snapshot is read and compared inside the final batch.

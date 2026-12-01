@@ -156,6 +156,11 @@ export async function planIssueUpdate(
     .first<{ workspace_id: string; issue_types_json: string | null }>();
   if (!team) throw new Error("Issue team is missing.");
   const type = input.issueType === undefined ? issue.issueType : input.issueType;
+  if (input.issueType === null && issue.issueType) {
+    if (!readIssueTypeSettings(team.issue_types_json).enabled)
+      throw new IssueMutationError("invalid_option", "Enable issue types in team Settings before clearing a type.");
+    guard("EXISTS(SELECT 1 FROM main.teams t WHERE t.id=issues.team_id AND json_extract(t.issue_types_json, '$.enabled')=1)");
+  }
   if (type && (input.issueType !== undefined || input.customFields !== undefined)) {
     const settings = readIssueTypeSettings(team.issue_types_json);
     const fields = "customFields" in values ? JSON.stringify(values.customFields) : issue.customFieldsJson;

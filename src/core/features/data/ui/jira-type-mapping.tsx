@@ -6,8 +6,9 @@ import { IssueTypePicker } from '../../custom-fields/ui/issue-type-picker'
 import type { IssueTypeKey } from '../../custom-fields/issue-type-schema'
 import type { JiraIssueTypeMapping } from '../import/types'
 
-export function JiraTypeMapping({ teamId, mappings, onChange }: {
+export function JiraTypeMapping({ teamId, mappings, busy, onChange }: {
   teamId: string
+  busy: boolean
   mappings: Record<string, JiraIssueTypeMapping>
   onChange: (mappings: Record<string, JiraIssueTypeMapping>) => void
 }) {
@@ -18,7 +19,7 @@ export function JiraTypeMapping({ teamId, mappings, onChange }: {
   const [fields, setFields] = useState<Record<string, string>>({})
   const selected = team?.issueTypes.types.find(type => type.key === target)
   const required = team?.customFields.filter(field => selected?.requiredFieldIds.includes(field.id)) ?? []
-  return <fieldset>
+  return <fieldset disabled={busy}>
     <legend>Jira issue type mappings</legend>
     {error && <p role="alert">{error.message}</p>}
     {!team?.issueTypes.enabled ? <p>Choose a default team with issue types enabled to map Jira types.</p> : <>

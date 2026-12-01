@@ -1,3 +1,4 @@
+import { issueTypeKey } from "../custom-fields/issue-type-schema";
 import { z } from "zod";
 import { identityFields, snapshotFields } from "./snapshot";
 const text = z.string().nullable();
@@ -7,7 +8,7 @@ export const issueSnapshotSchema = z.object({
   title: z.string().optional(), description: z.string().optional(), priority: z.string().optional(),
   assigneeOperatorId: text.optional(), projectId: text.optional(), milestoneId: text.optional(), cycleId: text.optional(),
   startDate: text.optional(), dueDate: text.optional(), estimate: z.number().nullable().optional(), expectedOutcome: text.optional(),
-  customerImpact: text.optional(), customFields: z.json().optional(), completedAt: text.optional(),
+  customerImpact: text.optional(), customFields: z.json().optional(), issueType: issueTypeKey.nullable().optional(), completedAt: text.optional(),
   canceledAt: text.optional(), archivedAt: text.optional(), deferredUntil: text.optional(), labelIds: z.array(z.string()).optional(),
   deferralOrigin: text.optional(), canonicalId: text.optional(), canonicalIdentifier: text.optional(),
   canonicalCreatedAt: text.optional(),

@@ -12,6 +12,7 @@ import { copyIssueSchema, CopyConflict, type CopyIssueInput } from "./schema";
 import { readCopySnapshot, copySnapshotSql } from "./snapshot";
 import { copyDestination, mapCopyValues } from "./mapping";
 import { getIssueDetail } from "../issues/service";
+import { currentIssueType } from "../custom-fields/issue-type-validation";
 import { currentFieldValues } from "../custom-fields/validation";
 
 export async function copyIssue(
@@ -91,6 +92,7 @@ export async function copyIssue(
   ];
   for (const plan of allocated) {
     const { row, mapped, id } = plan;
+    const fieldsJson = JSON.stringify(mapped.customFields);
     writes.push(
       db
         .prepare(
@@ -100,6 +102,7 @@ export async function copyIssue(
       AND (? IS NULL OR EXISTS(SELECT 1 FROM cycles c JOIN teams t ON t.id=c.team_id WHERE c.id=? AND c.team_id=? AND t.cycles_enabled=1 AND c.closed_at IS NULL))
       AND NOT EXISTS(SELECT value FROM json_each(?) WHERE NOT EXISTS(SELECT 1 FROM labels WHERE id=value AND workspace_id=?))
       AND ${currentFieldValues("?")}
+      ${mapped.issueType ? `AND ${currentIssueType("?", "?", "?")}` : ""}
       THEN 1 ELSE json('copy option changed') END`,
         )
         .bind(
@@ -117,13 +120,14 @@ export async function copyIssue(
           original.workspace_id,
           JSON.stringify(mapped.fieldValues),
           teamId,
+          ...(mapped.issueType ? [teamId, mapped.issueType, fieldsJson] : []),
         ),
     );
     writes.push(
       db
         .prepare(
-          `INSERT INTO issues(id,identifier,origin_prefix,sequence_number,team_id,title,description,status_id,priority,project_id,milestone_id,cycle_id,start_date,due_date,estimate,expected_outcome,customer_impact,custom_fields_json,version,created_at,updated_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`,
+          `INSERT INTO issues(id,identifier,origin_prefix,sequence_number,team_id,title,description,status_id,priority,project_id,milestone_id,cycle_id,start_date,due_date,estimate,expected_outcome,customer_impact,custom_fields_json,issue_type,version,created_at,updated_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`,
         )
         .bind(
           id,
@@ -143,7 +147,8 @@ export async function copyIssue(
           row.estimate,
           row.expected_outcome,
           row.customer_impact,
-          JSON.stringify(mapped.customFields),
+          fieldsJson,
+          mapped.issueType,
           at,
           at,
         ),

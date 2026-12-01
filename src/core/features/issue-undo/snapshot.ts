@@ -2,14 +2,14 @@
 export const snapshotFields = [
   "id", "identifier", "version", "teamId", "statusId", "statusCategory",
   "title", "description", "priority", "assigneeOperatorId", "projectId", "milestoneId", "cycleId",
-  "startDate", "dueDate", "estimate", "expectedOutcome", "customerImpact", "customFields",
+  "startDate", "dueDate", "estimate", "expectedOutcome", "customerImpact", "customFields", "issueType",
   "completedAt", "canceledAt", "archivedAt", "deferredUntil", "labelIds", "deferralOrigin",
   "canonicalId", "canonicalIdentifier", "canonicalCreatedAt",
   "parentId", "parentIdentifier", "parentCreatedAt", "parentPosition",
 ] as const;
 export type SnapshotField = typeof snapshotFields[number];
 export const identityFields: SnapshotField[] = ["id", "identifier", "version", "teamId", "statusId", "statusCategory"];
-export const teamFields = ["cycleId"];
+export const teamFields = ["cycleId", "issueType"];
 export const duplicateFields = ["cycleId", "completedAt", "canceledAt", "deferredUntil", "deferralOrigin", "canonicalId", "canonicalIdentifier", "canonicalCreatedAt"];
 
 /** These are the only issue columns an inverse may write. */
@@ -17,7 +17,7 @@ export const issueColumns = {
   teamId: "team_id", statusId: "status_id", title: "title", description: "description",
   priority: "priority", assigneeOperatorId: "assignee_operator_id", projectId: "project_id", milestoneId: "milestone_id",
   cycleId: "cycle_id", startDate: "start_date", dueDate: "due_date", estimate: "estimate", expectedOutcome: "expected_outcome",
-  customerImpact: "customer_impact", customFields: "custom_fields_json", completedAt: "completed_at",
+  customerImpact: "customer_impact", customFields: "custom_fields_json", issueType: "issue_type", completedAt: "completed_at",
   canceledAt: "canceled_at", archivedAt: "archived_at", deferredUntil: "deferred_until",
 } as const;
 const expressions: Record<SnapshotField, string> = {
@@ -25,7 +25,7 @@ const expressions: Record<SnapshotField, string> = {
   statusId: "i.status_id", statusCategory: "s.category", title: "i.title", description: "i.description",
   priority: "i.priority", assigneeOperatorId: "i.assignee_operator_id", projectId: "i.project_id", milestoneId: "i.milestone_id",
   cycleId: "i.cycle_id", startDate: "i.start_date", dueDate: "i.due_date", estimate: "i.estimate", expectedOutcome: "i.expected_outcome",
-  customerImpact: "i.customer_impact", customFields: "json(i.custom_fields_json)", completedAt: "i.completed_at",
+  customerImpact: "i.customer_impact", customFields: "json(i.custom_fields_json)", issueType: "i.issue_type", completedAt: "i.completed_at",
   canceledAt: "i.canceled_at", archivedAt: "i.archived_at", deferredUntil: "i.deferred_until",
   labelIds: "json((SELECT json_group_array(label_id) FROM (SELECT label_id FROM issue_labels WHERE issue_id=i.id ORDER BY label_id)))",
   deferralOrigin: "(SELECT decision_id FROM issue_deferral_origins WHERE issue_id=i.id)",

@@ -1,3 +1,4 @@
+import { issueTypesJourney } from './issue-types-journey.mjs';
 import {issueTemplatesJourney} from './issue-templates-journey.mjs';
 import {assertRoleDoorCoverage} from './role-door-coverage.mjs';
 import { exerciseAuditView, exerciseAuditAccess } from './admin-audit-journey.mjs';
@@ -162,6 +163,7 @@ await contract(
         });
         await exerciseCycleList({ ...shared, issue, cycles });
         await severityFieldJourney({ ...shared, team, issue, evidence });
+        await clause("ISSUE-021", "team settings, issue picker, required Severity and list grouping", () => issueTypesJourney({ ...shared, team }));
         await page.setViewportSize(viewport);
         await removeUsedStatus({ ...shared, team, issue });
         await deleteAppliedLabel({ ...shared, label, issue });

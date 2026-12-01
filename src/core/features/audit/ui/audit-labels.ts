@@ -6,6 +6,7 @@ const actions: Record<string, string> = {
   'operator.role_changed': 'Changed a person’s role',
   'person.erased': 'Erased a person’s data',
   'workspace.label_creation_changed': 'Changed who can create labels',
+  'team.issue_types_updated': 'Updated team issue types',
   'team.permission_changed': 'Changed team permissions',
   'cycle.schedule.updated': 'Updated the cycle schedule',
   'cycle.created.automation': 'Created a cycle automatically',
