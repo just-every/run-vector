@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "ac22ab1f6f86c7db73a1aad5a59a8ee60e65666e62b9ce65e350545bfdb91a7c",
+      "sha256": "a74acfdec3eb2c0888ff4047d66c68d10d9cfcfd0a1a8d8faf134ddd66f7da46",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "0fd8b678dedd526dc2e1abb683d5ebe311a7d62f9e641a85f6ddcd225c7cc085",
+      "sha256": "65c099fc0150a082ac206e667d6a6fdfc8688f41504efa5934068aef7d5b57f8",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "bf9dc4ed33f2fbe794c5e2088020c00e552ff428060c17fc100660462d6369fe",
+      "sha256": "599c4b352651069290b78feb33d8d79dfddc8ea880fc6354768b0316306b7077",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -5742,7 +5742,7 @@
       "executable": false
     },
     "src/core/features/integrations/source-storage.ts": {
-      "sha256": "75d5234a47ab92d6a0ef5a59bb0b3fa5d98011276494ebf4c06f78b416dc4bfc",
+      "sha256": "ad2800f83dc4bc58444391f50d1b16d252c0308a2a563f3c2a918b9b486f157f",
       "executable": false
     },
     "src/core/features/integrations/source-webhook-config.ts": {
@@ -6222,7 +6222,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/intake-recommendation.ts": {
-      "sha256": "fbe6f83a4b56e2d4d20999343dfc6f6311e207ebd0ee364e122f1dcd90999eb0",
+      "sha256": "ba6eb18b258b5dd65a9a545a42f81757abd12b49c1dc77153235bd27d9de9450",
       "executable": false
     },
     "src/core/features/issues/ui/issue-board.tsx": {
@@ -9270,7 +9270,7 @@
       "executable": false
     },
     "tests/e2e/triage-routing-journey.mjs": {
-      "sha256": "fb8b69a8f0a0796a38560f2bf91a77983312029787759a470a701340d3343cdd",
+      "sha256": "4934d7fd0b0d1192e92ff96575df994a0b8ec536098b51fa8abe03172d2e71a9",
       "executable": false
     },
     "tests/e2e/ui-administration-form.mjs": {
@@ -9662,7 +9662,7 @@
       "executable": false
     },
     "tests/worker/data-http.test.ts": {
-      "sha256": "d8d496424b89e99a866bb981c7a3c163135942253884e156f061b882c0bf7825",
+      "sha256": "de649992690611a0d4e6d9a5b493db6695d1416cacd401f17113d3511a92e900",
       "executable": false
     },
     "tests/worker/data-import-atomic.test.ts": {
@@ -10246,7 +10246,7 @@
       "executable": false
     },
     "tests/worker/source-ingest.test.ts": {
-      "sha256": "f13282d7bf588b1ed3eef3e94d08e630b7915cabc64b653a04a9dc5c67d96972",
+      "sha256": "a03a0adb18691c2f4d723e7f8ffbd3df191ede43e28806cc99048ab2841a2dc2",
       "executable": false
     },
     "tests/worker/sub-team-authority-journey.ts": {

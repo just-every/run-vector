@@ -52,4 +52,19 @@ export async function triageRoutingJourney({ page, runtime }) {
   await page.goto(base + '/app/issues/' + identifier);
   await page.getByText('History', { exact: true }).click();
   await expect(page.getByText('Routed by Browser priority rule', { exact: true })).toBeVisible();
+
+  const decision = page.locator('.decision-panel');
+  if (page.viewportSize().width === 390) {
+    await decision.getByRole('button', { name: /^(Adjust routing and reason|Routing)$/ }).click();
+  }
+  await expect(decision.getByLabel('Assignee', { exact: true })).toHaveValue(viewer.id);
+  await expect(decision.getByLabel('Priority', { exact: true })).toHaveValue('urgent');
+  const accepted = page.waitForResponse(response =>
+    response.url() === base + '/api/issues/' + identifier + '/accept' && response.request().method() === 'POST');
+  await decision.getByRole('button', { name: 'Accept and route work', exact: true }).click();
+  assert.equal((await accepted).status(), 200);
+  const issue = await send('/issues/' + identifier);
+  assert.equal(issue.assignee.id, viewer.id);
+  assert.equal(issue.priority, 'urgent');
+  assert.equal(issue.status.category, 'unstarted');
 }

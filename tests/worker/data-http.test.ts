@@ -104,6 +104,12 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  const assigned=await f.call('/issues/'+f.issue.identifier,'PATCH',{expectedVersion:issueBefore.version,milestoneId:milestone.id,startDate:'2026-09-01'});expect(assigned.status,await assigned.clone().text()).toBe(200);
  const sourceResponse=await f.call('/settings/integrations/sources','POST',{name:'Archive source',sourceId:'archive-source',teamId:f.team.id});expect(sourceResponse.status).toBe(201);
  const source=await sourceResponse.json() as {id:string;secret:string;webhookUrl:string};
+ const routingPath='/settings/triage-routing/workspace';
+ const routingRules=[
+  {id:crypto.randomUUID(),name:'Archive escalation',match:'text',value:'Refund pending',teamId:f.team.id,assigneeId:f.owner,priority:'urgent'},
+  {id:crypto.randomUUID(),name:'Archive source default',match:'source',value:'archive-source',teamId:f.team.id,assigneeId:null,priority:'medium'},
+ ];
+ const routingReceipt=await releaseJson(await f.call(routingPath,'PUT',{version:0,rules:routingRules}));
  const githubResponse=await f.call('/settings/integrations/github','POST',{name:'Archive repository',repository:'just-every/run-vector'});expect(githubResponse.status).toBe(201);
  const github=await githubResponse.json() as {id:string;secret:string};
  const tokenResponse=await f.call('/settings/integrations/tokens','POST',{name:'Archive reader',scopes:['issues:read']});expect(tokenResponse.status).toBe(201);
@@ -267,6 +273,7 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  for(let index=0;index<triageTables.length;index++)expect((await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM '+triageTables[index]+' ORDER BY rowid').all()).results).toEqual(triageRows[index]);
  const restoredTriage=await targetCall('/api/triage-responsibility','GET',undefined,historical);expect(restoredTriage.status).toBe(200);
  expect((await restoredTriage.json() as {teams:unknown[]}).teams).toHaveLength(1);
+ expect(await releaseJson(await targetCall('/api'+routingPath,'GET',undefined,historical))).toMatchObject(routingReceipt);
  const restoredCredentials=await credentialState();
  const restoredChannels=await (await targetCall('/api/settings/integrations/channels','GET',undefined,historical)).json() as any;expect(restoredChannels.slack).toMatchObject({connected:false,needsAttention:true,signingSecret:false});
  expect((await (await targetCall('/api/settings/notifications','GET',undefined,historical)).json() as any).slack).toMatchObject({available:false,link:null,actionsEnabled:false});expect(restoredChannels.bindings).toEqual(expect.arrayContaining([expect.objectContaining({id:channelBinding.id,objectId:f.project.id,channelId:'CARCHIVE'}),expect.objectContaining({id:discordBinding.id,objectId:f.team.id,provider:'discord',needsAttention:true})]));

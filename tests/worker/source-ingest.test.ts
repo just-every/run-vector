@@ -284,7 +284,14 @@ it('[TRIAGE-002] ordered routing puts two source reports into different Needs de
   const afterReorder = await read<Publication>(await f.signed(sentry, { ...report, sourceRecordId: 'second-report' }));
   expect((await current()).find(item => item.identifier === afterReorder.identifier)?.team.id).toBe(support.id);
 
+  await read(await f.call('/settings/teams/' + reliability.id + '/privacy', 'PUT', { isPrivate: true }));
+  expect((await f.signed(sentry, { ...report, sourceRevisionId: 'after-destination-private' })).status).toBe(409);
+  expect((await detail(routedSentry.identifier)).evidence).toHaveLength(2);
+  await read(await f.call('/settings/teams/' + reliability.id + '/privacy', 'PUT', { isPrivate: false }));
   await read(await f.call('/settings/teams/' + home.id + '/privacy', 'PUT', { isPrivate: true }));
+  expect((await f.signed(sentry, { ...report, sourceRevisionId: 'after-source-private' })).status).toBe(409);
+  expect((await detail(routedSentry.identifier)).evidence).toHaveLength(2);
+  expect(await read<Publication>(await f.signed(sentry, report))).toEqual({ ...routedSentry, reused: true });
   const privateReport = await read<Publication>(await f.signed(sentry, { ...report, sourceRecordId: 'private-report' }));
   const privateIssue = await detail(privateReport.identifier);
   expect(privateIssue.team.id).toBe(home.id);

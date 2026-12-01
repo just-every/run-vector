@@ -15,10 +15,28 @@ export async function storedSourceResult(db:D1Database,source:RegisteredSource,i
  const prior=await db.prepare(`SELECT r.payload_hash,r.issue_id,r.evidence_id,i.identifier FROM vector_source_receipts r LEFT JOIN issues i ON i.id=r.issue_id WHERE r.source_id=? AND ((r.erased=0 AND r.record_id=? AND r.revision_id=?) OR (r.erased=1 AND r.record_id=? AND r.revision_id=?))`).bind(source.id,input.sourceRecordId,input.sourceRevisionId,await erasedSourceIdentity(input.sourceRecordId),await erasedSourceIdentity(input.sourceRevisionId)).first<{payload_hash:string;issue_id:string;evidence_id:string;identifier:string|null}>();
  if(!prior)return undefined;if(prior.payload_hash!==hash)throw new IntegrationError(409,'source_identity_conflict');if(!prior.identifier)throw new IntegrationError(410,'source_issue_deleted');return {identifier:prior.identifier,evidenceRevisionId:prior.evidence_id,reused:true};
 }
+
+// A cross-team routing rule grants a source the public-to-public path only.
+// Keep the existing behavior for records created in their registered team.
+const revisionScope = `(
+  i.team_id=?1 OR NOT EXISTS(
+    SELECT 1 FROM issue_activity a
+    WHERE a.issue_id=i.id AND a.kind='triage.routed'
+      AND a.next_value_json->>'routingSourceId'=?2 AND a.next_value_json->>'routingTeamId'<>?1
+  ) OR (destination.is_private=0 AND EXISTS(
+    SELECT 1 FROM teams home WHERE home.id=?1 AND home.workspace_id=destination.workspace_id AND home.is_private=0
+  ))
+)`;
+
 export async function publishSource(env:WorkerBindings,admission:SourceAdmission,input:SourceInput,hash:string,effects?:(issueId:string,existing:boolean,at:string)=>Promise<D1PreparedStatement[]>){
  const db=env.DB,{source}=admission;await requireSourceAdmission(db,admission);const prior=await storedSourceResult(db,source,input,hash);if(prior){await requireSourceAdmission(db,admission);return prior;}
- const existing=await db.prepare('SELECT r.issue_id,i.identifier FROM vector_source_records r LEFT JOIN issues i ON i.id=r.issue_id WHERE r.source_id=? AND ((r.erased=0 AND r.record_id=?) OR (r.erased=1 AND r.record_id=?))').bind(source.id,input.sourceRecordId,await erasedSourceIdentity(input.sourceRecordId)).first<{issue_id:string;identifier:string|null}>();
+ const existing=await db.prepare(`SELECT r.issue_id,i.identifier,${revisionScope} AS revisionAllowed
+  FROM vector_source_records r LEFT JOIN issues i ON i.id=r.issue_id LEFT JOIN teams destination ON destination.id=i.team_id
+  WHERE r.source_id=?2 AND ((r.erased=0 AND r.record_id=?3) OR (r.erased=1 AND r.record_id=?4))`)
+  .bind(source.team_id,source.id,input.sourceRecordId,await erasedSourceIdentity(input.sourceRecordId))
+  .first<{issue_id:string;identifier:string|null;revisionAllowed:number}>();
  if(existing&&!existing.identifier)throw new IntegrationError(410,'source_issue_deleted');
+ if(existing&&!existing.revisionAllowed)throw new IntegrationError(409,'source_routing_scope_changed');
  const route = existing ? null : await sourceRouting(db, source, input);
  if (!existing && !route) throw new IntegrationError(409, 'source_team_unavailable');
  const at=new Date().toISOString(),issueId=existing?.issue_id??createUlid(new Date(at)),evidenceId=createUlid(new Date(at)),activityId=createUlid(new Date(at));
@@ -31,7 +49,10 @@ export async function publishSource(env:WorkerBindings,admission:SourceAdmission
     SELECT ?,?||'-'||c.last_sequence,?,c.last_sequence,?,?,?,?,?,?,?,?,'{}',1,?,? FROM issue_prefix_sequences c WHERE c.workspace_id=? AND c.identifier_prefix=?`)
     .bind(issueId,route.prefix,route.prefix,route.teamId,input.title,input.description,route.statusId,route.rule?.priority??'none',route.rule?.assigneeId??null,input.expectedOutcome,input.customerImpact,at,at,source.workspace_id,route.prefix),
    db.prepare('INSERT INTO vector_source_records(source_id,record_id,issue_id,created_at) VALUES(?,?,?,?)').bind(source.id,input.sourceRecordId,issueId,at));
- }else statements.push(denied(db,`EXISTS(SELECT 1 FROM issues i JOIN teams t ON t.id=i.team_id JOIN vector_source_records r ON r.issue_id=i.id WHERE r.source_id=? AND r.record_id=? AND r.erased=0 AND i.id=? AND t.workspace_id=?)`,source.id,input.sourceRecordId,issueId,source.workspace_id),
+ }else statements.push(denied(db,`EXISTS(
+   SELECT 1 FROM issues i JOIN teams destination ON destination.id=i.team_id JOIN vector_source_records r ON r.issue_id=i.id
+   WHERE r.source_id=?2 AND r.record_id=?3 AND r.erased=0 AND i.id=?4 AND destination.workspace_id=?5 AND ${revisionScope}
+  )`,source.team_id,source.id,input.sourceRecordId,issueId,source.workspace_id),
   ...sourceDeferralReturnStatements(db,issueId,source.name,at));
  if(effects)statements.push(...await effects(issueId,Boolean(existing),at));
  statements.push(db.prepare(`INSERT INTO evidence_revisions(id,issue_id,source_name,origin_kind,actor_operator_id,observed_at,received_at,summary,link,measurements_json,customer_reports_json,assertions_json,created_at,updated_at,source_id,source_record_id,source_revision_id) VALUES(?,?,?,'source',NULL,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(evidenceId,issueId,source.name,new Date(input.observedAt).toISOString(),at,input.summary||input.title,input.link,JSON.stringify(input.measurements),JSON.stringify(input.customerReports),JSON.stringify(input.assertions),at,at,source.source_id,input.sourceRecordId,input.sourceRevisionId),
