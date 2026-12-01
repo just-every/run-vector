@@ -298,9 +298,10 @@ export function IssueFilters({
               "milestone",
               "parent",
               "team",
+              "type",
             ].map((id) => (
               <option key={id} value={id}>
-                {id === "milestone" ? "Project milestone" : id === "parent" ? "Parent issue" : id[0].toUpperCase() + id.slice(1)}
+                {id === "milestone" ? "Project milestone" : id === "parent" ? "Parent issue" : id === "type" ? "Issue type" : id[0].toUpperCase() + id.slice(1)}
               </option>
             ))}
           </select>

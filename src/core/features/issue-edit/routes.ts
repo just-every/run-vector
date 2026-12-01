@@ -1,3 +1,4 @@
+import { issueTypeKey } from "../custom-fields/issue-type-schema";
 import { requireIssueProjection } from "../issues/projection-access";
 import { IssueAccessError } from '../issues/access'
 import seed from '../../../../seed.json'
@@ -44,6 +45,7 @@ export const updateIssueSchema = z
       .nullable()
       .transform((value) => value || null)
       .optional(),
+    issueType: issueTypeKey.nullable().optional(),
     customFields: z.record(z.string(), z.json()).optional(),
   })
   .strict()

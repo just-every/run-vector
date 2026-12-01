@@ -1,5 +1,9 @@
 import type { Json,SourceRecord } from '../../../../../vendor/base/import-kit/src/d1/index';
 import { ImportError,type ImportDiagnostic,type ImportInput,type ImportMapping } from './types';
+import { ownEntry } from './lookup';
+import { validateIssueType } from '../../custom-fields/issue-type-validation';
+import { readIssueTypeSettings } from '../../custom-fields/issue-type-schema';
+import type { ReferenceRow } from './references';
 import { readJiraDates,type JiraDateCell } from './jira-dates';
 
 export const jiraPayloadKey='$jiraColumns';
@@ -39,7 +43,7 @@ export function readJiraCsv(csv:{headers:string[];rows:{row:number;values:string
       if(field)payload[field]=detected.values.get(row.row+':'+column)??raw;
     }
     const values=(name:string)=>headers.flatMap((header,index)=>header===name&&row.values[index]?.trim()?[row.values[index].trim()]:[]);
-    payload.labels=[...new Set([...values('labels'),...(values('issue type').some(value=>value.toLowerCase()==='epic')?['epic']:[])])];
+    payload.labels=[...new Set([...values('labels'),...(values('issue type').some(value=>value.toLowerCase()==='epic'&&!ownEntry(input.jira?.issueTypes,value))?['epic']:[])])];
     payload.cycle=values('sprint').at(-1)??'';
     payload.$jiraMetadata=csv.headers.flatMap((header,index)=>{
       const kind=jiraHeader(header),raw=row.values[index]??'';
@@ -86,7 +90,7 @@ export function jiraOmissions(record:SourceRecord,input:ImportInput):ImportDiagn
     const name=jiraHeader(column.header);if(!column.value.trim())return [];
     let message='';
     if(name==='sprint'&&column!==sprints.at(-1))message='Rolled over in Jira: earlier nonempty sprint occurrence retained; only the last nonempty occurrence can map to a cycle.';
-    else if(name==='issue type'&&column.value.trim().toLowerCase()!=='epic')message='This Jira issue type has no matching Vector field. The ordinary issue retains its source type in the original.';
+    else if(name==='issue type'&&column.value.trim().toLowerCase()!=='epic'&&!ownEntry(input.jira?.issueTypes,column.value.trim()))message='No explicit issue type mapping was confirmed. The issue is imported without a type; the source type stays in the original.';
     else if(name==='original estimate') {
       if(jiraValue(record,'story point estimate').trim())message='Story points take precedence. Original estimate seconds are retained without conversion.';
       else if(!input.jira?.originalEstimateSecondsPerUnit)message='Original estimate is seconds. No seconds-per-estimate-point conversion policy was confirmed; retained without conversion.';
@@ -107,3 +111,27 @@ export type JiraRelation=JiraColumn&{target:string;ambiguous:boolean};
 export const jiraRelations=(record:SourceRecord)=>(record.payload as Record<string,Json>).$jiraRelations as JiraRelation[];
 export type JiraMetadata={column:number;kind:string;time:string;sourceTime:string;author:string;body?:string;filename?:string;url?:string};
 export const jiraMetadata=(record:SourceRecord)=>(record.payload as Record<string,Json>).$jiraMetadata as JiraMetadata[];
+
+export function mappedJiraType(record: SourceRecord, input: ImportInput, team: ReferenceRow,
+  teamFields: ReferenceRow[], errors: ImportDiagnostic[]) {
+  const column = jiraColumns(record).find(column => jiraHeader(column.header) === 'issue type');
+  const mapping = ownEntry(input.jira?.issueTypes, column?.value.trim() ?? '');
+  if (!column || !mapping) return null;
+  const values = mapping.customFields ?? {};
+  const fields = teamFields.filter(field => field.team_id === team.id).map(field => ({
+    id: field.id, name: String(field.name), options: JSON.parse(String(field.options_json)) as { id: string }[],
+  }));
+  try {
+    validateIssueType(readIssueTypeSettings(team.issue_types_json as string | null), mapping.type, values, fields);
+    for (const [id, value] of Object.entries(values)) {
+      if (!fields.find(field => field.id === id)?.options.some(option => option.id === value))
+        throw Error('Choose current custom-field options belonging to the destination team.');
+    }
+    return { type: mapping.type, customFields: values };
+  } catch (error) {
+    errors.push({ row: record.location.row!, field: `${column.header} [column ${column.column}]`,
+      column: column.column, value: column.value, code: 'jira_invalid_issue_type',
+      message: error instanceof Error ? error.message : 'Choose an available destination type.' });
+    return null;
+  }
+}

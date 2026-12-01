@@ -4,7 +4,7 @@ import { canonicalJson } from '../../../../../vendor/base/import-kit/src/d1/inde
 import { stableImportId } from './ids';
 import { apiRowEffects } from './api-rows';
 import { isProfile,profileOmissions } from './profiles';
-import { jiraOmissions,jiraValue } from './jira';
+import { jiraOmissions,jiraValue,mappedJiraType } from './jira';
 import { jiraRowEffects,jiraCompletedAt } from './jira-effects';
 import { apiPayloadKey } from './api-file';
 export { stableImportId };
@@ -44,6 +44,7 @@ export function mapImportRow(record:SourceRecord,input:ImportInput,refs:ImportRe
   };
   const text=(field:ImportField,max?:number)=>stringField(importField(input,payload,field),importFieldLabel(field),max);
   const team=take('team',()=>resolveReference(refs.teams,text('team'), 'team',input));
+  const type=team&&input.format==='jira-csv'?mappedJiraType(record,input,team,refs.customFields,errors):null;
   const status=team?take('status',()=>resolveReference(refs.statuses.filter(status=>status.team_id===team.id),text('status'),'status',input,String(team.name),input.format==='jira-csv'&&!payload.status)):undefined;
   // A person who is not an active operator (someone who left, say) does not
   // block the run: the issue lands unassigned and the report names them.
@@ -95,11 +96,11 @@ export function mapImportRow(record:SourceRecord,input:ImportInput,refs:ImportRe
   // Finished work's past cycle stays in the original; Vector commits only open work to a cycle.
   const terminal=['completed','canceled','duplicate'].includes(String(status?.category));
   if(cycle && terminal)omissions.push({row,field:'cycle',code:'terminal_cycle_omitted',message:'Finished issues are not committed to a cycle. The cycle stays in the original.'});
-  const validation=createIssueInputSchema.safeParse({title,description,teamId:team?.id,statusId:status?.id,assigneeOperatorId:assignee?.id??null,projectId:project?.id??null,cycleId:terminal?null:cycle?.id??null,priority,labelIds,estimate,startDate,dueDate,expectedOutcome,customerImpact,customFields:{}});
+  const validation=createIssueInputSchema.safeParse({title,description,teamId:team?.id,statusId:status?.id,assigneeOperatorId:assignee?.id??null,projectId:project?.id??null,cycleId:terminal?null:cycle?.id??null,priority,labelIds,estimate,startDate,dueDate,expectedOutcome,customerImpact,issueType:type?.type,customFields:type?.customFields??{}});
   if(!validation.success)errors.push(...importValidationErrors(validation.error.issues,row,errors));
   if(errors.length || !validation.success || !team || !status || !createdAt || !updatedAt)return result;
   const data=validation.data,id=stableImportId(actor.workspace,input.source,record.sourceId,'issue');
-  const value=emptyIssueValue({id,identifier:`${team.identifier_prefix}-${sequence}`,origin_prefix:team.identifier_prefix,sequence_number:sequence,team_id:team.id,title:data.title,description:data.description,status_id:status.id,priority:data.priority,assignee_operator_id:data.assigneeOperatorId,project_id:data.projectId,cycle_id:data.cycleId,...(data.startDate?{start_date:data.startDate}:{}),due_date:data.dueDate,estimate:data.estimate,expected_outcome:data.expectedOutcome,customer_impact:data.customerImpact,custom_fields_json:'{}',deferred_until:null,version:1,completed_at:completedAt??null,canceled_at:status.category==='canceled'?updatedAt:null,created_at:createdAt,updated_at:updatedAt});
+  const value=emptyIssueValue({id,identifier:`${team.identifier_prefix}-${sequence}`,origin_prefix:team.identifier_prefix,sequence_number:sequence,team_id:team.id,title:data.title,description:data.description,status_id:status.id,priority:data.priority,assignee_operator_id:data.assigneeOperatorId,project_id:data.projectId,cycle_id:data.cycleId,...(data.startDate?{start_date:data.startDate}:{}),due_date:data.dueDate,estimate:data.estimate,expected_outcome:data.expectedOutcome,customer_impact:data.customerImpact,custom_fields_json:canonicalJson(data.customFields as Record<string,Json>),...(data.issueType?{issue_type:data.issueType}:{}),deferred_until:null,version:1,completed_at:completedAt??null,canceled_at:status.category==='canceled'?updatedAt:null,created_at:createdAt,updated_at:updatedAt});
   value.labels=data.labelIds.sort().map(label_id=>({issue_id:id,label_id,created_at:createdAt}));
   value.activity=[{id:stableImportId(actor.workspace,input.source,record.sourceId,'activity'),issue_id:id,actor_operator_id:actor.id,actor_name:null,kind:'issue.imported',previous_value_json:null,next_value_json:canonicalJson({source:input.source,sourceId:record.sourceId,...(sourceUrl?{sourceUrl}:{}),...(input.format==='jira-csv'?{format:input.format,sourceKey:jiraValue(record,'issue key').trim()}:{}),statusCategory:status.category,omissions:omissions.map(item=>item.field)}),created_at:effectiveAt,updated_at:effectiveAt}];
   const activity=value.activity[0];

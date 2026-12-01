@@ -41,6 +41,7 @@ export const operatorSessions = sqliteTable('operator_sessions', {
 }, (table) => [uniqueIndex('operator_sessions_token_idx').on(table.tokenHash)])
 
 export const teams = sqliteTable('teams', {
+  issueTypesJson: text('issue_types_json'),
   id: text('id').primaryKey(),
   workspaceId: text('workspace_id').notNull(),
   name: text('name').notNull(),
@@ -144,6 +145,7 @@ export const issues = sqliteTable('issues', {
   expectedOutcome: text('expected_outcome'),
   customerImpact: text('customer_impact'),
   customFieldsJson: text('custom_fields_json').notNull(),
+  issueType: text('issue_type', { enum: ['bug', 'feature', 'task', 'epic'] }),
   deferredUntil: text('deferred_until'),
   version: integer('version').notNull(),
   completedAt: text('completed_at'),

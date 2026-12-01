@@ -1,3 +1,4 @@
+import type { IssueTypeKey } from '../../custom-fields/issue-type-schema';
 import type { SourceBundle } from '../../../../../vendor/base/import-kit/src/d1/index';
 
 /** Measured bounds (docs/MOVE-IN.md). One reviewed run holds up to `rows` source
@@ -12,12 +13,13 @@ export type ImportInput = {
   format: 'csv'|'json'|'linear-csv'|'linear-api-json'|'jira-csv'|'plane-csv'|'huly-json'|'shortcut-csv'; name: string; base64: string; source: string;
   /** With linear-api-json: the owner's Linear API file (docs/LINEAR-API-FILE.md). */
   api?: { name: string; base64: string };
-  jira?: { attachmentLinks?: boolean; completedAtFallback?: 'updated'|'created'|'effective'; sourceOffset?: string; shortYearCentury?: number; originalEstimateSecondsPerUnit?: number; priorities?: Record<string,'none'|'low'|'medium'|'high'|'urgent'> };
+  jira?: { attachmentLinks?: boolean; completedAtFallback?: 'updated'|'created'|'effective'; sourceOffset?: string; shortYearCentury?: number; originalEstimateSecondsPerUnit?: number; priorities?: Record<string,'none'|'low'|'medium'|'high'|'urgent'>; issueTypes?: Record<string, JiraIssueTypeMapping> };
   mapping: ImportMapping; defaults?: Partial<Record<ImportField,string>>;
   references?: Partial<Record<ImportField,Record<string,string>>>;
   /** Returned by preview; reusing it binds default timestamps to the review. */
   effectiveAt?: string;
 };
+export type JiraIssueTypeMapping = { type: IssueTypeKey; customFields?: Record<string, string> };
 export type ImportDiagnostic = { row: number; column?: number; field?: string; code: string; message: string; sourceId?: string; sourceKey?: string; value?: string };
 export type JiraDateReview = { pattern: string; sample: string; shortYearCentury: number|null; sourceOffset: string; policy: string; cells: number };
 export type ParsedImport = { source: SourceBundle; headers: string[]; errors: ImportDiagnostic[]; jiraDates?: JiraDateReview };

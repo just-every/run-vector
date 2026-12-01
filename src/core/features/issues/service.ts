@@ -10,6 +10,7 @@ import { parentRelationsStatement, parentRelationsProjection, type ParentRelatio
 import { evidenceMetadataStatement, type EvidenceMetadata } from "../operator-intake/repository";
 import { categoryByStatus, projectHealthForIssue } from "../projects";
 import { loadWorkspaceSnapshot, type WorkspaceSnapshot } from "../streams";
+import { readIssueTypeSettings } from "../custom-fields/issue-type-schema";
 import { issueFieldsStatement, fieldProjection } from "../custom-fields/read";
 
 export async function getIssueDetail(
@@ -229,8 +230,11 @@ export function buildIssueDetail(
     issue.cycleId === null
       ? null
       : (snapshot.cycles.find((item) => item.id === issue.cycleId) ?? null);
+  const typeSettings = readIssueTypeSettings(team.issueTypesJson);
   return {
     id: issue.id,
+    issueType: typeSettings.enabled ? issue.issueType : null,
+    issueTypes: typeSettings.enabled ? typeSettings.types : [],
     identifier: issue.identifier,
     title: issue.title,
     description: issue.description,

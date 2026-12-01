@@ -23,6 +23,8 @@ import {
   validateLabels,
 } from "../issues/repository";
 import { IssueMutationError } from "../issues/errors";
+import { readIssueTypeSettings } from "../custom-fields/issue-type-schema";
+import { admitIssueType, currentIssueType } from "../custom-fields/issue-type-validation";
 import { admitFieldValues, canonical, currentFieldValues } from "../custom-fields/validation";
 import type { UpdateIssueInput } from "./routes";
 
@@ -49,6 +51,7 @@ const columns = {
   canceledAt: "canceled_at",
   archivedAt: "archived_at",
   customFields: "custom_fields_json",
+  issueType: "issue_type",
 } as const;
 
 export async function planIssueUpdate(
@@ -95,6 +98,7 @@ export async function planIssueUpdate(
     "dueDate",
     "expectedOutcome",
     "customerImpact",
+    "issueType",
   ] as const) {
     if (input[key] !== undefined && input[key] !== issue[key]) {
       values[key] = input[key];
@@ -147,10 +151,21 @@ export async function planIssueUpdate(
     guardValues.push(...args);
   };
   const team = await binding
-    .prepare("SELECT workspace_id FROM teams WHERE id=?")
+    .prepare("SELECT workspace_id,issue_types_json FROM teams WHERE id=?")
     .bind(issue.teamId)
-    .first<{ workspace_id: string }>();
+    .first<{ workspace_id: string; issue_types_json: string | null }>();
   if (!team) throw new Error("Issue team is missing.");
+  const type = input.issueType === undefined ? issue.issueType : input.issueType;
+  if (type && (input.issueType !== undefined || input.customFields !== undefined)) {
+    const settings = readIssueTypeSettings(team.issue_types_json);
+    const fields = "customFields" in values ? JSON.stringify(values.customFields) : issue.customFieldsJson;
+    if (input.issueType !== undefined || settings.enabled)
+      await admitIssueType(binding, settings, type, JSON.parse(fields));
+    const current = currentIssueType("issues.team_id", "?", "?");
+    const check = input.issueType !== undefined ? current :
+      `(NOT EXISTS(SELECT 1 FROM main.teams t WHERE t.id=issues.team_id AND json_extract(t.issue_types_json, '$.enabled')=1) OR ${current})`;
+    guard(check, type, fields);
+  }
   guard(
     "EXISTS(SELECT 1 FROM operators WHERE id=? AND workspace_id=? AND removed_at IS NULL)",
     actor,

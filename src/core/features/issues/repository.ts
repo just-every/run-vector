@@ -25,6 +25,8 @@ import {
   workflowStatuses,
 } from '../../platform/db/schema'
 import { IssueMutationError } from './errors'
+import { readIssueTypeSettings } from '../custom-fields/issue-type-schema'
+import { admitIssueType } from '../custom-fields/issue-type-validation'
 import { admitFieldValues } from '../custom-fields/validation'
 import type { AcceptIssueInput, CreateIssueInput, DeclineIssueInput, DeferIssueInput } from './input'
 
@@ -85,6 +87,9 @@ export async function planIssueRecord(binding: D1Database, request: CreateIssueR
   // FIELD-001: one typed boundary for every creating door; untyped legacy keys pass unchanged.
   const fields = await admitFieldValues(binding, team.id, {}, request.input.customFields)
 
+  const issueType = request.input.issueType ?? null
+  if (issueType) await admitIssueType(binding, readIssueTypeSettings(team.issueTypesJson), issueType, fields.values)
+
   const allocation = request.allocation ?? await allocateIssueSequence(binding,request.actorOperatorId,team.workspaceId,team.id,now)
   const sequenceNumber = allocation.sequence
   const identifier = `${allocation.prefix}-${sequenceNumber}`
@@ -109,6 +114,7 @@ export async function planIssueRecord(binding: D1Database, request: CreateIssueR
     expectedOutcome: request.input.expectedOutcome,
     customerImpact: request.input.customerImpact,
     customFieldsJson: JSON.stringify(fields.values),
+    issueType,
     deferredUntil: null,
     version: 1,
     completedAt: status.category === 'completed' ? now : null,
@@ -139,6 +145,7 @@ export async function planIssueRecord(binding: D1Database, request: CreateIssueR
       expectedOutcome: request.input.expectedOutcome,
       customerImpact: request.input.customerImpact,
       customFields: fields.values,
+      ...(issueType ? { issueType } : {}),
     },
     now,
   })
@@ -147,7 +154,7 @@ export async function planIssueRecord(binding: D1Database, request: CreateIssueR
   const labelWrites = request.input.labelIds.length === 0
     ? []
     : [db.insert(issueLabels).values(request.input.labelIds.map((labelId) => ({ issueId, labelId, createdAt: now })))]
-  const writes = [...(request.allocation?.writes ?? []), creationGuard(binding, request.actorOperatorId, team.workspaceId, team.id, status.id, { ...request.input, fieldValues: fields.checked }, status.category, allocation.prefix), ...[issueWrite, ...labelWrites, activityWrite].map(query => {
+  const writes = [...(request.allocation?.writes ?? []), creationGuard(binding, request.actorOperatorId, team.workspaceId, team.id, status.id, { ...request.input, fieldValues: fields.checked, typeFields: fields.values }, status.category, allocation.prefix), ...[issueWrite, ...labelWrites, activityWrite].map(query => {
       const { sql, params } = query.toSQL()
       return binding.prepare(sql).bind(...params)
     }), ...followStatements(binding,event,[request.actorOperatorId]), ...assignmentStatements(binding,event,request.input.assigneeOperatorId), ...mentionStatements(binding,event,request.input.description), ...issueReferenceStatements(binding,event,request.input.description), ...finalizeEvent(binding,event), ...labelAddedStatements(binding,event,request.input.labelIds), ...(request.commitStatements?.(binding,identifier) ?? [])]

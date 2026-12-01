@@ -1,3 +1,5 @@
+import { IssueTypePicker } from "../../custom-fields/ui/issue-type-picker";
+import { IssueFieldPicker } from "../../custom-fields/ui/issue-field-picker";
 import {IssueTemplateChoice} from '../../issue-templates/controls';
 import type {IssueTemplate} from '../../issue-templates/schema';
 import { preferenceSchema } from "../../views/schema";
@@ -115,6 +117,10 @@ export function NewIssueForm() {
     [options.data, values.teamId],
   );
 
+  const teamConfiguration = administration.data?.teams.find(team => team.id === values.teamId);
+  const availableTypes = teamConfiguration?.issueTypes.enabled ? teamConfiguration.issueTypes.types : [];
+  const requiredFields = availableTypes.find(type => type.key === values.issueType)?.requiredFieldIds ?? [];
+
   const changeTeam = (teamId: string) => {
     setTemplate(null);
     // A team change retains deliberate empty choices for workspace properties.
@@ -124,6 +130,8 @@ export function NewIssueForm() {
     setValues((current) => ({
       ...current,
       teamId,
+      issueType: null,
+      customFields: {},
       statusId:
         current.statusId &&
         options.data?.statuses.some(
@@ -166,7 +174,7 @@ export function NewIssueForm() {
           method: "POST",
           headers: { "content-type": "application/json", ...(!isIntake ? { 'x-vector-page': 'issue' } : {}) },
           body: JSON.stringify(
-            isIntake ? createIntakePayload(values, effectiveTimezone) : {...createIssuePayload({ ...values, cycleId: options.data?.teams.find(team => team.id === values.teamId)?.cyclesEnabled ? values.cycleId : "" }),...(template?{templateId:template.id,templateVersion:template.version}:{})},
+            isIntake ? createIntakePayload(values, effectiveTimezone) : {...createIssuePayload({ ...values, issueType: availableTypes.some(type => type.key === values.issueType) ? values.issueType : null, cycleId: options.data?.teams.find(team => team.id === values.teamId)?.cyclesEnabled ? values.cycleId : "" }),...(template?{templateId:template.id,templateVersion:template.version}:{})},
           ),
         },
       );
@@ -337,6 +345,20 @@ export function NewIssueForm() {
                 ))}
               </select>
             </label>
+            {values.mode === "issue" && availableTypes.length > 0 && (
+              <IssueTypePicker types={availableTypes} value={values.issueType}
+                onChange={issueType => setValues(current => ({ ...current, issueType }))} />
+            )}
+            {values.mode === "issue" && availableTypes.length > 0 && teamConfiguration?.customFields.map(field => (
+              <IssueFieldPicker key={field.id} field={field} value={values.customFields[field.id]}
+                required={requiredFields.includes(field.id)} disabled={submitting}
+                onChange={option => setValues(current => {
+                  const customFields = { ...current.customFields };
+                  if (option) customFields[field.id] = option;
+                  else delete customFields[field.id];
+                  return { ...current, customFields };
+                })} />
+            ))}
             <label className="new-issue-description">
               Description <span>Markdown supported</span>
               <MentionTextarea name="description"

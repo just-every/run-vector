@@ -1,3 +1,5 @@
+import {currentIssueType} from '../../custom-fields/issue-type-validation';
+import {currentFieldValues} from '../../custom-fields/validation';
 import {importAlias} from '../aliases/import';
 import type { D1TargetAdapter, TargetRow, D1Sql, Json } from '../../../../../vendor/base/import-kit/src/d1/index';
 import { canonicalJson } from '../../../../../vendor/base/import-kit/src/d1/index';
@@ -54,6 +56,10 @@ export const nativeTargets: D1TargetAdapter = {
     if (issue.project_id) statements.push(guard('EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=? AND archived_at IS NULL)',issue.project_id,row.destination));
     if (issue.cycle_id) statements.push(guard(`EXISTS(SELECT 1 FROM cycles WHERE id=? AND team_id=? AND closed_at IS NULL)
       AND EXISTS(SELECT 1 FROM workflow_statuses WHERE id=? AND category NOT IN ('completed','canceled','duplicate'))`,issue.cycle_id,issue.team_id,issue.status_id));
+    if (issue.issue_type) {
+      statements.push(guard(currentIssueType('?', '?', '?'),issue.team_id,issue.issue_type,issue.custom_fields_json));
+      if (issue.custom_fields_json!=='{}') statements.push(guard(currentFieldValues('?'),issue.custom_fields_json,issue.team_id));
+    }
     for (const label of value.labels) statements.push(guard('EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=?)',label.label_id,row.destination));
     statements.push(insertNative('issues',issue),{sql:'INSERT INTO vector_import_revisions(issue_id,revision) VALUES(?,?)',params:[row.targetId,row.revision]});
     for(const dependency of value.dependencies)statements.push(guard(`(EXISTS(SELECT 1 FROM issues i JOIN teams t ON t.id=i.team_id WHERE i.id=? AND t.workspace_id=?)

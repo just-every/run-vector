@@ -14,13 +14,13 @@ export function withFieldValue(values: Record<string, unknown>, fieldId: string,
 }
 
 /** One applicable single-select field in the issue's property bar. */
-export function IssueFieldPicker({ field, value, disabled, onChange }: {
-  field: Pick<CustomField, 'id' | 'name' | 'options'>; value: unknown; disabled: boolean; onChange: (optionId: string) => void;
+export function IssueFieldPicker({ field, value, disabled, required, onChange }: {
+  field: Pick<CustomField, 'id' | 'name' | 'options'>; value: unknown; disabled: boolean; required?: boolean; onChange: (optionId: string) => void;
 }) {
   const current = typeof value === 'string' ? value : '';
   return <label>
-    <span className="issue-property-name">{field.name}</span>
-    <select aria-label={`Issue ${field.name}`} value={current} disabled={disabled} onChange={event => onChange(event.target.value)}>
+    <span className="issue-property-name">{field.name}{required ? " (required)" : ""}</span>
+    <select aria-label={`Issue ${field.name}`} value={current} disabled={disabled} required={required} onChange={event => onChange(event.target.value)}>
       <option value="">No {field.name.toLocaleLowerCase()}</option>
       {current && !field.options.some(option => option.id === current) ? <option value={current}>Unavailable option</option> : null}
       {field.options.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}

@@ -1,3 +1,4 @@
+import { issueTypeKey, type IssueTypeKey } from "../../custom-fields/issue-type-schema";
 import { localTimeToInstant } from '../../administration/calendar';
 import { isSafeHttpsUrl } from '../../links/schema.ts'
 
@@ -22,6 +23,8 @@ export type NewIssueDraft = {
   title: string
   teamId: string
   description: string
+  issueType: IssueTypeKey | null
+  customFields: Record<string, string>
   statusId: string
   assigneeOperatorId: string
   projectId: string
@@ -46,6 +49,8 @@ export const emptyNewIssueDraft: NewIssueDraft = {
   title: '',
   teamId: '',
   description: '',
+  issueType: null,
+  customFields: {},
   statusId: '',
   assigneeOperatorId: '',
   projectId: '',
@@ -109,6 +114,10 @@ export function parseNewIssueDraft(value: unknown): NewIssueDraft | null {
     return null
   if (value.milestoneId !== undefined && typeof value.milestoneId !== 'string') return null
   if (value.startDate !== undefined && typeof value.startDate !== 'string') return null
+  const issueType = issueTypeKey.nullable().safeParse(value.issueType ?? null)
+  const customFields = value.customFields ?? {}
+  if (!issueType.success || !isRecord(customFields) || Object.values(customFields).some(value => typeof value !== 'string'))
+    return null
   const priority = value.priority
   if (!['urgent', 'high', 'medium', 'low', 'none'].includes(String(priority)))
     return null
@@ -149,6 +158,8 @@ export function parseNewIssueDraft(value: unknown): NewIssueDraft | null {
     title: value.title as string,
     teamId: value.teamId as string,
     description: value.description as string,
+    issueType: issueType.data,
+    customFields: customFields as Record<string, string>,
     statusId: value.statusId as string,
     assigneeOperatorId: value.assigneeOperatorId as string,
     projectId: value.projectId as string,
@@ -175,6 +186,8 @@ export function createIssuePayload(values: NewIssueDraft) {
     title: values.title,
     teamId: values.teamId,
     description: values.description,
+    ...(values.issueType ? { issueType: values.issueType } : {}),
+    ...(Object.keys(values.customFields).length ? { customFields: values.customFields } : {}),
     ...(values.statusId ? { statusId: values.statusId } : {}),
     assigneeOperatorId: values.assigneeOperatorId || null,
     projectId: values.projectId || null,

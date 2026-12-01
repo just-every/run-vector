@@ -618,7 +618,8 @@
     "updated_at",
     "archived_at",
     "milestone_id",
-    "start_date"
+    "start_date",
+    "issue_type"
   ],
   "labels": [
     "id",
@@ -1036,7 +1037,8 @@
     "parent_team_id",
     "workflow_inherited",
     "permissions_inherited",
-    "hierarchy_version"
+    "hierarchy_version",
+    "issue_types_json"
   ],
   "vector_auth_operators": [
     "auth_id",

@@ -1,6 +1,7 @@
 import type { CreateIssueInput } from "./input";
 import { IssueMutationError } from "./errors";
 import { isMutationAccessError } from "../auth/mutation-database";
+import { currentIssueType } from "../custom-fields/issue-type-validation";
 import { currentFieldValues } from "../custom-fields/validation";
 
 export function creationGuard(
@@ -9,7 +10,7 @@ export function creationGuard(
   workspace: string,
   teamId: string,
   statusId: string,
-  input: Pick<CreateIssueInput, "projectId" | "cycleId" | "labelIds"> & { milestoneId?: string | null; fieldValues?: Record<string, string> },
+  input: Pick<CreateIssueInput, "projectId" | "cycleId" | "labelIds" | "issueType"> & { milestoneId?: string | null; fieldValues?: Record<string, string>; typeFields?: Record<string, unknown> },
   category: string,
   allocatedPrefix: string,
 ) {
@@ -55,6 +56,10 @@ export function creationGuard(
   if (input.fieldValues && Object.keys(input.fieldValues).length) {
     conditions.push(currentFieldValues("?"));
     values.push(JSON.stringify(input.fieldValues), teamId);
+  }
+  if (input.issueType) {
+    conditions.push(currentIssueType("?", "?", "?"));
+    values.push(teamId, input.issueType, JSON.stringify(input.typeFields));
   }
   return db
     .prepare(

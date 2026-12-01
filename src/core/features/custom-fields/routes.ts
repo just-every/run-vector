@@ -6,6 +6,9 @@ import { readAdministration } from '../administration/read'
 import { administrationId } from '../administration/schema'
 import { SettingsError } from '../settings/repository'
 import { createField, updateField } from './definitions'
+import { z as validation } from 'zod'
+import { issueTypeSettings } from './issue-type-schema'
+import { saveIssueTypeSettings } from './issue-type-settings'
 import { fieldCreateSchema, fieldUpdateSchema } from './schema'
 
 /** A team's fields in Settings (FIELD-001). Each door answers with the refreshed
@@ -24,6 +27,9 @@ export function addCustomFieldRoutes(app: Hono<AppEnvironment>) {
         throw error
       }
     }
+  app.patch('/settings/teams/:id/issue-types', action(
+    validation.object({ settings: issueTypeSettings, expected: issueTypeSettings }).strict(),
+    (c, body) => saveIssueTypeSettings(c.env.DB, c.get('operatorId'), c.req.param('id')!, body.settings, body.expected)))
   app.post('/settings/teams/:id/custom-fields', action(fieldCreateSchema, (c, body) => createField(c.env.DB, c.get('operatorId'), c.req.param('id')!, body)))
   app.patch('/settings/teams/:id/custom-fields/:fieldId', action(fieldUpdateSchema, (c, body) =>
     updateField(c.env.DB, c.get('operatorId'), c.req.param('id')!, c.req.param('fieldId')!, body)))

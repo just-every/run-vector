@@ -1,3 +1,4 @@
+import { IssueTypePicker } from "../../custom-fields/ui/issue-type-picker";
 import { canSelectCycle } from "../../cycles/ui/commitment-choices";
 import { useState } from "react";
 import { ApiError, fetchJson } from "../../../app/api-client";
@@ -185,11 +186,15 @@ export function IssueProperties({
       {picker("Milestone", "milestoneId", issue.milestoneId ?? "",
         options?.milestones.filter(item => item.projectId === issue.project?.id) ?? [],
         "No milestone", !issue.project)}
+      {issue.issueTypes.length > 0 && <IssueTypePicker types={issue.issueTypes} value={issue.issueType}
+        disabled={!writable || !hydrated || busy || conflict}
+        onChange={issueType => void save({ issueType })} />}
       {issue.fields.map((field) => (
         <IssueFieldPicker
           key={field.id}
           field={field}
           value={values?.[field.id]}
+          required={issue.issueTypes.find(type => type.key === issue.issueType)?.requiredFieldIds.includes(field.id)}
           disabled={!writable || !hydrated || busy || conflict || !values}
           onChange={(optionId) => values && void save({ customFields: withFieldValue(values, field.id, optionId) })}
         />

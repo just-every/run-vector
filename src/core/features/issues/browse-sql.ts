@@ -8,6 +8,8 @@ export const browseJoins = `FROM issues i JOIN teams t ON t.id=i.team_id
  LEFT JOIN projects p ON p.id=i.project_id AND p.workspace_id=t.workspace_id
  LEFT JOIN cycles c ON c.id=i.cycle_id AND c.team_id=t.id
  LEFT JOIN project_milestones m ON m.id=i.milestone_id AND m.project_id=p.id
+ LEFT JOIN json_each(t.issue_types_json, '$.types') issue_type ON json_extract(t.issue_types_json, '$.enabled')=1
+   AND json_extract(issue_type.value, '$.key')=i.issue_type
  LEFT JOIN issue_parents link ON link.issue_id=i.id
  LEFT JOIN issues parent ON parent.id=link.parent_issue_id AND EXISTS(SELECT 1 FROM teams pt WHERE pt.id=parent.team_id AND pt.workspace_id=t.workspace_id)`;
 export const blockedSql = `EXISTS(SELECT 1 FROM issue_dependencies d
@@ -27,6 +29,8 @@ export const browseSort: Record<IssueListQuery["sort"], string> = {
   updated: "i.updated_at DESC",
   manual: "i.identifier ASC",
 };
+const typeName = "COALESCE(json_extract(issue_type.value,'$.name'),'No type')";
+const typeKey = "CASE WHEN issue_type.value IS NULL THEN 'none' ELSE json_array(i.issue_type,json_extract(issue_type.value,'$.name')) END";
 export const browseGroup: Record<
   IssueListQuery["grouping"],
   { key: string; name: string; order: string; rowOrder: string }
@@ -74,6 +78,7 @@ export const browseGroup: Record<
     order: "name,key",
     rowOrder: "CASE WHEN parent.id IS NULL THEN 'No parent' ELSE parent.identifier||': '||parent.title END,COALESCE(parent.id,'none')",
   },
+  type: { key: typeKey, name: typeName, order: "name,key", rowOrder: `${typeName},${typeKey}` },
   team: {
     key: "t.id",
     name: "t.name",

@@ -1,6 +1,7 @@
 import type { Administration } from '../../administration/schema';
 import { teamAccess } from '../../settings/ui/team-access';
 import { AddField } from './add-field';
+import { TeamIssueTypes } from './team-issue-types';
 import { FieldRow } from './field-row';
 import './fields.css';
 
@@ -16,5 +17,6 @@ export function TeamFields({ data, team }: { data: Administration; team: Team })
       ? team.customFields.map(field => <FieldRow key={field.id} team={team} field={field} editable={editable} />)
       : <p className="field-hint">This team has no custom fields yet.</p>}
     {editable ? <AddField team={team} /> : !team.archivedAt && <p className="field-hint">Only this team’s owners and Admins change its fields.</p>}
+    <TeamIssueTypes key={JSON.stringify(team.issueTypes)} team={team} editable={editable} />
   </div>;
 }

@@ -1,3 +1,4 @@
+import { issueTypeKey, issueTypeDefinition } from "../../custom-fields/issue-type-schema";
 import { z } from "zod";
 
 const personSchema = z.object({ id: z.string(), name: z.string() });
@@ -44,6 +45,8 @@ export const issueDetailSchema = z.object({
   expectedOutcome: z.string().nullable(),
   customerImpact: z.string().nullable(),
   customFields: z.unknown(),
+  issueType: issueTypeKey.nullable().default(null),
+  issueTypes: z.array(issueTypeDefinition).default([]),
   /** FIELD-001: the typed fields of the issue's team, with their options. */
   fields: z.array(z.object({ id: z.string(), name: z.string(), options: z.array(z.object({ id: z.string(), name: z.string() })) })),
   team: z.object({

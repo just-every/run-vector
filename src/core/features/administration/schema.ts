@@ -8,6 +8,7 @@ import {
 import { z } from "zod";
 import { housekeepingSchema } from "../housekeeping/schema";
 import { cycleReportSchema } from "../cycle-report/schema.ts";
+import { issueTypeSettings } from "../custom-fields/issue-type-schema";
 import { customFieldSchema } from "../custom-fields/schema";
 
 export const administrationId = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/);
@@ -182,6 +183,7 @@ export const administrationSchema = z.object({
       autoCycleCompleted: z.boolean(),
       statuses: z.array(administrationStatusSchema),
       customFields: z.array(customFieldSchema),
+      issueTypes: issueTypeSettings,
       membershipMode: z.enum(["open","invite_only"]),
       requestsEnabled: z.boolean(),
       joinRequests: z.array(z.object({requesterId:z.string(),name:z.string(),state:z.enum(["pending","approved","declined"])})),

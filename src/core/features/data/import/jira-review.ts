@@ -19,7 +19,7 @@ const actions:Record<string,string>={
  assignee:'Explicit active existing operator mapping; blank is unassigned; unmapped tokens are omitted.',
  created:'Vector created time.',updated:'Vector updated time.', 'start date':'Vector calendar start date.', 'due date':'Vector calendar due date.',resolved:'Source Resolved supplies Vector completion time for Completed issues; missing values require an explicit fallback policy.',
  labels:'Exact existing label name, once per issue; missing labels are errors. No automatic creation.',
- 'issue type':'Epic becomes an ordinary issue labelled epic (existing label required); every other type is retained only. In-file Parent references become parent relationships in Vector, including subtasks.',
+ 'issue type':'An explicit mapping chooses an enabled Vector type and any required field values. An unmapped Epic keeps the existing epic-label import behavior; other unmapped types stay in the original.',
  sprint:'Last NONEMPTY listed occurrence may map to an exact-name existing open cycle in the same team. Earlier occurrences are rolled over in Jira. Terminal issues cannot join cycles.',
  'story point estimate':'Vector estimate of 1–100 points; takes precedence over original seconds.',
  'original estimate':'Explicit seconds-per-estimate-point policy only, with exact integer 1–100 result and no rounding; otherwise retained only.',
@@ -52,7 +52,7 @@ export function buildJiraReview(records:SourceRecord[],input:ImportInput,errors:
   const exactField=`${column.header} [column ${column.column}]`;
   const problem=(errorsByRow.get(row)??[]).find(item=>columnsByDiagnostic.get(item)?.includes(column.column));
   const omission=(omissionsByRow.get(row)??[]).find(item=>columnsByDiagnostic.get(item)?.includes(column.column));
-  const occurrence:JiraOccurrence={row,sourceId:record.sourceId,sourceKey,column:column.column,value:column.value,action:problem?'error':omission&&omission.code!=='jira_attachment_bytes_absent'?'not_imported':name==='status category'?'review_only':'planned',reason:problem?.message??omission?.message??concept.action};
+  const occurrence:JiraOccurrence={row,sourceId:record.sourceId,sourceKey,column:column.column,value:column.value,action:problem?'error':omission&&omission.code!=='jira_attachment_bytes_absent'?'not_imported':name==='status category'?'review_only':'planned',reason:problem?.message??omission?.message??(name==='issue type'&&ownEntry(input.jira?.issueTypes,column.value.trim()) ? 'Confirmed mapping to type key '+ownEntry(input.jira?.issueTypes,column.value.trim())!.type+'.' : concept.action)};
   if(name==='comment'||name==='attachment') {
    const [time,author='',...parts]=column.value.split(';');
    occurrence.metadata=name==='comment'?{time,author,body:parts.join(';')}:{time,author,filename:parts[0],url:parts.slice(1).join(';')};

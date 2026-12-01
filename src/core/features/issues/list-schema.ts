@@ -75,6 +75,7 @@ export const issueListQuerySchema = z
         "milestone",
         "parent",
         "team",
+        "type",
       ])
       .default("none"),
     revision: z.string().max(200).default(""),

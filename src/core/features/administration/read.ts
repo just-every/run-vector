@@ -10,6 +10,7 @@ import {
 import { calculateCycleProgress } from "../cycles/progress";
 import { readCycleReport } from "../cycle-report/read";
 import { SettingsError } from "./transaction";
+import { readIssueTypeSettings } from "../custom-fields/issue-type-schema";
 import { teamFieldsStatement, fieldProjection } from "../custom-fields/read";
 
 const cycleColumns =
@@ -25,6 +26,7 @@ export async function readAdministration(db: D1Database, actor: string) {
       db
         .prepare(
           `SELECT t.id,t.name,CASE WHEN reader.role IN('owner','admin') OR EXISTS(SELECT 1 FROM teams visible_parent WHERE visible_parent.id=t.parent_team_id) THEN t.parent_team_id ELSE NULL END AS parentTeamId,t.workflow_inherited AS workflowInherited,t.permissions_inherited AS permissionsInherited,t.hierarchy_version AS hierarchyVersion,CASE WHEN ${visibleTeam('reader','t.id')} THEN t.identifier_prefix ELSE '' END AS identifierPrefix,t.is_private AS isPrivate,${visibleTeam('reader','t.id')} AS canRead,
+      CASE WHEN ${visibleTeam('reader','t.id')} THEN t.issue_types_json END AS issueTypesJson,
       CASE WHEN reader.role IN('owner','admin') OR ${visibleTeam('reader','t.id')} THEN (SELECT count(*) FROM main.issues i WHERE i.team_id=t.id) ELSE NULL END AS issueCount,t.archived_at AS archivedAt,t.cycles_enabled AS cyclesEnabled,t.auto_cycle_started AS autoCycleStarted,t.auto_cycle_completed AS autoCycleCompleted,
       CASE WHEN t.is_private=1 THEN 'invite_only' ELSE t.membership_mode END AS membershipMode,t.requests_enabled AS requestsEnabled,t.settings_permission AS settingsPermission,t.planning_permission AS planningPermission,
       NOT EXISTS(SELECT 1 FROM team_issue_history h WHERE h.team_id=t.id) AS prefixEditable
@@ -106,6 +108,7 @@ export async function readAdministration(db: D1Database, actor: string) {
       autoCycleStarted: Boolean(t.autoCycleStarted),
       autoCycleCompleted: Boolean(t.autoCycleCompleted),
       statuses: statuses.results.filter((s) => s.teamId === t.id),
+      issueTypes: readIssueTypeSettings(t.issueTypesJson as string | null),
       customFields: fields.filter((field) => field.teamId === t.id),
       members: members.results.filter((m) => m.teamId === t.id).map(({ operatorId, role }) => ({ operatorId, role })),
       departedAssignments: departed.results.filter((d) => d.teamId === t.id).map(({ teamId: _team, ...issue }) => issue),

@@ -1,5 +1,6 @@
 import seed from '../../../../seed.json'
 import { z } from 'zod'
+import { issueTypeKey } from '../custom-fields/issue-type-schema'
 
 const id = z.string().length(26)
 const nullableId = id.nullable()
@@ -21,6 +22,7 @@ export const createIssueInputSchema = z.object({
   dueDate: z.string().date().nullable().optional().default(null),
   expectedOutcome: optionalText.default(null),
   customerImpact: optionalText.default(null),
+  issueType: issueTypeKey.nullable().optional(),
   customFields: z.record(z.string(), z.unknown()).default({}),
 }).strict().refine((value) => !value.startDate || !value.dueDate || value.startDate <= value.dueDate, {
   message: 'Start date must be on or before due date.', path: ['startDate'],
