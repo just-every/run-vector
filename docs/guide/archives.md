@@ -20,7 +20,7 @@ An archive is still a full copy of your workspace, so keep it somewhere private.
 
 ## Restore into a new installation
 
-1. Install Vector in a new folder, as in [Run it on your computer](install.md), but do not run setup yet.
+1. Clone the revision that produced the archive into a new folder and run `rer install` there. Leave setup and development until after import so the destination stays empty.
 2. Copy the archive into that folder's `exports` folder, then restore it:
 
    ```sh
@@ -34,7 +34,7 @@ An archive is still a full copy of your workspace, so keep it somewhere private.
    rer dev
    ```
 
-A restore only goes into an empty installation; it never overwrites one that holds data.
+A restore only goes into an empty installation. For a recovery rehearsal, [export and compare before starting the destination](../ARCHIVES.md#rehearse-a-local-restore). Use the adapted source if your workspace has custom branding or code.
 
 ## Before your team starts again
 

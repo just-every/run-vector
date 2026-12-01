@@ -15,6 +15,50 @@ wrong schema/product, unsafe values, missing files, unexpected data or unresolve
 references refuse. Restore requires an empty native destination apart from the
 documented migration and derived bookkeeping tables.
 
+## Rehearse a local restore
+
+Record the Git SHA of the running source and keep its original settings and
+installation-key custody separately. Stop that checkout's development process
+before exporting. A native archive is the portable backup of records and file
+bytes. For an infrastructure rollback keep the matching D1 and R2 snapshots from
+the same stopped point as well.
+
+In the source checkout:
+
+```sh
+git rev-parse HEAD
+rer export --target local --output exports/before-upgrade.jsonl --non-interactive
+```
+
+Create a new checkout of that exact revision in a separate folder. Run
+`rer install`, then put an owner-only copy of the archive at
+`exports/before-upgrade.jsonl` inside the destination. Leave that checkout's
+database and FILES bucket empty. The first `rer setup` or `rer dev` creates
+records and makes it ineligible for import. Run:
+
+```sh
+rer import --target local --input exports/before-upgrade.jsonl --yes --non-interactive
+rer export --target local --output exports/after-restore.jsonl --non-interactive
+node scripts/data/compare-archives.mjs exports/before-upgrade.jsonl exports/after-restore.jsonl
+```
+
+If the matching revision predates the comparison script, run it from the new
+source with two absolute archive paths. It verifies both archives, compares
+portable rows and file bytes and metadata, and allows the destination's one
+new restore audit receipt. It prints counts only. Re-export before setup so
+later workspace activity does not change the comparison. If the target added
+migrations, use a matching-revision comparison first, then verify the migrated
+data through the candidate app.
+
+Run `rer setup --owner-email EMAIL --port PORT --non-interactive` with the
+historical owner's email and a free local port, then `rer dev`. Use the new
+checkout's private entry. Check an issue through Search, read and download its
+attachment, and check a workspace setting. In **Settings → Restore**, review
+members before allowing fresh sign-ins. Keep future effects held during a
+rehearsal. Keep archive files and their checksums in private storage.
+
+## Transfer behavior
+
 A local export or import first reads the database's migration ledger. A database
 Run Edit Run Platform migrated records its migrations in `rer_migrations`, which
 Wrangler cannot read, so Platform's runner stays its only migration authority:

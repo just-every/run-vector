@@ -1,0 +1,46 @@
+diff --git a/public/rer-theme.css b/public/rer-theme.css
+index 1490e204..8d8c1c8a 100644
+--- a/public/rer-theme.css
++++ b/public/rer-theme.css
+@@ -19,2 +19,2 @@
+-  --rer-focus: #2446dc;
+-  --rer-accent: #171a20;
++  --rer-focus: #24574a;
++  --rer-accent: #24574a;
+diff --git a/src/branding.json b/src/branding.json
+index 339a6633..a092d150 100644
+--- a/src/branding.json
++++ b/src/branding.json
+@@ -1 +1 @@
+-{"name":"Vector","color":"#171a20"}
++{"name":"Northwind Freight","color":"#24574a"}
+diff --git a/src/core/app/public/sign-in-page.tsx b/src/core/app/public/sign-in-page.tsx
+index fb11364b..e88af7cb 100644
+--- a/src/core/app/public/sign-in-page.tsx
++++ b/src/core/app/public/sign-in-page.tsx
+@@ -56 +56 @@ export function SignInPage({ providerLinks = [], loginHint = '' }: { loginHint?:
+-        <h1 id="sign-in-heading">Sign in to your workspace</h1>
++        <h1 id="sign-in-heading">Sign in to Northwind Dispatch</h1>
+@@ -58 +58 @@ export function SignInPage({ providerLinks = [], loginHint = '' }: { loginHint?:
+-          Use your invited email address to receive a single-use sign-in link.
++          Use your dispatch or carrier email to receive a single-use sign-in link.
+diff --git a/src/core/features/first-run/page.tsx b/src/core/features/first-run/page.tsx
+index 75541107..0ff762cf 100644
+--- a/src/core/features/first-run/page.tsx
++++ b/src/core/features/first-run/page.tsx
+@@ -17 +17 @@ export function FirstRunPage({state}:{state:FirstRunState}) {
+-  return <Door drawing={<TeamDrawing team={state.team} prefix={state.prefix}/>}><p className="vx-door-kicker">Your workspace</p><h1>{state.completed ? 'Your workspace is ready' : 'Finish setting up Vector'}</h1>
++  return <Door drawing={<TeamDrawing team={state.team} prefix={state.prefix}/>}><p className="vx-door-kicker">Your workspace</p><h1>{state.completed ? 'Your workspace is ready' : 'Finish setting up Northwind Freight'}</h1>
+diff --git a/src/ext/config.ts b/src/ext/config.ts
+index df462a41..0f055f75 100644
+--- a/src/ext/config.ts
++++ b/src/ext/config.ts
+@@ -5 +5 @@ export const productConfig = {
+-  productName: 'Vector',
++  productName: 'Northwind Freight',
+@@ -9 +9 @@ export const productConfig = {
+-      accent: '#2446dc',
++      accent: '#24574a',
+@@ -16 +16 @@ export const productConfig = {
+-      accent: '#8ea4ff',
++      accent: '#8ecbb7',

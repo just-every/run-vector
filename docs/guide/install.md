@@ -56,7 +56,7 @@ Without `--environment NAME`, `rer deploy`, `rer signin` and `rer deploy --remov
 
 ## Update and remove
 
-To update, run these from the checkout that deployed Vector:
+If you changed Vector’s source, [merge and verify the next release in a candidate checkout](../ADAPTED-UPGRADES.md) before adopting it. For an unmodified checkout, back up first and run these from the checkout that deployed Vector:
 
 ```sh
 git pull --ff-only
