@@ -8,6 +8,8 @@ import type { ImportInput, ImportPreview } from '../../src/core/features/data/im
 import type { ImportReport } from '../../src/core/features/data/import/report'
 import type { IssueListData } from '../../src/core/features/issues/list-schema'
 import { createUlid } from '../../src/core/shared/ids'
+import { createApiApp } from '../../src/core/app/api'
+import { bindings, origin } from './base-auth-fixture'
 
 it(contractTitle('ISSUE-021', 'team issue types require Severity, group the list and explicitly map Jira types'), async () => {
   const { team, people: { owner, member }, initial } = await roleWorkspace()
@@ -131,12 +133,19 @@ it(contractTitle('ISSUE-021', 'team issue types require Severity, group the list
     env.DB.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) VALUES(?,'Foreign workspace','UTC','now','now')").bind(foreignWorkspace),
     env.DB.prepare('UPDATE teams SET workspace_id=? WHERE id=?').bind(foreignWorkspace, foreign.id),
   ])
-  expect((await owner.call('/issues/' + foreignIssue.identifier)).status).toBe(404)
-  expect((await owner.call(foreignPath, 'PATCH', { expected: foreignSettings, settings: expected })).status).toBe(404)
-  const crossWorkspace = await json(owner.call('/issues?grouping=type')) as IssueListData
+  // The install bootstrap refuses a database with two workspaces. Exercise the
+  // mounted API's own admission against the synthetic second workspace.
+  const api = createApiApp()
+  const scoped = (path: string, method = 'GET', body?: unknown) => api.request(origin + path, {
+    method, headers: { Host: new URL(origin).host, Origin: origin, Cookie: owner.cookie, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }, bindings)
+  await json(scoped('/issues/' + foreignIssue.identifier), 404)
+  await json(scoped(foreignPath, 'PATCH', { expected: foreignSettings, settings: expected }), 404)
+  const crossWorkspace = await json(scoped('/issues?grouping=type')) as IssueListData
   expect(crossWorkspace.issues.map(issue => issue.identifier)).not.toContain(foreignIssue.identifier)
   expect(crossWorkspace.allGroups.map(group => group.name)).not.toContain('Foreign feature name')
-  const foreignReview = await preview({ ...completeInput, defaults: { team: foreign.id } })
+  const foreignReview = await json(scoped('/data/import/preview', 'POST', { ...completeInput, defaults: { team: foreign.id } })) as ImportPreview
   expect(foreignReview.ready).toBe(false)
   expect(foreignReview.errors).toContainEqual(expect.objectContaining({ field: 'team', code: 'invalid_field' }))
 }, 120_000)

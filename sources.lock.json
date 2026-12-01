@@ -9882,7 +9882,7 @@
       "executable": false
     },
     "tests/worker/issue-types.test.ts": {
-      "sha256": "4becbb25ad7b10407e7ca58e3e6a4273a01a131e04a08553d43b308c22ddfcea",
+      "sha256": "593787fe145251fcb161b1c43c01481764bd208b4e28ebd9cb5af80048dffb8a",
       "executable": false
     },
     "tests/worker/issue-undo.test.ts": {
