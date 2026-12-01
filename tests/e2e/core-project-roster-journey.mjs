@@ -33,18 +33,25 @@ export async function projectRosterJourney({ page, context, memberPage, memberCo
 
   await navigate('/app/projects');
   await expect(page.getByRole('link', { name: 'Open ' + other, exact: true })).toBeVisible();
-  const saved = page.waitForResponse(response => new URL(response.url()).pathname === '/api/preferences/projects' && response.request().method() === 'PUT');
-  await page.getByLabel('Project member', { exact: true }).selectOption(member.operatorId);
-  assert.equal((await saved).status(), 200);
+  const memberFilter = page.getByLabel('Project member', { exact: true });
+  async function filterByMember(value) {
+    await expect(memberFilter).toBeEnabled();
+    const [saved] = await Promise.all([
+      page.waitForResponse(response => new URL(response.url()).pathname === '/api/preferences/projects' && response.request().method() === 'PUT'),
+      memberFilter.selectOption(value),
+    ]);
+    assert.equal(saved.status(), 200);
+  }
+  await filterByMember(member.operatorId);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await navigate('/app/projects');
-    await expect(page.getByLabel('Project member', { exact: true })).toHaveValue(member.operatorId);
+    await expect(memberFilter).toHaveValue(member.operatorId);
     await expect(page.getByRole('link', { name: 'Open ' + name, exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open ' + other, exact: true })).toHaveCount(0);
     await capture('PROJ-014', 'project-member-filter-' + width, page);
   }
-  await page.getByLabel('Project member', { exact: true }).selectOption('all');
+  await filterByMember('all');
   await expect(page.getByRole('link', { name: 'Open ' + other, exact: true })).toBeVisible();
 
   await beforePrivateNavigation(memberPage, base + projectPage);

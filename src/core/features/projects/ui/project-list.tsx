@@ -88,7 +88,7 @@ export function ProjectList({
         <label>Project lead<select aria-label="Filter project lead" disabled={!ready} value={filters.lead} onChange={event=>onFiltersChange({...filters,lead:event.target.value})}>
           <option value="all">All leads</option>{administration.operators.map(operator=><option key={operator.id} value={operator.id}>{operator.name}</option>)}
         </select></label>
-        <label>Project member<select disabled={!ready} value={filters.member} onChange={event=>onFiltersChange({...filters,member:event.target.value})}>
+        <label>Project member<select aria-label="Project member" disabled={!ready} value={filters.member} onChange={event=>onFiltersChange({...filters,member:event.target.value})}>
           <option value="all">All members</option>
           {filters.member !== "all" && !administration.operators.some(operator => operator.id === filters.member) &&
             <option value={filters.member}>Saved member</option>}

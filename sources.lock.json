@@ -6994,7 +6994,7 @@
       "executable": false
     },
     "src/core/features/projects/ui/project-list.tsx": {
-      "sha256": "45af86da70e545067dbfe8f85122c0f4cb5477f5eb693e7c05413ac7677ae964",
+      "sha256": "8983f371cc6a0e70c654ac19ca8b230363bbe8560f9946c0ad1462e393a7d28c",
       "executable": false
     },
     "src/core/features/projects/ui/project-members.tsx": {
@@ -8734,7 +8734,7 @@
       "executable": false
     },
     "tests/e2e/core-project-roster-journey.mjs": {
-      "sha256": "77d9dc83a7aca36f1c2755665e9870479659dddacf3f0e12da5a6f7fadc64cae",
+      "sha256": "fcfda2c14037f4da759534ba1bf157b429cc59090b7cd9ae5ec0a1e1cfa140f1",
       "executable": false
     },
     "tests/e2e/core-related-journey.mjs": {
