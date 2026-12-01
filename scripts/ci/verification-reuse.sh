@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Reuse only the newest same-repository PUSH run of this workflow. PR merge
-# refs and subset dispatches cannot establish landing evidence.
+# Reuse only the newest same-repository push run of this workflow.
 set -euo pipefail
 wf="${WF_REF%@*}"; wf="${wf##*/}"
 newest_push() {
@@ -14,16 +13,4 @@ if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ] && green "$GITHUB_SHA"; t
 # C3 (exact): identical parent tree, with green push evidence for that parent.
 if [ "$skip" = false ] && [ "$EVENT" = push ] && parent=$(git rev-parse -q --verify HEAD~1) \
    && [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'HEAD~1^{tree}')" ] && green "$parent"; then skip=true; fi
-# C2: a same-repository PR may skip only after its head's push is green.
-# Missing, red, fork, API-error and dispatch-only evidence run in full.
-if [ "$EVENT" = pull_request ] && [ "$SAME_REPO" = true ]; then
-  for _ in $(seq 1 50); do
-    state=$(newest_push "$PR_HEAD")
-    case "$state" in
-      'completed success') skip=true; break ;;
-      ''|completed\ *) break ;;
-      *) sleep 30 ;;
-    esac
-  done
-fi
 echo "skip=$skip" >> "$GITHUB_OUTPUT"

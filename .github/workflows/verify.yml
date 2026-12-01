@@ -8,12 +8,11 @@ on:
         options: [full]
         default: full
   push:
-    branches: [main, 'cloud/**']
-  pull_request:
+    branches: ['**']
 permissions:
   contents: read
 concurrency:
-  group: verify-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.event.pull_request.number || github.ref }}
+  group: verify-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   plan:
@@ -36,8 +35,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
-          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
           WF_REF: ${{ github.workflow_ref }}
         run: bash scripts/ci/verification-reuse.sh
       - id: plan

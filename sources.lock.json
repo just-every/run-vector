@@ -470,7 +470,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "af31d374d1bf42687a9b8b5f8296ba69bae941ce7d3a74c9c904d2a92611bbc0",
+      "sha256": "835e145f5f67e8331af6e8aeb90f27e184bc7a66b745841c63f45bd4be519bf4",
       "executable": false
     },
     ".gitignore": {
@@ -2726,7 +2726,7 @@
       "executable": false
     },
     "scripts/ci/verification-reuse.sh": {
-      "sha256": "a681efca2e74d9cd925459d880203e09a6ff289f1a60dd7ad7f01b4bf632376d",
+      "sha256": "52f938d41f7a187ba08d3ef88dbf1769130047e5bfa7bbb664ece035ba16adfb",
       "executable": false
     },
     "scripts/contract-docs.mjs": {
