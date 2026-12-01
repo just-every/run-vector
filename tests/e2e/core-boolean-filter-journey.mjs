@@ -13,7 +13,7 @@ export async function booleanFilterJourney({ page, context, base, state, sql, ev
   const privateTeam = (await owner('/settings/teams', 'POST', { name: marker + '-private', identifierPrefix: 'D' + prefix, isPrivate: true })).teams.find(t => t.name === marker + '-private');
   const issues = [];
   for (const [teamId, priority, suffix, dueDate] of [
-    [team.id, 'high', 'high', '2020-01-01'], [outside.id, 'urgent', 'urgent'], [team.id, 'low', 'low'],
+    [team.id, 'high', 'high'], [outside.id, 'urgent', 'urgent', '2020-01-01'], [team.id, 'low', 'low'],
     [team.id, 'high', 'blocked-high'], [team.id, 'urgent', 'blocked-urgent'], [privateTeam.id, 'urgent', 'private'],
   ]) issues.push(await owner('/issues', 'POST', { teamId, priority, title: marker + '-' + suffix, dueDate }, 201));
   for (const blocked of issues.slice(3, 5)) {
@@ -55,17 +55,17 @@ export async function booleanFilterJourney({ page, context, base, state, sql, ev
     await rows(member, issues.slice(0, 5));
     await current.locator('.boolean-filters > summary').click();
     const bar = current.getByRole('combobox', { name: 'Filter expression', exact: true });
-    const dateExpression = 'priority=high AND due before next Friday';
+    const dateExpression = 'priority=urgent AND due before next Friday';
     await bar.fill(dateExpression);
     await bar.press('Enter');
     await current.waitForURL(url => url.searchParams.get('expression') === dateExpression);
-    await rows(member, [issues[0]]);
+    await rows(member, [issues[1]]);
     const builder = current.locator('.boolean-filters details > summary');
     await builder.click();
     await current.getByRole('combobox', { name: 'Weekday 1.2', exact: true }).selectOption('monday');
     await current.getByRole('button', { name: 'Apply menu filter', exact: true }).click();
-    await current.waitForURL(url => url.searchParams.get('expression') === '(priority=high AND due before next Monday)');
-    await rows(member, [issues[0]]);
+    await current.waitForURL(url => url.searchParams.get('expression') === '(priority=urgent AND due before next Monday)');
+    await rows(member, [issues[1]]);
     await builder.click();
     await bar.fill('(priority=high OR priority=urgent)');
     await bar.pressSequentially(' AND (NOT blocked AND updated in the last 14 days)');
