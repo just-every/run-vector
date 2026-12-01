@@ -9,7 +9,8 @@ export async function blockerEtas(db: D1Database, actor: string, identifier: str
   const issue = await requireIssueAccess(db, identifier, actor);
   const result = await db.prepare(`SELECT blocker.identifier,f.id,f.promised_date promisedDate,f.settled_at settledAt
     FROM ${blockerPairs} LEFT JOIN blocker_eta_followups f ON ${currentBlockerEta}
-    WHERE blocked.id=? AND requester.id=? AND ${eligibleBlockerPair} ORDER BY blocker.identifier`)
+    WHERE blocked.id=? AND requester.id=? AND (f.id IS NOT NULL OR (${eligibleBlockerPair}))
+    ORDER BY blocker.identifier`)
     .bind(issue.id, actor).all<BlockerEtaList['blockers'][number]>();
   return { blockers: result.results };
 }

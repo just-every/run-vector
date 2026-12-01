@@ -97,6 +97,11 @@ contractWith(it, 'PUSH-006', 'withholds the ETA reply and scheduled follow-up af
   expect((await pair.promise(id, date)).status).toBe(404);
   await tick(date + 'T12:00:00.000Z');
   expect((await f.notices()).filter(item => item.eventId.startsWith('blocker-eta-reminder:'))).toHaveLength(0);
+  expect(await ok(await f.call(pair.path))).toMatchObject({ blockers: [{ id, promisedDate: date, settledAt: null }] });
+  await ok(await f.call(pair.path + '/' + id, 'DELETE'));
+  await ok(await f.call('/settings/teams/' + team.id + '/privacy', 'PUT', { isPrivate: false }));
+  await tick(date + 'T12:01:00.000Z');
+  expect((await f.notices()).filter(item => item.eventId.startsWith('blocker-eta-reminder:'))).toHaveLength(0);
 });
 
 contractWith(it, 'PUSH-006', 'stopping the follow-up or clearing the blocker cancels a promised reminder', async () => {
