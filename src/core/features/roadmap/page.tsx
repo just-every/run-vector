@@ -4,10 +4,10 @@ import {Tooltip} from '../../ui/tooltip';
 import {roadmapSchema,type Placement,type RoadmapProject} from './schema';
 import {dayAt,dayNumber,roadmapGeometry,shiftDate,type Zoom} from './placement';
 import {RoadmapEditor,type PlanningChange} from './editor';
+import {projectCategoryNames} from '../projects/status';
 import './roadmap.css';
 
 type Drag = {project:RoadmapProject;mode:'body'|'startDate'|'targetDate'|'unscheduled';grabDay:number};
-const statusNames={planned:'Planned',active:'Active',completed:'Completed',canceled:'Canceled'};
 export function RoadmapPage() {
   const resource=useApiResource('/api/roadmap',roadmapSchema,5000);
   const [zoom,setZoom]=useState<Zoom>('month'),[editing,setEditing]=useState<string|null>(null);
@@ -59,7 +59,9 @@ export function RoadmapPage() {
     return project.startDate&&project.targetDate?project.startDate+' to '+project.targetDate:project.targetDate?'Target '+project.targetDate:project.startDate?'From '+project.startDate+' · Open end':'Unscheduled';
   }
   function label(project:RoadmapProject) {
-    return <div className="roadmap-label"><a href={'/app/projects/'+project.id}>{project.name}</a><span>{statusNames[project.lifecycle]} · {project.priority} priority</span>
+    const {name,category}=project.status;
+    const statusLabel=category==='paused'&&name!==projectCategoryNames.paused ? name+' (Paused)' : name;
+    return <div className="roadmap-label"><a href={'/app/projects/'+project.id}>{project.name}</a><span>{statusLabel} · {project.priority} priority</span>
       {project.labelIds.length>0&&<span>{project.labelIds.map(id=>data!.labels.find(l=>l.id===id)?.name).filter(Boolean).join(', ')}</span>}
       {data!.canEdit&&<button disabled={busy} onClick={()=>{setEditing(project.id);setError('');}}>Edit planning<span className="sr-only"> for {project.name}</span></button>}
     </div>;
@@ -89,9 +91,10 @@ export function RoadmapPage() {
                 {label(project)}
                 <div className="roadmap-track" onDragOver={event=>{if(drag.current&&!busy)event.preventDefault();}} onDrop={drop} role="group" aria-label={'Timeline dates for '+project.name}>
                   <span className="roadmap-today" style={{left:geometry.position(data.today)+'%'}} role="img" aria-label={'Today '+data.today}/>
-                  {project.placement.kind==='unscheduled'?<span className="roadmap-no-dates">Unscheduled</span>:<div className={'roadmap-mark roadmap-mark--'+project.placement.kind+' roadmap-mark--'+project.lifecycle+(project.startDate&&project.startDate===project.targetDate?' roadmap-mark--single-day':'')} style={position(project.placement)}>
+                  {project.placement.kind==='unscheduled'?<span className="roadmap-no-dates">Unscheduled</span>:<div className={'roadmap-mark roadmap-mark--'+project.placement.kind+' roadmap-mark--'+project.status.category+(project.startDate&&project.startDate===project.targetDate?' roadmap-mark--single-day':'')} style={position(project.placement)}>
+                    {project.status.category==='paused'&&<span className="roadmap-pause-marker" aria-label="Paused" role="img">Ⅱ</span>}
                     {data.canEdit?<>
-                      <Tooltip label="Move project"><button className="roadmap-body" disabled={busy} draggable={!busy} onDragStart={event=>begin(event,project,'body')} onDragEnd={()=>{drag.current=null;}} onKeyDown={event=>moveKey(event,project)} aria-label={'Move '+project.name+' · '+dates(project)}>{project.placement.kind==='diamond'?'◆':<span className="sr-only">{statusNames[project.lifecycle]}</span>}</button></Tooltip>
+                      <Tooltip label="Move project"><button className="roadmap-body" disabled={busy} draggable={!busy} onDragStart={event=>begin(event,project,'body')} onDragEnd={()=>{drag.current=null;}} onKeyDown={event=>moveKey(event,project)} aria-label={'Move '+project.name+' · '+dates(project)}>{project.placement.kind==='diamond'?'◆':null}</button></Tooltip>
                       {project.startDate&&<Tooltip label="Drag start date"><button className="roadmap-handle roadmap-handle--start" aria-label={'Drag start date for '+project.name} disabled={busy} draggable={!busy} onDragStart={event=>begin(event,project,'startDate')} onDragEnd={()=>{drag.current=null;}} onClick={()=>setEditing(project.id)}>‹</button></Tooltip>}
                       {project.targetDate&&project.placement.kind!=='diamond'&&<Tooltip label="Drag target date"><button className="roadmap-handle roadmap-handle--target" aria-label={'Drag target date for '+project.name} disabled={busy} draggable={!busy} onDragStart={event=>begin(event,project,'targetDate')} onDragEnd={()=>{drag.current=null;}} onClick={()=>setEditing(project.id)}>›</button></Tooltip>}
                     </>:<span className="roadmap-read-mark" role="img" aria-label={dates(project)}>{project.placement.kind==='diamond'?'◆':''}</span>}

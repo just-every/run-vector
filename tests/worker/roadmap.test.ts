@@ -17,6 +17,9 @@ it('roadmap places visible projects and initiatives and fences every planning ch
       return project;
     };
     const both=await create('synthetic-vector-2020',{startDate:'2027-02-01',targetDate:'2027-02-20'});
+    const withPause=await f.mutate('/settings/project-statuses','POST',{category:'paused',name:'On hold',color:'#92400e'});
+    const paused=withPause.projectStatuses.find(status=>status.name==='On hold')!;
+    await f.mutate('/settings/projects/'+both.id,'PATCH',{statusId:paused.id});
     const target=await create('synthetic-vector-2021',{targetDate:'2027-02-18'});
     const start=await create('synthetic-vector-2022',{startDate:'2027-02-02'});
     const none=await create('synthetic-vector-2023');
@@ -34,6 +37,7 @@ it('roadmap places visible projects and initiatives and fences every planning ch
     const row=(id:string)=>data.projects.find(p=>p.id===id)!;
     expect(data).toMatchObject({today:'2027-02-08',timezone:'UTC',canEdit:true});
     expect(row(both.id).placement).toEqual({kind:'interval',start:'2027-02-01',end:'2027-02-20'});
+    expect(row(both.id).status).toEqual(paused);
     expect(row(target.id).placement).toEqual({kind:'diamond',start:'2027-02-18',end:'2027-02-18'});
     expect(row(start.id).placement).toEqual({kind:'open',start:'2027-02-02',end:'2027-02-08'});
     expect(row(future.id).placement).toEqual({kind:'open',start:'2027-03-01',end:'2027-03-01'});

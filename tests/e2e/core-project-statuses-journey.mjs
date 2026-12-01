@@ -75,5 +75,16 @@ export async function projectStatusesJourney({ page, runtime, capture, clause })
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.getByRole('button', { name: 'Reset filters', exact: true }).click();
     await settleReads(page);
+
+    await visit('/app/roadmap');
+    const wide = page.viewportSize().width > 700;
+    const roadmapProject = page.locator(wide
+      ? `[data-roadmap-project="${overdue.id}"]` : `[data-roadmap-list-project="${overdue.id}"]`);
+    await roadmapProject.getByText('Paused · none priority', { exact: true }).waitFor();
+    if (wide) {
+      const bar = roadmapProject.locator('.roadmap-mark--paused');
+      await bar.getByRole('img', { name: 'Paused', exact: true }).waitFor();
+      assert.match(await bar.evaluate(element => getComputedStyle(element).backgroundImage), /^repeating-linear-gradient/);
+    }
   });
 }

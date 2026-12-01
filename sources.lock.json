@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "58a3609168e95476f079a4b9ad490a288a19a9735ab55b66f5a3596ac218fa26",
+      "sha256": "e78a5bde1ec6b224e640ae81a90a6e26608bf0b32bacb9a004c36b165f8972c9",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "dca4c13efe41e227f21bc9940db1a8fca26ae5485e5c04f147a0c50150f3ff6d",
+      "sha256": "730aa6fe9d14dcf7ec962099bafe76f8c1d5f9ae9a2e4cd517eef3e2568bae14",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "b1b981181097da8c202a5b5c52923f237035adf144d5783e5a042561b22a7e90",
+      "sha256": "86ac20a60774e30ddbac509575c32acff7136a5cb13472f2375d892918a91fac",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -7170,7 +7170,7 @@
       "executable": false
     },
     "src/core/features/roadmap/page.tsx": {
-      "sha256": "e17ce77b01275998f303764ede635758d0ae75859d5df3110d5c57cdd61fc138",
+      "sha256": "16fc9bed5743bdf8517ebbf9f60b80abf514463958398b4cf194bda5926c97d7",
       "executable": false
     },
     "src/core/features/roadmap/placement.ts": {
@@ -7178,11 +7178,11 @@
       "executable": false
     },
     "src/core/features/roadmap/read.ts": {
-      "sha256": "c2d0689b2e075699145f649a3c2a88b55181783d5c14771e366a39e71aac6782",
+      "sha256": "5dc31226945158e2aa90a49078628cb367fd38ef2306204140de2cc4581e14e7",
       "executable": false
     },
     "src/core/features/roadmap/roadmap.css": {
-      "sha256": "ef5b8996fe1d3de27c1ebe34518518e1ff44ceecb61d6729cfbe53e2c5a62164",
+      "sha256": "aeaa5014e6a88e91ce5380221a789feb9c2cbbc1a6cce648fe0c0e912d35b830",
       "executable": false
     },
     "src/core/features/roadmap/routes.ts": {
@@ -7190,7 +7190,7 @@
       "executable": false
     },
     "src/core/features/roadmap/schema.ts": {
-      "sha256": "e303657027feef696f347dee1207a929fc4c6a3b9ece4580e873761bd0211c24",
+      "sha256": "ddccb31c41918799e528dc4a92de1c02b2cc9facfe5b9c58db3a7eb13890e8de",
       "executable": false
     },
     "src/core/features/roles/authority.ts": {
@@ -8738,7 +8738,7 @@
       "executable": false
     },
     "tests/e2e/core-project-statuses-journey.mjs": {
-      "sha256": "c06d2fbc396ad814b2069c4b8fe6eea16f150d81d3bde596349901ca292fa756",
+      "sha256": "7d5f93397e7750ccf5ba7ca336026e1a98854faf4501013947023c2f4db3c0ad",
       "executable": false
     },
     "tests/e2e/core-related-journey.mjs": {
@@ -10146,7 +10146,7 @@
       "executable": false
     },
     "tests/worker/roadmap.test.ts": {
-      "sha256": "f60217f69deba4cfbd692cdf7355eb1bb3664e91199d116956cf916e6470b1f6",
+      "sha256": "30fae8dd9640704abff54189629980efae27e0c7fa0e23fd434b13c15ce21497",
       "executable": false
     },
     "tests/worker/role-door-journey.ts": {
