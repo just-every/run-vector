@@ -26,3 +26,8 @@
 .initiative-node h3 { margin-top:0; }
 .initiative-node[data-depth="2"] { margin-left:12px; }
 .initiative-node[data-depth="3"] { margin-left:24px; }
+.initiative-list .initiative-project { display:block; }
+.initiative-project > p { margin:.35rem 0 .65rem; }
+.initiative-project-facts { display:flex; flex-wrap:wrap; gap:.65rem 1.25rem; margin:0; }
+.initiative-project-facts dt { font-size:var(--app-text-small); color:var(--app-muted); }
+.initiative-project-facts dd { margin:0; }

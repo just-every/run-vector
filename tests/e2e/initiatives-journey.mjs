@@ -1,4 +1,5 @@
 import {leadershipDigestJourney} from './leadership-digest-journey.mjs';
+import {initiativeRollupJourney} from './initiative-rollup-journey.mjs';
 import {mkdtempSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -57,6 +58,7 @@ const r=await client.fetch(base+'/api'+path,{method,headers:{Origin:base},data})
   await page.getByRole('button',{name:'Subscribe to initiative',exact:true}).click();assert.equal((await subscribed).status(),201);await page.getByRole('button',{name:'Unsubscribe from initiative',exact:true}).waitFor();
   if(width===1440){await page.locator('header').getByText('Planned · Owner:',{exact:false}).waitFor();await capture('initiative-planned');}
   await capture('initiative-three-level-hierarchy');
+  await initiativeRollupJourney({page,base,root,child,projects,team,call,capture});
   await navigate(page,base+'/app/settings/connections');
   const panel=page.locator('.channel-settings');await panel.getByRole('heading',{name:'Slack and Discord channels',exact:true}).waitFor();
   await call('/settings/integrations/slack','POST',{botToken:'synthetic-vector-1820'});

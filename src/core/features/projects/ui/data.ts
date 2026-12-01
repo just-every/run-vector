@@ -1,6 +1,7 @@
 import { projectReportSchema } from "../../project-report/schema";
 import { projectForecastSchema } from "../../project-forecasts/schema";
 import { historicalCycleSchema } from "../../cycle-closure/schema";
+import { projectUpdateReceipt } from "../update-schema";
 import { z } from "zod";
 
 const healthSchema = z.enum([
@@ -71,6 +72,8 @@ export const projectPortfolioSchema = z.object({
 });
 
 export const projectDetailSchema = projectSummarySchema.extend({
+  latestProjectUpdate: projectUpdateReceipt.nullable(),
+  canPostProjectUpdate: z.boolean(),
   directDependencies: z.object({
     blockedBy:z.array(z.object({id:z.string(),project:personSchema})),
     blocking:z.array(z.object({id:z.string(),project:personSchema})),

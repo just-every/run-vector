@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {projectUpdateSchema} from '../administration/schema';
+import {projectLifecycles} from '../projects/lifecycle';
 export const roadmapChange = z.object({
   startDate:projectUpdateSchema.shape.startDate,targetDate:projectUpdateSchema.shape.targetDate,
   priority:projectUpdateSchema.shape.priority,labelIds:projectUpdateSchema.shape.labelIds,
@@ -8,7 +9,7 @@ export const roadmapChange = z.object({
 export const placementSchema = z.object({kind:z.enum(['interval','diamond','open','unscheduled']),start:z.string().nullable(),end:z.string().nullable()});
 export const roadmapProjectSchema = z.object({
   id:z.string(),name:z.string(),startDate:z.string().nullable(),targetDate:z.string().nullable(),
-  lifecycle:z.enum(['planned','active','completed','canceled']),priority:z.enum(['none','low','medium','high','urgent']),
+  lifecycle:z.enum(projectLifecycles),priority:z.enum(['none','low','medium','high','urgent']),
   labelIds:z.array(z.string()),version:z.string(),placement:placementSchema,
   milestones:z.array(z.object({id:z.string(),name:z.string(),targetDate:z.string().nullable(),completed:z.boolean()})),
 });

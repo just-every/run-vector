@@ -121,3 +121,58 @@ it('[PROJ-014 ROLE-002 ROLE-003] spanning projects appear in each contributing t
   expect((await read(f.people.owner, 'call', '/projects?team='+privateTeam.id)).projects.map((p:any)=>p.id)).not.toContain(project.id);
   expect((await read(f.people.owner, 'call', '/projects/'+project.id)).teams).toEqual([{id:f.team.id,name:f.team.name}]);
 });
+
+it('[INIT-002 ROLE-002] roll-ups use the last visible posted target and count each visible project once', async () => {
+  const f = await roleWorkspace();
+  const owner = f.people.owner;
+  const json = async (response: Response, status = 200) => {
+    expect(response.status, await response.clone().text()).toBe(status);
+    return response.json() as Promise<any>;
+  };
+  const createProject = async (name: string, targetDate?: string) =>
+    (await f.mutate('/settings/projects','POST',{name,targetDate,leadOperatorId:owner.id}))
+      .projects.find(project=>project.name===name)!;
+  const privateTeam = (await f.mutate('/settings/teams','POST',{
+    name:'Roll-up private delivery',identifierPrefix:'UPPRIVATE',isPrivate:true,
+  })).teams.find(team=>team.identifierPrefix==='UPPRIVATE')!;
+  const shared = await createProject('Shared delivery','2000-02-25');
+  const hidden = await createProject('Private delivery');
+  await f.create({teamId:f.team.id,projectId:shared.id});
+  await f.create({teamId:privateTeam.id,projectId:hidden.id});
+  await f.mutate('/settings/projects/'+shared.id,'PATCH',{lifecycle:'active'});
+
+  const root = await json(await owner.call('/initiatives','POST',{name:'Roll-up root',ownerOperatorId:owner.id}),201);
+  const child = await json(await owner.call('/initiatives','POST',{name:'Roll-up child',ownerOperatorId:owner.id,parentId:root.id}),201);
+  await json(await owner.call('/initiatives/'+root.id+'/projects','PUT',{expectedVersion:root.version,projectIds:[shared.id,hidden.id]}));
+  await json(await owner.call('/initiatives/'+child.id+'/projects','PUT',{expectedVersion:child.version,projectIds:[shared.id]}));
+  const initiativePath = '/initiatives/'+root.id;
+  const sharedRow = (detail: any) => detail.nodes[0].projects.find((project:{id:string})=>project.id===shared.id);
+
+  const updates = '/projects/'+shared.id+'/updates';
+  const initial = {requestId:crypto.randomUUID(),status:'on-track',body:'Public progress update'};
+  const posted = await json(await owner.call(updates,'POST',initial),201);
+  await f.mutate('/settings/projects/'+shared.id,'PATCH',{targetDate:'2000-03-01'});
+  expect(await json(await owner.call(updates,'POST',initial))).toEqual(posted);
+  expect(posted.targetDate).toBe('2000-02-25');
+  expect((await f.guest.call(updates,'POST',{...initial,requestId:crypto.randomUUID()})).status).toBe(403);
+  const visible = await json(await f.member.call(initiativePath));
+  expect(visible.lifecycleTotals).toEqual({active:1});
+  expect(visible.nodes[0].projects.map((project:{id:string})=>project.id)).toEqual([shared.id]);
+  expect(sharedRow(visible)).toMatchObject({latestUpdate:{status:'on-track'},health:'at-risk',slipDays:5});
+
+  const privateIssue = await f.create({teamId:privateTeam.id,projectId:shared.id});
+  const restricted = {...initial,requestId:crypto.randomUUID(),status:'off-track',body:'Restricted progress update'};
+  expect((await f.member.call(updates,'POST',restricted)).status).toBe(403);
+  await json(await owner.call(updates,'POST',restricted),201);
+  expect(sharedRow(await json(await f.member.call(initiativePath)))).toMatchObject({latestUpdate:null,issueCount:1,slipDays:null});
+  await json(await owner.call('/issues/'+privateIssue.identifier,'PATCH',{expectedVersion:privateIssue.version,projectId:null}));
+  expect(sharedRow(await json(await f.member.call(initiativePath)))).toMatchObject({latestUpdate:{status:'on-track'},slipDays:5});
+  expect(sharedRow(await json(await owner.call(initiativePath)))).toMatchObject({latestUpdate:{status:'off-track'},slipDays:0});
+
+  await f.mutate('/settings/projects/'+shared.id,'PATCH',{lifecycle:'paused'});
+  const paused = await json(await f.member.api(initiativePath));
+  expect(paused.lifecycleTotals).toEqual({paused:1});
+  expect(sharedRow(paused)).toMatchObject({
+    latestUpdate:{status:'on-track'},lifecycle:'paused',health:'none',slipDays:null,targetDate:'2000-03-01',
+  });
+});

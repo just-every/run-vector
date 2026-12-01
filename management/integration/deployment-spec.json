@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_initiative_project_rollup.sql",
+      "sha256": "43367395e3145b527c49cef8a170d7fcb7f28ff23c7319f400f7f0168db742a6",
+      "sql": "-- Keep the original lifecycle constraint and its terminal-state triggers.\nALTER TABLE projects ADD COLUMN paused INTEGER NOT NULL DEFAULT 0 CHECK(paused IN (0,1));\n\nCREATE TABLE project_updates (\n  id TEXT PRIMARY KEY,\n  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,\n  author_id TEXT REFERENCES operators(id) ON DELETE SET NULL,\n  request_id TEXT NOT NULL,\n  status TEXT NOT NULL CHECK(status IN ('on-track','at-risk','off-track')),\n  body TEXT NOT NULL,\n  target_date TEXT,\n  audience TEXT NOT NULL CHECK(json_valid(audience) AND json_type(audience)='array'),\n  created_at TEXT NOT NULL,\n  UNIQUE(project_id,request_id)\n);\nCREATE INDEX project_updates_timeline ON project_updates(project_id,created_at DESC,id DESC);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

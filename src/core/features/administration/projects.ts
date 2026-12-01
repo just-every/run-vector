@@ -3,6 +3,7 @@ import { z } from "zod";
 import { validateProjectDates, projectActivity as activity, readProjectLabelIds, projectLabelWrites, projectFieldActivity, projectFieldRevision, projectFieldVersion } from "./project-fields";
 import { createUlid } from "../../shared/ids";
 import { projectCreateSchema, projectUpdateSchema } from "./schema";
+import { projectLifecycle } from "../projects/lifecycle";
 import {
   administrationContext,
   SettingsError,
@@ -24,6 +25,7 @@ type Project = {
   icon: string | null;
   priority: string;
   lifecycle: string;
+  paused: number;
   archived_at: string | null;
   updated_at: string;
 };
@@ -96,7 +98,7 @@ export async function updateProject(
     icon: old.icon,
     priority: old.priority,
     labelIds: oldLabels,
-    lifecycle: old.lifecycle,
+    lifecycle: projectLifecycle(old.lifecycle, old.paused),
     archivedAt: old.archived_at,
   };
   const next = {
@@ -110,7 +112,7 @@ export async function updateProject(
     labelIds: input.labelIds === undefined ? oldLabels : [...input.labelIds].sort(),
     targetDate:
       input.targetDate === undefined ? old.target_date : input.targetDate,
-    lifecycle: input.lifecycle ?? old.lifecycle,
+    lifecycle: input.lifecycle ?? previous.lifecycle,
     archivedAt:
       input.archived === undefined
         ? old.archived_at
@@ -125,7 +127,7 @@ export async function updateProject(
   await commit(ctx, [
     guard(
       ctx.db,
-      "EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=? AND name=? AND description=? AND lead_operator_id=? AND target_date IS ? AND start_date IS ? AND color IS ? AND icon IS ? AND priority=? AND lifecycle=? AND archived_at IS ?)",
+      "EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=? AND name=? AND description=? AND lead_operator_id=? AND target_date IS ? AND start_date IS ? AND color IS ? AND icon IS ? AND priority=? AND lifecycle=? AND paused=? AND archived_at IS ?)",
       id,
       ctx.workspace,
       old.name,
@@ -137,6 +139,7 @@ export async function updateProject(
       old.icon,
       old.priority,
       old.lifecycle,
+      old.paused,
       old.archived_at,
     ),
     guard(ctx.db, "(SELECT count(*) || ':' || coalesce(max(id),'') FROM project_activity WHERE project_id=?)=?", id, revision),
@@ -144,7 +147,7 @@ export async function updateProject(
     leadGuard(ctx, next.leadOperatorId),
     ctx.db
       .prepare(
-        "UPDATE projects SET name=?,description=?,lead_operator_id=?,target_date=?,start_date=?,color=?,icon=?,priority=?,lifecycle=?,archived_at=?,updated_at=? WHERE id=?",
+        "UPDATE projects SET name=?,description=?,lead_operator_id=?,target_date=?,start_date=?,color=?,icon=?,priority=?,lifecycle=?,paused=?,archived_at=?,updated_at=? WHERE id=?",
       )
       .bind(
         next.name,
@@ -155,7 +158,8 @@ export async function updateProject(
         next.color,
         next.icon,
         next.priority,
-        next.lifecycle,
+        next.lifecycle === 'paused' ? 'planned' : next.lifecycle,
+        Number(next.lifecycle === 'paused'),
         next.archivedAt,
         ctx.at,
         id,
@@ -172,7 +176,7 @@ export async function removeProject(db: D1Database, actor: string, id: string) {
   await commit(ctx, [
     guard(
       ctx.db,
-      "EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=? AND name=? AND description=? AND lead_operator_id=? AND target_date IS ? AND start_date IS ? AND color IS ? AND icon IS ? AND priority=? AND lifecycle=? AND archived_at IS ?)",
+      "EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=? AND name=? AND description=? AND lead_operator_id=? AND target_date IS ? AND start_date IS ? AND color IS ? AND icon IS ? AND priority=? AND lifecycle=? AND paused=? AND archived_at IS ?)",
       id,
       ctx.workspace,
       old.name,
@@ -184,6 +188,7 @@ export async function removeProject(db: D1Database, actor: string, id: string) {
       old.icon,
       old.priority,
       old.lifecycle,
+      old.paused,
       old.archived_at,
     ),
     ctx.db

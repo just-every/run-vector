@@ -5,7 +5,7 @@ import {projectPlacement,initiativePlacement} from './placement';
 import type {RoadmapData,RoadmapProject} from './schema';
 export async function readRoadmap(source:D1Database,actor:string,now=new Date()):Promise<RoadmapData> {
   const db=visibilityDatabase(source,actor),access=await browseActor(db,actor),today=workspaceDate(now,access.timezone);
-  const rows=(await db.prepare('SELECT * FROM projects WHERE workspace_id=? AND archived_at IS NULL ORDER BY name,id').bind(access.workspace_id).all<Record<string,unknown>>()).results;
+  const rows=(await db.prepare("SELECT *, CASE WHEN paused=1 THEN 'paused' ELSE lifecycle END AS displayLifecycle FROM projects WHERE workspace_id=? AND archived_at IS NULL ORDER BY name,id").bind(access.workspace_id).all<Record<string,unknown>>()).results;
   const labels=(await db.prepare('SELECT id,name FROM labels WHERE workspace_id=? AND projects_enabled=1 ORDER BY name,id').bind(access.workspace_id).all<{id:string;name:string}>()).results;
   const [projectLabels,milestoneRows,revisions]=await Promise.all([
     db.prepare('SELECT project_id AS projectId,label_id AS labelId FROM project_labels ORDER BY label_id').all<{projectId:string;labelId:string}>(),
@@ -15,7 +15,7 @@ export async function readRoadmap(source:D1Database,actor:string,now=new Date())
   const projects=await Promise.all(rows.map(async row=>{
     const labelIds=projectLabels.results.filter(l=>l.projectId===row.id).map(l=>l.labelId);
     const milestones=milestoneRows.results.filter(m=>m.projectId===row.id).map(m=>({id:m.id,name:m.name,targetDate:m.targetDate,completed:!!m.completed}));
-    const project={id:row.id,name:row.name,startDate:row.start_date,targetDate:row.target_date,lifecycle:row.lifecycle,priority:row.priority,labelIds,
+    const project={id:row.id,name:row.name,startDate:row.start_date,targetDate:row.target_date,lifecycle:row.displayLifecycle,priority:row.priority,labelIds,
       version:await projectFieldVersion(row,labelIds,revisions.results.find(r=>r.projectId===row.id)?.revision??'0:'),milestones} as Omit<RoadmapProject,'placement'>;
     return {...project,placement:projectPlacement(project,today)};
   }));

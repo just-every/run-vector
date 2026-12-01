@@ -4,6 +4,7 @@ import { issueListQuerySchema } from "../issues/list-schema";
 import { browseActor } from "../issues/browse-access";
 import { IssueAccessError } from "../issues/access";
 import { attentionReasons } from "../streams/ui/helpers";
+import { projectLifecycles } from "../projects/lifecycle";
 import {
   type PreferenceSurface,
   type ListPreference,
@@ -37,7 +38,7 @@ const projectFilters = z
     targetFrom: z.union([z.literal(""),z.string().date()]).default(""),
     targetTo: z.union([z.literal(""),z.string().date()]).default(""),
     lifecycle: z
-      .enum(["all", "planned", "active", "completed", "canceled"])
+      .enum(["all", ...projectLifecycles])
       .default("all"),
     health: z
       .enum(["all", "blocked", "at-risk", "on-track", "unknown"])

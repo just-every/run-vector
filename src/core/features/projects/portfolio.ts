@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { administrationId } from '../administration/schema';
 import { listProjectSummaries, type ProjectSummary } from './service';
+import { projectLifecycles } from './lifecycle';
 import type { WorkspaceSnapshot } from '../streams';
 
 export const projectPortfolioQuery = z.object({
   at: z.string().datetime({offset:true}).optional(),
   includeArchived: z.enum(['true','false']).default('false'),
-  lifecycle: z.enum(['all','planned','active','completed','canceled']).default('all'),
+  lifecycle: z.enum(['all',...projectLifecycles]).default('all'),
   health: z.enum(['all','blocked','at-risk','on-track','unknown']).default('all'),
   label: z.union([z.literal('all'),administrationId]).default('all'),
   sort: z.enum(['newest','priority']).default('newest'),

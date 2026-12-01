@@ -81,6 +81,7 @@ export const projects = sqliteTable('projects', {
   targetDate: text('target_date'),
   priority: text('priority').notNull().default('none'),
   lifecycle: text('lifecycle').notNull(),
+  paused: integer('paused', { mode:'boolean' }).notNull().default(false),
   color: text('color'),
   icon: text('icon'),
   archivedAt: text('archived_at'),

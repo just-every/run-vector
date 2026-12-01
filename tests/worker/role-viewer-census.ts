@@ -11,6 +11,7 @@ import {slackIntakeFixture} from './slack-events-scenario';
 import {env} from 'cloudflare:workers';
 import {expect} from 'vitest';
 import * as administrationInput from '../../src/core/features/administration/schema';
+import {projectUpdateInput} from '../../src/core/features/projects/update-schema';
 import {slaInput} from '../../src/core/features/slas/schema';
 import {housekeepingSchema} from '../../src/core/features/housekeeping/schema';
 import {rotationInput} from '../../src/core/features/triage-responsibility/schema';
@@ -269,6 +270,7 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
   const roadmapProject=roadmap.projects.find((row:any)=>row.id===project.id);
   expect(roadmapProject,'the future Viewer can read the project roadmap').toBeDefined();
   native('PATCH','/roadmap/projects/:id',{expectedVersion:roadmapProject.version,priority:'high'},pp);
+  native('POST','/projects/:id/updates',{requestId:crypto.randomUUID(),status:'on-track',body:'Synthetic project update'},pp);
   // Validate the administration/resource family bodies with the same schemas
   // their handlers use, independently of the role gate's early refusal.
   const schemas:Record<string,{parse(input:unknown):unknown}>={
@@ -289,6 +291,7 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
    'PATCH /settings/labels/:id':administrationInput.labelUpdateSchema,
    'POST /settings/labels/:id/merge':administrationInput.labelMergeSchema,
    'POST /settings/projects':administrationInput.projectCreateSchema,
+   'POST /projects/:id/updates':projectUpdateInput,
    'PATCH /settings/projects/:id':administrationInput.projectUpdateSchema,
    'POST /settings/projects/:id/milestones':administrationInput.projectMilestoneCreateSchema,
    'PATCH /settings/projects/:id/milestones/:milestoneId':administrationInput.projectMilestoneUpdateSchema,

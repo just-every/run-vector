@@ -4,6 +4,7 @@ import { administrationSchema } from "../../administration/schema";
 import { CreateSlackChannel } from "./project-slack-choice";
 import {SaveProjectTemplate} from '../../project-templates/controls';
 import { ProjectAppearanceFields } from "./project-appearance";
+import { projectLifecycles } from "../lifecycle";
 import { useHydrated } from "../../../app/initial-resources";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -108,7 +109,7 @@ export function ProjectAdministration({
           <label>
             Project lifecycle
             <select name="lifecycle" defaultValue={project.lifecycle}>
-              {["planned", "active", "completed", "canceled"].map((value) => (
+              {projectLifecycles.map((value) => (
                 <option key={value} value={value}>
                   {value[0].toUpperCase() + value.slice(1)}
                 </option>

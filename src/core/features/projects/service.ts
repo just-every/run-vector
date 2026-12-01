@@ -2,6 +2,7 @@ import type { WorkspaceSnapshot } from "../streams";
 import { calculateHealth } from "./health";
 import { projectMilestones, type ProjectMilestone } from "./milestones";
 import { categoryByStatus, isTerminalCategory } from "./facts";
+import { projectLifecycle } from "./lifecycle";
 export {
   categoryByStatus,
   dateInTimezone,
@@ -236,7 +237,7 @@ function buildProjectSummary(
     id: project.id,
     name: project.name,
     description: project.description,
-    lifecycle: project.lifecycle,
+    lifecycle: projectLifecycle(project.lifecycle, project.paused),
     archived: project.archivedAt !== null,
     teamIds: [...new Set(projectIssues.map(issue=>issue.teamId))],
     teams: uniqueById(projectIssues.map(issue => requiredTeam(snapshot, issue.teamId, issue.identifier)))

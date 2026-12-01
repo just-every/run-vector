@@ -7,7 +7,7 @@ import {RoadmapEditor,type PlanningChange} from './editor';
 import './roadmap.css';
 
 type Drag = {project:RoadmapProject;mode:'body'|'startDate'|'targetDate'|'unscheduled';grabDay:number};
-const statusNames={planned:'Planned',active:'Active',completed:'Completed',canceled:'Canceled'};
+const statusNames={planned:'Planned',active:'Active',paused:'Paused',completed:'Completed',canceled:'Canceled'};
 export function RoadmapPage() {
   const resource=useApiResource('/api/roadmap',roadmapSchema,5000);
   const [zoom,setZoom]=useState<Zoom>('month'),[editing,setEditing]=useState<string|null>(null);

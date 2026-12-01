@@ -9,7 +9,7 @@ export function calculateHealth(
   now: Date,
   categories: Map<string, string>,
 ): { value: ProjectHealth; risks: ProjectRisk[]; explanation: string | null } {
-  if (project.lifecycle !== "active") {
+  if (project.paused || project.lifecycle !== "active") {
     return { value: "none", risks: [], explanation: null };
   }
 

@@ -64,7 +64,7 @@ export function lifecycleLabel(lifecycle: string) {
     .replaceAll('-', ' ')
 }
 
-export function projectProgressLabel(project: ProjectSummaryData) {
+export function projectProgressLabel(project: Pick<ProjectSummaryData, 'progress'>) {
   return project.progress.percentage === null
     ? 'No countable issues'
     : `${project.progress.completed}/${project.progress.total} complete · ${project.progress.percentage}%`

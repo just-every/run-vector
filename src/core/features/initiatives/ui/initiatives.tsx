@@ -8,6 +8,10 @@ import {SafeMarkdown} from '../../markdown/ui/markdown';
 import {SubjectSubscribe} from '../../subscriptions/ui/subscriptions';
 import {InitiativeChannelLine} from './initiative-channel-line';
 import {initiativeList,initiativeDetail,initiativeNames,type Initiative} from '../schema';
+import {projectLifecycles} from '../../projects/lifecycle';
+import {activeHealthLabel,lifecycleLabel,projectProgressLabel} from '../../projects/ui/helpers';
+import {projectUpdateStatusLabels} from '../../projects/update-schema';
+import {useDateFormat} from '../../../shared/date-format';
 import type {z} from 'zod';
 import './initiatives.css';
 type Detail=z.infer<typeof initiativeDetail>;
@@ -27,11 +31,40 @@ function ProjectEditor({initiative,onSaved}:{initiative:Detail;onSaved:(value:De
  async function save(){setBusy(true);setError('');try{onSaved(await fetchJson('/api/initiatives/'+initiative.id+'/projects',initiativeDetail,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({expectedVersion:initiative.version,projectIds:ids})}));}catch(e){setError(e instanceof Error?e.message:'The projects could not be saved.');}finally{setBusy(false);}}
  return <details className="initiative-section"><summary>Choose projects</summary><form onSubmit={e=>{e.preventDefault();void save();}}><fieldset disabled={busy||!options.data}><legend>Projects directly in this initiative</legend>{options.data?.projects.map(p=><label className="initiative-checkbox" key={p.id}><input type="checkbox" checked={ids.includes(p.id)} onChange={e=>setIds(current=>e.target.checked?[...current,p.id]:current.filter(id=>id!==p.id))}/>{p.name}</label>)}<button type="submit">Save initiative projects</button></fieldset>{(error||options.error)&&<p role="alert">{error||options.error?.message}</p>}</form></details>;
 }
+function InitiativeProject({project}:{project:Detail['nodes'][number]['projects'][number]}){
+ const {date,dateTime}=useDateFormat(),health=activeHealthLabel(project.health);
+ return <li className="initiative-project">
+  <a href={'/app/projects/'+project.id}>{project.name}</a>
+  <p>{lifecycleLabel(project.lifecycle)}{project.teams.length?' · '+project.teams.join(', '):''} · Visible issues: {project.issueCount}</p>
+  <dl className="initiative-project-facts">
+   <div><dt>Latest update</dt><dd>{project.latestUpdate
+    ? <>{projectUpdateStatusLabels[project.latestUpdate.status]} · <time dateTime={project.latestUpdate.createdAt}>{dateTime(project.latestUpdate.createdAt)}</time></>
+    : 'No update'}</dd></div>
+   {health&&<div><dt>Computed health</dt><dd>{health}</dd></div>}
+   <div><dt>Progress</dt><dd>{projectProgressLabel(project)}</dd></div>
+   <div><dt>Target date</dt><dd>{project.targetDate?<time dateTime={project.targetDate}>{date(project.targetDate)}</time>:'Not scheduled'}</dd></div>
+   {project.slipDays!==null&&<div><dt>Target slip</dt><dd>{project.slipDays===0?'No slip':project.slipDays+' '+(project.slipDays===1?'day':'days')}</dd></div>}
+  </dl>
+ </li>;
+}
+function InitiativeHierarchy({initiative}:{initiative:Detail}){
+ return <section className="initiative-section" aria-label="Nested initiative projects">
+  <h2>Initiative hierarchy</h2>
+  <dl className="initiative-project-facts" aria-label="Project lifecycle totals">
+   {projectLifecycles.map(lifecycle=><div key={lifecycle}><dt>{lifecycleLabel(lifecycle)}</dt><dd>{initiative.lifecycleTotals[lifecycle]??0}</dd></div>)}
+  </dl>
+  {initiative.nodes.map(n=><section key={n.id} className="initiative-node" data-depth={n.depth} aria-label={'Initiative '+n.name}>
+   <h3><Link to="/app/initiatives/$initiativeId" params={{initiativeId:n.id}}>{n.name}</Link></h3>
+   <p>Level {n.depth} · {initiativeNames[n.status]} · {n.ownerName}</p>
+   {n.projects.length?<ul className="initiative-list">{n.projects.map(project=><InitiativeProject key={project.id} project={project}/>)}</ul>:<p>No direct projects.</p>}
+  </section>)}
+ </section>;
+}
 export function InitiativePage({id}:{id:string}){
  const data=useApiResource('/api/initiatives/'+id,initiativeDetail),options=useApiResource('/api/metadata',administrationSchema),node=data.data;
  const [channelRevision,setChannelRevision]=useState(0);
  const writable=!!options.data && options.data.viewer.role!=='viewer';
  const saved=(value:Detail)=>{data.publishReceipt(()=>value);data.refreshAfterMutation();};
  if(!node)return <main className="initiative-page">{data.error?<p role="alert">{data.error.message}</p>:<p role="status">Loading initiative…</p>}</main>;
- return <main className="initiative-page"><header><Link to="/app/initiatives">← Initiatives</Link><h1>{node.name}</h1><p>{initiativeNames[node.status]} · Owner: {node.ownerName} · Target: {node.targetDate??'Not scheduled'}</p>{(options.data?.viewer.role==='owner'||options.data?.viewer.role==='admin')&&<InitiativeChannelLine id={id} revision={channelRevision}/>}<SubjectSubscribe subjectType="initiative" subjectId={id}/><p><Link to="/app/settings/notifications">Choose weekly leadership digest channels in Settings</Link></p><SafeMarkdown>{node.description||'No description recorded.'}</SafeMarkdown></header>{data.error&&<p role="alert">{data.error.message}</p>}{writable && <details className="initiative-section"><summary>Edit initiative</summary><InitiativeForm key={node.version} existing={node} onSaved={saved}/></details>}{writable && <ProjectEditor key={'projects:'+node.version} initiative={node} onSaved={saved}/>}{writable && <InitiativeChannel initiativeId={id} onChanged={()=>setChannelRevision(value=>value+1)}/>}<DocumentsSection parentKind="initiative" parentId={id}/><section className="initiative-section" aria-label="Nested initiative projects"><h2>Initiative hierarchy</h2>{node.nodes.map(n=><section key={n.id} className="initiative-node" data-depth={n.depth} aria-label={'Initiative '+n.name}><h3><Link to="/app/initiatives/$initiativeId" params={{initiativeId:n.id}}>{n.name}</Link></h3><p>Level {n.depth} · {initiativeNames[n.status]} · {n.ownerName}</p>{n.projects.length?<ul>{n.projects.map(p=><li key={p.id}><a href={'/app/projects/'+p.id}>{p.name}</a>{p.teams.length?' · '+p.teams.join(', '):''} · Visible issues: {p.issueCount}</li>)}</ul>:<p>No direct projects.</p>}</section>)}</section></main>;
+ return <main className="initiative-page"><header><Link to="/app/initiatives">← Initiatives</Link><h1>{node.name}</h1><p>{initiativeNames[node.status]} · Owner: {node.ownerName} · Target: {node.targetDate??'Not scheduled'}</p>{(options.data?.viewer.role==='owner'||options.data?.viewer.role==='admin')&&<InitiativeChannelLine id={id} revision={channelRevision}/>}<SubjectSubscribe subjectType="initiative" subjectId={id}/><p><Link to="/app/settings/notifications">Choose weekly leadership digest channels in Settings</Link></p><SafeMarkdown>{node.description||'No description recorded.'}</SafeMarkdown></header>{data.error&&<p role="alert">{data.error.message}</p>}{writable && <details className="initiative-section"><summary>Edit initiative</summary><InitiativeForm key={node.version} existing={node} onSaved={saved}/></details>}{writable && <ProjectEditor key={'projects:'+node.version} initiative={node} onSaved={saved}/>}{writable && <InitiativeChannel initiativeId={id} onChanged={()=>setChannelRevision(value=>value+1)}/>}<DocumentsSection parentKind="initiative" parentId={id}/><InitiativeHierarchy initiative={node}/></main>;
 }

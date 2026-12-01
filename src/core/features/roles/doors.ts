@@ -300,6 +300,7 @@ export const doors: Door[] = [
   { method: 'PUT', path: '/projects/:id/dependencies/:blockingId', row: 'projects.dependencies' },
   { method: 'DELETE', path: '/projects/:id/dependencies/:blockingId', row: 'projects.dependencies' },
   { method: 'POST', path: '/settings/projects', row: channelOr('projects.write') },
+  { method: 'POST', path: '/projects/:id/updates', row: 'projects.write' },
   { method: 'PATCH', path: '/settings/projects/:id', row: async request => { const body = await request.body() as Record<string, unknown> | undefined; return body && ('lifecycle' in body || 'archived' in body) ? 'projects.status' : 'projects.write' } },
   { method: 'DELETE', path: '/settings/projects/:id', row: 'projects.delete', project },
   { method: 'POST', path: '/settings/projects/:id/milestones', row: 'milestones.write' },

@@ -4,6 +4,7 @@ import { useApiResource } from "../../../app/api-client";
 import type { ListPreferenceControlsProps } from "../../views/ui/list-preference-controls";
 import { useListPreferences } from "../../views/ui/use-list-preferences";
 import { projectPortfolioSchema } from "./data";
+import { projectLifecycles } from "../lifecycle";
 import {
   defaultPortfolioFilters,
   filterProjects,
@@ -153,7 +154,7 @@ export function ProjectsWorkspace() {
         <Metric label="On track" value={metrics.onTrack} tone="on-track" />
         <Metric label="Unknown" value={metrics.unknown} tone="unknown" />
       </section>
-      <div className="project-lifecycle-counts" aria-label="Lifecycle counts">{["planned","active","completed","canceled"].map(lifecycle=><span key={lifecycle}>{lifecycle[0].toUpperCase()+lifecycle.slice(1)}: {projects.filter(project=>project.lifecycle===lifecycle).length}</span>)}</div>
+      <div className="project-lifecycle-counts" aria-label="Lifecycle counts">{projectLifecycles.map(lifecycle=><span key={lifecycle}>{lifecycle[0].toUpperCase()+lifecycle.slice(1)}: {projects.filter(project=>project.lifecycle===lifecycle).length}</span>)}</div>
       <ProjectList
         projects={projects}
         hasProjects={administration.data.projects.length > 0}

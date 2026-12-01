@@ -6,6 +6,10 @@ import {audit} from '../administration/transaction';
 import {gitGuard} from '../integrations/github/rules';
 import type {z} from 'zod';
 import {initiativeInput,initiativeEdit,initiativeProjects,type Initiative} from './schema';
+import {visibilityDatabase} from '../roles/visibility-database';
+import {loadWorkspaceSnapshot} from '../streams';
+import {getProjectSummary} from '../projects/service';
+import type {ProjectUpdate} from '../projects/update-schema';
 const projection='n.id,n.workspace_id AS workspaceId,n.parent_id AS parentId,n.owner_operator_id AS ownerOperatorId,o.name AS ownerName,n.name,n.description,n.target_date AS targetDate,n.status,n.version';
 export async function initiativeAccess(db:D1Database,actor:string){
  const access=await settingsActor(db,actor);if(access.role==='guest')throw new IntegrationError(403,'forbidden');return access;
@@ -70,15 +74,49 @@ export async function replaceInitiativeProjects(db:D1Database,actor:string,id:st
  return readInitiative(db,actor,id);
 }
 export async function readInitiative(db:D1Database,actor:string,id:string){
- const root=await record(db,actor,id),all=(await listInitiatives(db,actor)).initiatives,nodes=[];
+ db=visibilityDatabase(db,actor);
+ const {initiatives:all}=await listInitiatives(db,actor);
+ const root=all.find(node=>node.id===id);
+ if(!root)throw new IntegrationError(404,'initiative_not_found');
+ const tree=[];
  let level=[root],depth=1;
  while(level.length&&depth<=3){
-  for(const node of level){
-   const projects=(await db.prepare('SELECT p.id,p.name,(SELECT count(*) FROM issues visible_issue WHERE visible_issue.project_id=p.id) AS issueCount FROM initiative_projects link JOIN projects p ON p.id=link.project_id WHERE link.initiative_id=? ORDER BY p.name,p.id').bind(node.id).all<{id:string;name:string;issueCount:number}>()).results;
-   const enriched=await Promise.all(projects.map(async p=>({...p,teams:(await db.prepare('SELECT DISTINCT t.name FROM issues i JOIN teams t ON t.id=i.team_id WHERE i.project_id=? ORDER BY t.name').bind(p.id).all<{name:string}>()).results.map(t=>t.name)})));
-   nodes.push({...node,depth,projects:enriched});
-  }
+  for(const node of level)tree.push({...node,depth});
   const parents=new Set(level.map(n=>n.id));level=all.filter(n=>n.parentId&&parents.has(n.parentId));depth++;
  }
- await record(db,actor,id);return {...root,nodes};
+
+ type Link={initiativeId:string;projectId:string;status:ProjectUpdate['status']|null;targetDate:string|null;createdAt:string|null};
+ const [snapshot,links]=await Promise.all([
+  loadWorkspaceSnapshot(db,root.workspaceId),
+  db.prepare(`SELECT link.initiative_id AS initiativeId,p.id AS projectId,
+    u.status,u.target_date AS targetDate,u.created_at AS createdAt
+   FROM initiative_projects link JOIN projects p ON p.id=link.project_id
+   LEFT JOIN project_updates u ON u.id=(SELECT recent.id FROM project_updates recent
+    WHERE recent.project_id=p.id ORDER BY recent.created_at DESC,recent.id DESC LIMIT 1)
+   WHERE p.workspace_id=? AND link.initiative_id IN(SELECT value FROM json_each(?))
+   ORDER BY u.created_at DESC,u.id DESC,p.name,p.id`)
+   .bind(root.workspaceId,JSON.stringify(tree.map(node=>node.id))).all<Link>(),
+ ]);
+ const at=new Date(),projects=new Map<string,ReturnType<typeof getProjectSummary>>();
+ const visibleIssueCounts=new Map<string,number>();
+ for(const issue of snapshot.issues){
+  if(issue.projectId)visibleIssueCounts.set(issue.projectId,(visibleIssueCounts.get(issue.projectId)??0)+1);
+ }
+ const lifecycleTotals:Record<string,number>={};
+ const nodes=tree.map(node=>({...node,projects:links.results.filter(link=>link.initiativeId===node.id).flatMap(link=>{
+  if(!projects.has(link.projectId)){
+   const project=getProjectSummary(snapshot,link.projectId,at);
+   projects.set(link.projectId,project);
+   if(project)lifecycleTotals[project.lifecycle]=(lifecycleTotals[project.lifecycle]??0)+1;
+  }
+  const project=projects.get(link.projectId);
+  if(!project)return [];
+  const {id,name,lifecycle,health,progress,targetDate}=project;
+  const latestUpdate=link.status&&link.createdAt?{status:link.status,createdAt:link.createdAt}:null;
+  const slipDays=lifecycle!=='paused'&&targetDate&&link.targetDate
+   ? Math.max(0,(Date.parse(targetDate)-Date.parse(link.targetDate))/86400000) : null;
+  return [{id,name,lifecycle,health,progress,targetDate,latestUpdate,slipDays,
+   teams:project.teams.map(team=>team.name),issueCount:visibleIssueCounts.get(id)??0}];
+ })}));
+ await record(db,actor,id);return {...root,nodes,lifecycleTotals};
 }

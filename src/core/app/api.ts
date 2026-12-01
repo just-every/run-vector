@@ -27,6 +27,7 @@ import { readAdministration } from '../features/administration/read';
 import { addIssueCopyRoutes } from "../features/issue-copy/routes";
 import { projectPortfolioQuery } from "../features/projects/portfolio";
 import { projectPortfolio,projectDetail } from "../features/projects/read";
+import { addProjectUpdateRoutes } from "../features/projects/updates";
 import { addManualOrderRoutes } from '../features/manual-order/routes';
 import { addWorkloadRoutes } from '../features/workload/routes';
 import { addIssueDeletionRoutes } from '../features/issue-deletion/routes';
@@ -256,6 +257,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
   addOAuthRoutes(app);
   addSubscriptionRoutes(app);
   addInitiativeRoutes(app);
+  addProjectUpdateRoutes(app);
   addDocumentRoutes(app);
   addReleaseRoutes(app);
   addGithubIssueProjection(app);

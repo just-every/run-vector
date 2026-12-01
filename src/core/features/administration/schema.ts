@@ -1,4 +1,5 @@
 import { roles } from "../roles/matrix";
+import { projectLifecycles } from "../projects/lifecycle";
 import { projectColor, projectIcon } from "../projects/appearance";
 import {
   cycleSnapshotSchema,
@@ -114,7 +115,7 @@ export const projectUpdateSchema = projectCreateSchema.omit({createSlackChannel:
     priority: projectPriority.optional(),
     labelIds: projectLabelIds.optional(),
     lifecycle: z
-      .enum(["planned", "active", "completed", "canceled"])
+      .enum(projectLifecycles)
       .optional(),
     archived: z.boolean().optional(),
   })
@@ -212,7 +213,7 @@ export const administrationSchema = z.object({
       targetDate: z.string().nullable(),
       priority: projectPriority,
       labelIds: z.array(z.string()),
-      lifecycle: z.enum(["planned", "active", "completed", "canceled"]),
+      lifecycle: z.enum(projectLifecycles),
       archivedAt: z.string().nullable(),
     }),
   ),

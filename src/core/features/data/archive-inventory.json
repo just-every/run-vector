@@ -830,6 +830,17 @@
     "label_id",
     "created_at"
   ],
+  "project_updates": [
+    "id",
+    "project_id",
+    "author_id",
+    "request_id",
+    "status",
+    "body",
+    "target_date",
+    "audience",
+    "created_at"
+  ],
   "projects": [
     "id",
     "workspace_id",
@@ -844,7 +855,8 @@
     "created_at",
     "updated_at",
     "start_date",
-    "priority"
+    "priority",
+    "paused"
   ],
   "rer_mail_development_outbox": [
     "sequence",

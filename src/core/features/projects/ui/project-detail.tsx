@@ -6,6 +6,7 @@ import { ProjectReportPanel } from "../../project-report/panel";
 import { ProjectAppearance } from "./project-appearance";
 import { ProjectMilestones } from "./project-milestones";
 import { ProjectActivity } from "./project-activity";
+import { ProjectUpdates } from "./project-updates";
 import { RiskEvidence } from "./risk-evidence";
 import { ProjectCycleHistory } from "./cycle-history";
 import { SafeMarkdown } from "../../markdown/ui/markdown";
@@ -48,9 +49,14 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     (item) => item.id === projectId,
   );
   const viewer = administration.data?.viewer;
+  const loadedProject = project.data;
   return (
     <ProjectDetailContent
       project={project.data}
+      updates={<ProjectUpdates key={projectId} project={project.data} onPosted={update=>{
+        project.publishReceipt(current=>({...(current ?? loadedProject),latestProjectUpdate:update}));
+        project.refreshAfterMutation();
+      }}/>}
       dependencies={<ProjectDependencies key={project.data.id} project={project.data}
         writable={!!viewer && decide({ role: viewer.role, memberInvites: false, teams: new Map() }, { row: "projects.dependencies" }) === "allow"}
         candidates={(administration.data?.projects ?? []).filter(item => !item.archivedAt).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))}
@@ -100,11 +106,13 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
 
 function ProjectDetailContent({
   project,
+  updates,
   management,
   milestones,
   dependencies,
 }: {
   project: ProjectDetailData;
+  updates: ReactNode;
   management: ReactNode;
   milestones: ReactNode;
   dependencies: ReactNode;
@@ -142,6 +150,7 @@ function ProjectDetailContent({
       </header>
       {project.issues.length === 0 && <section className="project-detail__section"><h2>Issues</h2>{management ? <a className="project-first-issue" href={`/app/new-issue?project=${project.id}`}>Add the first issue</a> : <p>No issues belong to this project.</p>}</section>}
       {management}
+      {updates}
       <dl className="project-facts">
         <Fact label="Lead" value={project.lead.name} />
         <Fact label="Start date" value={project.startDate ? date(project.startDate) : "No start date"} />

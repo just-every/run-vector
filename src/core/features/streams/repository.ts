@@ -21,8 +21,8 @@ import {
   workspaceSettings,
 } from '../../platform/db/schema'
 
-export async function loadWorkspaceSnapshot(binding: D1Database) {
-  return (await readWorkspaceSnapshot(binding)).snapshot
+export async function loadWorkspaceSnapshot(binding: D1Database, workspaceId?: string) {
+  return (await readWorkspaceSnapshot(binding, undefined, workspaceId)).snapshot
 }
 
 /** Current needs due candidates and the graph from the same fresh transaction. */
@@ -30,10 +30,10 @@ export function loadCurrentWorkspaceSnapshot(binding: D1Database, dueAt: string)
   return readWorkspaceSnapshot(binding, dueAt)
 }
 
-async function readWorkspaceSnapshot(binding: D1Database, dueAt?: string) {
+async function readWorkspaceSnapshot(binding: D1Database, dueAt?: string, workspaceId?: string) {
   const db = drizzle(binding)
   const queries = [
-    db.select().from(workspaceSettings).limit(1),
+    db.select().from(workspaceSettings).where(workspaceId ? eq(workspaceSettings.id, workspaceId) : undefined).limit(1),
     db.select().from(operators),
     db.select().from(teams),
     db.select().from(workflowStatuses),
