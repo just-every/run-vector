@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "9f0cf108c20f5f5fe445ffa43e779e05604068f3c4a94b0704b5176a4f5fc92f",
+      "sha256": "d243177a2393425fee01ae2a409cd91459da7320ecf9be6284cf858786f9c5db",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "b1c68d001f3909b50145b4321a5c97691270fb88632c7df7ba2ae2bdfee83789",
+      "sha256": "8b4e21914dde905835d0ed919c308b0a0b768a0b5a7b3c7e190b2686106b51e0",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "79ab727743f9dd84257d3394c1248a21da39c17e3de94484e7b3a0f07bf6877a",
+      "sha256": "b5f74975379025747dff6ce7ce7608a0831290159be841521590ad53ff73ca5f",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -7050,7 +7050,7 @@
       "executable": false
     },
     "src/core/features/recurring-issues/controls.tsx": {
-      "sha256": "ad1a35d1f99dc29bc64b00f37bb3c92e46d6e18eecdca4f21752a8343d2070fd",
+      "sha256": "503ed77d46ddfce632e8d23f71d54af96c57f87a6374bc365a6b194a92c417c0",
       "executable": false
     },
     "src/core/features/recurring-issues/repository.ts": {
@@ -7066,7 +7066,7 @@
       "executable": false
     },
     "src/core/features/recurring-issues/schema.ts": {
-      "sha256": "546bd1d9904aa4509063478d49adc5309c705e6a8eec64e58ff90aa010def012",
+      "sha256": "996e4e80ad89484e40661ca15fa954f7effd85c2a1252465aca1e9f1994b3888",
       "executable": false
     },
     "src/core/features/related/repository.ts": {
@@ -7690,7 +7690,7 @@
       "executable": false
     },
     "src/core/features/settings/ui/teams/team-record.tsx": {
-      "sha256": "41fc36e5383eca12c5a3318e0177f5ac0b09441a91778256a6a2f6896e6dd9e5",
+      "sha256": "4ee0d18293b7410b9f845543b047a59aec5956825d9a31f55c766bd74b6a5c1c",
       "executable": false
     },
     "src/core/features/settings/ui/teams/team-row-action.tsx": {
@@ -10086,7 +10086,7 @@
       "executable": false
     },
     "tests/worker/recurring-issues.test.ts": {
-      "sha256": "1d5e2706c9f7a1da4d3c81eb1325d13f398684eb2dfab782c50fd6cec7f088f7",
+      "sha256": "38b5852235bf05090910e5d6d96186e785657728a824f7d584b85ff00a225feb",
       "executable": false
     },
     "tests/worker/reference-scenario.ts": {

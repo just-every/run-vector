@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 import { scheduled } from '../../src/core/app/scheduled';
 import { matchesCadence } from '../../src/core/features/recurring-issues/calendar';
 import { runRecurringIssues } from '../../src/core/features/recurring-issues/scheduled';
+import { listSeries, saveSeries } from '../../src/core/features/recurring-issues/repository';
+import { visibilityDatabase } from '../../src/core/features/roles/visibility-database';
 import { createUlid } from '../../src/core/shared/ids';
 import { bindings } from './base-auth-fixture';
 import { json, refused } from './custom-fields-journey';
@@ -153,7 +155,7 @@ it('[AUTO-001 ROLE-002] series respect private projects and workspace boundaries
   await json(owner.call('/issues','POST',{teamId:hiddenTeam.id,projectId:project.id,title:'Private project issue'}),201);
   const template = await json(owner.call('/issue-templates','POST',{name:'Workspace recurrence template'}),201);
   const input = {
-    name:'Project recurrence',templateId:template.id,time:'09:00',cadence:{kind:'daily'},
+    name:'Project recurrence',templateId:template.id,time:'09:00',cadence:{kind:'daily' as const},
     projectId:project.id,assigneeOperatorId:null,dueOffsetDays:null,skipWhileOpen:false,
   };
   const hiddenUrl = `/settings/teams/${hiddenTeam.id}/recurring-issues`;
@@ -174,10 +176,12 @@ it('[AUTO-001 ROLE-002] series respect private projects and workspace boundaries
     db.prepare("INSERT INTO teams(id,workspace_id,name,identifier_prefix,created_at,updated_at) VALUES(?,?,'Other team','OTHER',?,?)").bind(otherTeam,otherWorkspace,at,at),
     db.prepare("INSERT INTO issue_templates(id,workspace_id,name,defaults_json,subissues_json,created_at,updated_at) VALUES(?,?,'Other template','{}','[]',?,?)").bind(otherTemplate,otherWorkspace,at,at),
   ]);
-  const otherUrl = `/settings/teams/${otherTeam}/recurring-issues`;
-  await refused(() => owner.call(otherUrl),404,'Another workspace team is hidden');
-  await refused(() => owner.call(otherUrl,'POST',input),404,'Another workspace team cannot be scheduled');
-  await refused(() => owner.call(url,'POST',{...input,templateId:otherTemplate}),404,'Another workspace template is unavailable');
+  // Native installation admission allows just one workspace per deployment.
+  // Check the repository's own scope with two tenants in the fixture database.
+  const scoped = visibilityDatabase(db,owner.id);
+  await expect(listSeries(scoped,owner.id,otherTeam)).rejects.toMatchObject({status:404});
+  await expect(saveSeries(scoped,owner.id,otherTeam,input)).rejects.toMatchObject({status:404});
+  await expect(saveSeries(scoped,owner.id,team.id,{...input,templateId:otherTemplate})).rejects.toMatchObject({status:404});
 }, 90_000);
 
 it('[AUTO-001] follows weekdays, alternate weeks and month boundaries on the local calendar', () => {
@@ -192,4 +196,6 @@ it('[AUTO-001] follows weekdays, alternate weeks and month boundaries on the loc
   expect(matchesCadence('2030-02-19',anchor,{kind:'monthly_weekday',weekday:2,ordinal:3})).toBe(true);
   expect(matchesCadence('2030-02-19',anchor,{kind:'monthly_weekday',weekday:2,ordinal:-1})).toBe(false);
   expect(matchesCadence('2030-02-26',anchor,{kind:'monthly_weekday',weekday:2,ordinal:-1})).toBe(true);
+  expect(matchesCadence('2030-02-25',anchor,{kind:'monthly_weekday',weekday:1,ordinal:5})).toBe(false);
+  expect(matchesCadence('2030-04-29',anchor,{kind:'monthly_weekday',weekday:1,ordinal:5})).toBe(true);
 });

@@ -8,7 +8,7 @@ export const cadenceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('weekly'), weekday, interval: z.number().int().min(1).max(52) }).strict(),
   z.object({ kind: z.literal('monthly_date'), day: z.number().int().min(1).max(31) }).strict(),
   z.object({ kind: z.literal('monthly_weekday'), weekday, ordinal: z.union([
-    z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(-1),
+    z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(-1),
   ]) }).strict(),
 ]);
 

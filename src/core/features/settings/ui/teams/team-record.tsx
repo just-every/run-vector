@@ -21,7 +21,7 @@ export function TeamRecord({ teamId, tab }: { teamId: string; tab?: string }) {
   const { data } = useAdministration();
   const team = data.teams.find(item => item.id === teamId);
   const access = team && teamAccess(data, team);
-  if (!team || !access || (!access.opens && !access.recurringIssues)) return <SectionPage title="Teams"><NotFoundLine what="That team" back={back} /></SectionPage>;
+  if (!team || !access || (!access.opens && (tab !== 'planning' || !access.recurringIssues))) return <SectionPage title="Teams"><NotFoundLine what="That team" back={back} /></SectionPage>;
   const tabs = teamTabs.filter(item => access.opens ? access.settings || item !== 'automation' : item === 'planning');
   const current = (tab ?? 'details') as TeamTab;
   if (!(tabs as readonly string[]).includes(current)) return <SectionPage title="Teams"><NotFoundLine what="That tab" back={back} /></SectionPage>;

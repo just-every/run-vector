@@ -5,7 +5,7 @@ import { templateListSchema } from '../issue-templates/schema';
 import { seriesList, seriesRecord, type SeriesInput, type SeriesRecord } from './schema';
 
 const weekdays = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const ordinals = { 1:'First', 2:'Second', 3:'Third', 4:'Fourth', '-1':'Last' };
+const ordinals = { 1:'First', 2:'Second', 3:'Third', 4:'Fourth', 5:'Fifth', '-1':'Last' };
 const cadences = {
   daily: {kind:'daily'},
   weekdays: {kind:'weekdays'},
@@ -51,7 +51,7 @@ function ScheduleFields({ value, change }: { value:SeriesInput['cadence']; chang
     </Field>}
     {value.kind==='monthly_weekday'&&<Field label="Week of month">
       <select value={value.ordinal} onChange={e=>change({...value,ordinal:Number(e.target.value) as typeof value.ordinal})}>
-        {[1,2,3,4,-1].map(ordinal=><option value={ordinal} key={ordinal}>{ordinals[ordinal as keyof typeof ordinals]}</option>)}
+        {Object.entries(ordinals).map(([ordinal,label])=><option value={ordinal} key={ordinal}>{label}</option>)}
       </select>
     </Field>}
   </>;
