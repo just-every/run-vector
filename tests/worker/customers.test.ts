@@ -4,7 +4,9 @@ import { expect, it } from 'vitest'
 import { createApiApp } from '../../src/core/app/api'
 import type { AppEnvironment } from '../../src/core/app/bindings'
 import type { Customer } from '../../src/core/features/customers/schema'
-import { bindings, request } from './base-auth-fixture'
+import { setupAdministration } from './administration-fixture'
+import { bindings, invite, request } from './base-auth-fixture'
+import { afterQuery } from './discussion-projection-fixture'
 import { roleWorkspace } from './role-fixture'
 
 async function json<T>(response: Response, status = 200) {
@@ -81,6 +83,32 @@ it('[CUST-005] native customer doors record changes, reserve domains atomically 
   await json(await people.owner.call('/settings/operators/' + member.id + '/role', 'PATCH', { role: 'viewer', teamIds: [] }))
   expect(await json(await member.call(detail))).toEqual(reassigned)
   expect((await member.call(detail, 'PATCH', { expectedVersion: 4, annualRevenueUsd: 1 })).status).toBe(403)
+})
+
+it('[CUST-005 BASE-ACCESS-002] a customer write receipt requires the session that committed the edit', async () => {
+  const { call, cookie } = await setupAdministration()
+  const member = await invite('customer-editor@roles.test', cookie)
+  const created = await json<Customer>(await call('/customers', 'POST', {
+    name: 'Confidential customer',
+    domains: ['receipt.example'],
+    annualRevenueUsd: 120000,
+  }), 201)
+  const path = '/customers/' + created.id
+  let workspaceReads = 0
+  const db = afterQuery(async query => {
+    if (query.includes('SELECT workspace_id AS workspaceId, role FROM operators') && ++workspaceReads === 2) {
+      expect((await request('/auth/signout', 'POST', {}, member)).status).toBe(204)
+    }
+  })
+  const response = await request('/api' + path, 'PATCH', {
+    expectedVersion: created.version,
+    annualRevenueUsd: 180000,
+  }, member, { DB: db })
+  expect(workspaceReads).toBe(2)
+  expect(await json(response, 401)).toEqual({ error: 'unauthenticated' })
+  const saved = await json<Customer>(await call(path))
+  expect(saved).toMatchObject({ version: 2, annualRevenueUsd: 180000 })
+  expect(saved.activity).toHaveLength(2)
 })
 
 it('[CUST-005] the same company domain can exist in an independent workspace without exposing its customer or owner', async () => {

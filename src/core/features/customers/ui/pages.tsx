@@ -31,6 +31,7 @@ function CustomerList() {
             <span className="customer-list-meta">
               <span>{customer.ownerName ?? 'Unassigned'}</span>
               <span>{customer.status} · {customer.tier}</span>
+              {customer.employeeCount !== null && <span>{formatCount.format(customer.employeeCount)} employees</span>}
               <span>{customer.annualRevenueUsd === null ? '—' : formatRevenue.format(customer.annualRevenueUsd)}</span>
             </span>
           </Link>

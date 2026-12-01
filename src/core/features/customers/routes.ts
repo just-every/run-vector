@@ -22,6 +22,8 @@ async function withCustomerWorkspace<T>(c: Context<AppEnvironment>, read: (works
   const result = await read(workspace)
   if (await customerWorkspace(db, actor) !== workspace)
     throw new IntegrationError(404, 'not_found', 'Customer is unavailable.')
+  // Customer write receipts include the full private record, just like reads.
+  if (c.req.method === 'POST' || c.req.method === 'PATCH') c.set('mutationPageProjection', true)
   return result
 }
 

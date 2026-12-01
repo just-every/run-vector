@@ -66,6 +66,10 @@ try {
   await palette.getByRole('textbox').fill('Open Customers')
   await palette.getByRole('option', { name: /Open Customers/ }).click()
   await page.waitForURL(base + '/app/customers')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('link', { name: /Synthetic Acme.*250 employees.*180,000/ }).waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+  await page.setViewportSize({ width: 1440, height: 1000 })
 
   const teamId = sql('SELECT id FROM teams ORDER BY name LIMIT 1')[0].id
   const email = 'customer-guest@roles.example'
