@@ -104,6 +104,9 @@ export async function issueRecoveryJourney({ page, context, base, teamId, starte
       await current(false);
       assert.equal((await request('/api' + issue)).status(), 410);
       assert.equal((await request(filePath)).status(), 404);
+      await go('/app' + issue);
+      await page.getByText('This issue is in Recently deleted.', { exact: true }).waitFor();
+      await page.getByRole('link', { name: 'Open Recently deleted', exact: true }).waitFor();
       await go('/app/settings');
       await page.getByRole('link', { name: 'Recently deleted', exact: true }).first().click();
       await page.getByRole('heading', { name: 'Recently deleted', exact: true }).waitFor();

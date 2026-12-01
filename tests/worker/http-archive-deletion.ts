@@ -17,5 +17,11 @@ export async function archiveDeletionHistory(f:Awaited<ReturnType<typeof closure
  const deletionReceipt=await response.json();
  expect(await env.DB.prepare('SELECT count(*) FROM vector_webhook_erasures WHERE identifier=?').bind(erased.identifier).first<number>('count(*)')).toBeGreaterThan(0);
  for(const table of ['vector_source_records','vector_source_receipts'])expect(await env.DB.prepare('SELECT erased FROM '+table+' WHERE source_id=?').bind('http-erased-source').first<number>('erased')).toBe(1);
- return {canonical,duplicate,erased,deletionReceipt};
+ const title='HTTP issue in Recently deleted';
+ const recoverable=await f.create({title});
+ expect((await f.call('/settings/recently-deleted/retention','PATCH',{value:14})).status).toBe(200);
+ const trashed=await f.call('/issues/'+recoverable.identifier+'/trash','POST',{expectedVersion:recoverable.version,confirmed:true});
+ expect(trashed.status,await trashed.clone().text()).toBe(200);
+ const recentlyDeleted=await (await f.call('/settings/recently-deleted')).json();
+ return {canonical,duplicate,erased,deletionReceipt,recoverable:{...recoverable,title},recentlyDeleted};
 }

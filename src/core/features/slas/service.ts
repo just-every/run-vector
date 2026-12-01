@@ -18,6 +18,7 @@ export async function advanceSlas(env: { DB: D1Database }, now: Date) {
     FROM issues i JOIN teams t ON t.id=i.team_id JOIN workspace_settings w ON w.id=t.workspace_id JOIN team_slas r ON r.team_id=i.team_id
     JOIN workflow_statuses s ON s.id=i.status_id WHERE json_extract(r.body_json,'$.enabled')=1 AND ${matches}
     AND i.archived_at IS NULL AND t.archived_at IS NULL AND s.category NOT IN ('completed','canceled','duplicate')
+    AND NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=i.id)
     AND max(i.updated_at,r.created_at)<=? AND NOT EXISTS(SELECT 1 FROM issue_sla_restore_holds h WHERE h.issue_id=i.id) AND ${held}`,
     )
     .bind(at)
@@ -25,7 +26,10 @@ export async function advanceSlas(env: { DB: D1Database }, now: Date) {
   const clocks = (
     await db
       .prepare(
-        `SELECT c.* FROM issue_sla_clocks c WHERE ${held} AND NOT EXISTS(SELECT 1 FROM issue_sla_restore_holds h WHERE h.issue_id=c.issue_id) AND (c.stopped_at IS NULL OR c.observed_at<c.stopped_at)`,
+        `SELECT c.* FROM issue_sla_clocks c WHERE ${held}
+        AND NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=c.issue_id)
+        AND NOT EXISTS(SELECT 1 FROM issue_sla_restore_holds h WHERE h.issue_id=c.issue_id)
+        AND (c.stopped_at IS NULL OR c.observed_at<c.stopped_at)`,
       )
       .all<Clock>()
   ).results;
@@ -97,6 +101,7 @@ async function observe(db: D1Database, clock: Clock, at: string, retries = 2) {
       .prepare(
         `UPDATE issue_sla_clocks SET observed_at=?,elapsed_minutes=?,stopped_at=?,stop_reason=?,revision=?
       WHERE issue_id=? AND revision=? AND NOT EXISTS(SELECT 1 FROM issue_sla_restore_holds h WHERE h.issue_id=issue_sla_clocks.issue_id) AND ${held}
+      AND NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=issue_sla_clocks.issue_id)
       AND EXISTS(SELECT 1 FROM issues i JOIN teams t ON t.id=i.team_id JOIN workspace_settings w ON w.id=t.workspace_id
         WHERE i.id=issue_sla_clocks.issue_id AND i.version=? AND i.updated_at=? AND i.assignee_operator_id IS ? AND i.team_id=?
         AND i.archived_at IS ? AND t.archived_at IS ? AND w.timezone=?)

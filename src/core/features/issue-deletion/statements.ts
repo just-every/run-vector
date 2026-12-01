@@ -1,12 +1,14 @@
 import type { D1Sql } from "../../../../vendor/base/import-kit/src/d1/index";
 import { detachFileSql } from "../file-removal/detached";
+import { visibleTeam } from "../roles/visibility-sql";
 import type { ErasureOperation } from "./postcondition";
 
 export function deletionStatements(issue: ErasureOperation, version: number): D1Sql[] {
   const { at, operationId: id, actor, workspace, trash } = issue;
   const expiry = trash?.expiredAt;
   const nativeAuthority = expiry ? "1" : `EXISTS(SELECT 1 FROM main.operators o
-    WHERE o.id=? AND o.workspace_id=t.workspace_id AND o.removed_at IS NULL AND o.role IN ('owner','admin'))`;
+    WHERE o.id=? AND o.workspace_id=t.workspace_id AND o.removed_at IS NULL
+    AND o.role IN ('owner','admin') AND ${visibleTeam('o', 'i.team_id')})`;
   const deletion = trash ? `EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=i.id AND d.action_id=? ${expiry ? "AND d.purge_at<=?" : ""})`
     : "NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=i.id)";
   return [
@@ -20,11 +22,11 @@ export function deletionStatements(issue: ErasureOperation, version: number): D1
     },
     {
       sql: `INSERT INTO issue_activity(id,issue_id,actor_operator_id,kind,previous_value_json,next_value_json,created_at,updated_at)
-   SELECT ?||':'||issue_id,issue_id,?,'issue.parent_changed',json_object('parentIdentifier',?),json_object('parentIdentifier',NULL),?,? FROM issue_parents WHERE parent_issue_id=?`,
+   SELECT ?||':'||issue_id,issue_id,?,'issue.parent_changed',json_object('parentIdentifier',?),json_object('parentIdentifier',NULL),?,? FROM main.issue_parents WHERE parent_issue_id=?`,
       params: [id, actor, issue.identifier, at, at, issue.id],
     },
     {
-      sql: "UPDATE issues SET version=version+1,updated_at=? WHERE id IN(SELECT issue_id FROM issue_parents WHERE parent_issue_id=?)",
+      sql: "UPDATE issues SET version=version+1,updated_at=? WHERE id IN(SELECT issue_id FROM main.issue_parents WHERE parent_issue_id=?)",
       params: [at, issue.id],
     },
     ...detachFileSql(issue, actor, at),

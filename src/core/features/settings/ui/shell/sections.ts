@@ -36,7 +36,7 @@ export function openSections(role: Role | null, restorePending: boolean): Sectio
       case 'teams': return opensSettingsPage(role, 'teams');
       case 'labels': return opensSettingsPage(role, 'labels');
       case 'developers': return opensSettingsPage(role, 'personal-integrations');
-      case 'recently-deleted': return role === 'owner' || role === 'admin' || role === 'member';
+      case 'recently-deleted': return opensSettingsPage(role, 'recently-deleted');
       case 'restore': return role === 'owner' && restorePending;
     }
   };

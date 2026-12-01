@@ -11,26 +11,32 @@ export async function evaluateRules(env: WorkerBindings, now: Date) {
   await reconcileRuleDeliveries(env,now);
   const db = env.DB;
   if (!await db.prepare('SELECT 1 WHERE '+effectsAllowed).first()) return;
-  const pending = (await db.prepare("SELECT * FROM automation_rule_runs WHERE state='pending' ORDER BY created_at,id LIMIT 100").all<Run>()).results;
+  const pending = (await db.prepare(`SELECT * FROM automation_rule_runs run WHERE state='pending'
+    AND NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=run.issue_id)
+    ORDER BY created_at,id LIMIT 100`).all<Run>()).results;
   for (const run of pending) await evaluate(env,run,now);
 }
 async function evaluate(env: WorkerBindings, run: Run, now: Date) {
   const db = env.DB, at = now.toISOString(), month = at.slice(0,7);
   const rule = await db.prepare('SELECT * FROM automation_rules WHERE id=?').bind(run.rule_id).first<Rule>();
   if (!rule) return;
-  const issue = await db.prepare('SELECT id,identifier,title,priority,version,team_id FROM issues WHERE id=?').bind(run.issue_id)
+  const issue = await db.prepare(`SELECT id,identifier,title,priority,version,team_id FROM issues i WHERE id=?
+    AND NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=i.id)`).bind(run.issue_id)
     .first<{id:string;identifier:string;title:string;priority:string;version:number;team_id:string}>();
   if (!issue) return;
   const base = `r.id=? AND r.version=? AND r.enabled=1 AND r.failure IS NULL
     AND (r.team_id IS NULL OR r.team_id=i.team_id) AND r.workspace_id=t.workspace_id
     AND i.archived_at IS NULL AND t.archived_at IS NULL
+    AND NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=i.id)
     AND EXISTS(SELECT 1 FROM issue_labels WHERE issue_id=i.id AND label_id=r.label_id)
     AND NOT EXISTS(SELECT 1 FROM automation_rule_restore_holds h WHERE h.rule_id=r.id)
     AND ${liveRule()} AND ${ownerReadsIssue} AND ${effectsAllowed}`;
   const from = 'FROM automation_rules r JOIN issues i ON i.id=? JOIN teams t ON t.id=i.team_id';
   const values = [issue.id,rule.id,run.rule_version];
   if (!await db.prepare(`SELECT 1 ${from} WHERE ${base}`).bind(...values).first()) {
-    await db.prepare("UPDATE automation_rule_runs SET state='stopped',reason='rule_or_access_changed',completed_at=? WHERE id=? AND state='pending'").bind(at,run.id).run();
+    await db.prepare(`UPDATE automation_rule_runs SET state='stopped',reason='rule_or_access_changed',completed_at=?
+      WHERE id=? AND state='pending'
+      AND NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=automation_rule_runs.issue_id)`).bind(at,run.id).run();
     return;
   }
   const body = JSON.stringify({eventKind:'automation.rule',ruleId:rule.id,ruleVersion:run.rule_version,runId:run.id,issueId:issue.id,

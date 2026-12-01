@@ -315,6 +315,11 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  expect((await targetCall('/api/settings/audit.csv?through='+restoredAudit.through,'GET',undefined,historical)).status).toBe(200);
  expect(await (await targetCall('/api/issues/'+f.erased.identifier+'/deletion','GET',undefined,historical)).json()).toEqual(f.deletionReceipt);
  expect((await targetCall('/api/issues/'+f.erased.identifier,'GET',undefined,historical)).status).toBe(404);
+ expect(await (await targetCall('/api/settings/recently-deleted','GET',undefined,historical)).json()).toEqual(f.recentlyDeleted);
+ const recoverablePath='/api/issues/'+f.recoverable.identifier;
+ expect((await targetCall(recoverablePath,'GET',undefined,historical)).status).toBe(410);
+ expect((await targetCall(recoverablePath+'/restore','POST',undefined,historical)).status).toBe(200);
+ expect(await (await targetCall(recoverablePath,'GET',undefined,historical)).json()).toMatchObject({id:f.recoverable.id,title:f.recoverable.title});
  const canonical=await targetCall('/api/issues/'+f.canonical.identifier,'GET',undefined,historical);
  expect((await canonical.json() as {duplicates:{identifier:string}[]}).duplicates.map(row=>row.identifier)).toEqual([f.duplicate.identifier]);
  expect(await destination.ARCHIVE_TARGET_DB.prepare("SELECT writer_settled FROM detached_file_removals WHERE id='http-unsettled'").first<number>('writer_settled')).toBe(0);

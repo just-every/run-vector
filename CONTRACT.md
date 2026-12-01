@@ -60,7 +60,7 @@ Vector is the issue tracker and software project-management workspace a US softw
 | Register or remove one's own passkey (ROLE-010) | yes | yes | yes | yes | yes (own account only) |
 | Write, edit and comment on documents under projects, issues, initiatives and teams they can see (PROJ-013) | yes | yes | yes | under invited teams' issues and projects only | no |
 | Set the Recently deleted retention for issues and projects (ISSUE-020, PROJ-017) | yes | no | no | no | no |
-| Open Settings pages (ROLE-008) | every page | every page | Account, the member directory and Labels (read-only), the teams they belong to (writable only where a row allows), their personal integrations and tokens | Account only | Account and read-only directory and Labels only |
+| Open Settings pages (ROLE-008) | every page | every page | Account, the member directory and Labels (read-only), the teams they belong to (writable only where a row allows), their personal integrations and tokens, and Recently deleted for issues they deleted | Account only | Account and read-only directory and Labels only |
 | Set who may create teams (TEAM-008) | yes | yes | no | no | no |
 | Create a team (TEAM-008) | yes | yes | no (yes when the workspace permits Members; TEAM-008) | no | no |
 | Make a team private or public (ROLE-002) | yes | yes | no | no | no |

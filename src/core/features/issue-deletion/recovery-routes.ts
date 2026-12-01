@@ -2,6 +2,7 @@ import type { Context, Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnvironment } from '../../app/bindings';
 import { readRequestJson } from '../../app/input';
+import { aliasTargetSql } from '../data/aliases/identity';
 import { IssueAccessError } from '../issues/access';
 import { RecoveryError, restoreIssue, trashIssue } from './recovery';
 import { canRestore, databaseTime, recoverySubject } from './recovery-sql';
@@ -37,7 +38,8 @@ export function addIssueRecoveryRoutes(app: Hono<AppEnvironment>) {
         COALESCE(s.members_delete_team_issues,0) membersDeleteTeamIssues
         FROM operators reader LEFT JOIN issue_deletion_settings s ON s.workspace_id=reader.workspace_id
         WHERE reader.id=? AND reader.removed_at IS NULL`).bind(actor),
-      c.env.DB.prepare(`SELECT i.identifier,i.title,i.version,t.name team,(SELECT name FROM operators WHERE id=deleted.deleted_by) deletedBy,deleted.deleted_at deletedAt,
+      c.env.DB.prepare(`SELECT i.identifier,i.title,i.version,t.name team,
+        (SELECT name FROM operators WHERE id=deleted.deleted_by AND workspace_id=t.workspace_id) deletedBy,deleted.deleted_at deletedAt,
         deleted.purge_at purgeAt
         ${recoverySubject}
         AND deleted.purge_at>${databaseTime} AND (?2 IS NULL OR t.id=?2)
@@ -71,6 +73,6 @@ function recoveryFailure(c: Context<AppEnvironment>, error: unknown) {
 
 export async function issueDeletionStatus(db: D1Database, actor: string, key: string) {
   return db.prepare(`SELECT deleted.purge_at AS purgeAt,${canRestore} AS canRestore
-    ${recoverySubject} AND i.identifier=? AND deleted.purge_at>${databaseTime}`)
-    .bind(actor, key.toUpperCase()).first<{ purgeAt: string; canRestore: number }>();
+    ${recoverySubject} AND i.id=${aliasTargetSql('reader.workspace_id', '?')} AND deleted.purge_at>${databaseTime}`)
+    .bind(actor, key).first<{ purgeAt: string; canRestore: number }>();
 }

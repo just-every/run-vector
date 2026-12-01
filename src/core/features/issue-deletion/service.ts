@@ -11,6 +11,7 @@ import { wireDatabase } from "../data/import/wire";
 import { importContext, type ImportActor } from "../data/import/authority";
 import { deletionTargets } from "./target";
 import { deletionStatements } from "./statements";
+import { recoverySubject } from "./recovery-sql";
 import type { ErasureOperation } from "./postcondition";
 import type { D1ImportContext } from "../../../../vendor/base/import-kit/src/d1/index";
 export class DeletionConflict extends Error {
@@ -26,15 +27,15 @@ export async function canonicalGuard(db: D1Database, id: string, disclose = true
   const duplicates = (
     await db
       .prepare(
-        "SELECT i.identifier FROM issue_duplicates d JOIN issues i ON i.id=d.issue_id WHERE canonical_issue_id=? ORDER BY i.identifier",
+        "SELECT i.identifier FROM main.issue_duplicates d LEFT JOIN issues i ON i.id=d.issue_id WHERE d.canonical_issue_id=? ORDER BY i.identifier",
       )
       .bind(id)
-      .all<{ identifier: string }>()
+      .all<{ identifier: string | null }>()
   ).results;
   if (duplicates.length)
     throw new DeletionConflict(
       "canonical_has_duplicates",
-      disclose
+      disclose && duplicates.every(d => d.identifier !== null)
         ? "This canonical issue still has duplicates: " + duplicates.map((d) => d.identifier).join(", ") + ". Repoint or undo them before deleting."
         : "Repoint or undo the duplicates before deleting this issue.",
     );
@@ -48,7 +49,7 @@ export async function deleteIssue(
   fromTrash = false,
 ) {
   const db = mutationDatabase(source, actor.id, actor.fence),
-    issue = await requireIssueAccess(db, identifier, actor.id);
+    issue = await requireDeletionTarget(db, identifier, actor.id, fromTrash);
   if (issue.version !== expectedVersion)
     throw new DeletionConflict(
       "stale_version",
@@ -73,7 +74,7 @@ export async function deleteIssue(
   } catch (error) {
     if (isMutationAccessError(error) || error instanceof IssueAccessError)
       throw error;
-    const current = await requireIssueAccess(db, identifier, actor.id);
+    const current = await requireDeletionTarget(db, identifier, actor.id, fromTrash);
     if (current.version !== expectedVersion)
       throw new DeletionConflict(
         "stale_version",
@@ -94,6 +95,15 @@ export async function deleteIssue(
     throw error;
   }
   return issue.id;
+}
+
+async function requireDeletionTarget(db: D1Database, identifier: string, actor: string, fromTrash: boolean) {
+  if (!fromTrash) return requireIssueAccess(db, identifier, actor);
+  const issue = await db.prepare(`SELECT i.id,i.identifier,i.version ${recoverySubject}
+    AND i.identifier=? AND deleted.issue_id IS NOT NULL`)
+    .bind(actor, identifier).first<{ id: string; identifier: string; version: number }>();
+  if (!issue) throw new IssueAccessError("not_found", "Deleted issue is unavailable.", 404);
+  return issue;
 }
 
 async function eraseIssue(db: D1Database, context: D1ImportContext, operation: ErasureOperation, version: number) {

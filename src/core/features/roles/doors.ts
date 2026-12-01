@@ -287,7 +287,7 @@ export const doors: Door[] = [
   { method: 'POST', path: '/issues/:identifier/copy', row: 'issues.copy', teams: issueAndDestination },
   { method: 'POST', path: '/issues/:identifier/trash', row: 'issues.trash', teams: issue },
   { method: 'POST', path: '/issues/:identifier/restore', row: 'issues.restore', teams: issue },
-  { method: 'GET', path: '/settings/recently-deleted', row: 'issues.restore' },
+  { method: 'GET', path: '/settings/recently-deleted', row: null, page: 'recently-deleted' },
   { method: 'PATCH', path: '/settings/recently-deleted/retention', row: 'issues.retention' },
   { method: 'PATCH', path: '/settings/recently-deleted/member-deletion', row: 'workspace.settings' },
   { method: 'DELETE', path: '/issues/:identifier', row: 'issues.delete-permanent', teams: issue },

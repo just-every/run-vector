@@ -33,7 +33,7 @@ const scopeDefinitions = [
     capturedIds("notification_digest_items", "batch_id"),
   ]),
   ids("erasure_child_ids", [
-    `(SELECT json_group_array(${storedValueSql("p.issue_id")}) FROM issue_parents p,c WHERE p.parent_issue_id=c.id)`,
+    `(SELECT json_group_array(${storedValueSql("p.issue_id")}) FROM main.issue_parents p,c WHERE p.parent_issue_id=c.id)`,
     capturedIds("children", "id"),
   ]),
   ids("erasure_webhook_ids", [

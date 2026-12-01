@@ -9,6 +9,7 @@ import { operatorProjectionStatus } from "../auth/projection-admission";
 import { IssueAccessError } from "../issues/access";
 import { processDeletedIssueFiles } from "../file-removal/service";
 import type { ImportActor } from "../data/import/authority";
+import { visibilityDatabase } from "../roles/visibility-database";
 import { recoverySubject } from "./recovery-sql";
 import { deleteIssue, DeletionConflict } from "./service";
 const identifierSchema = z.string().regex(/^[A-Z]{2,10}-[1-9][0-9]*$/);
@@ -36,7 +37,7 @@ async function receipt(
   owner: ImportActor,
   identifier: string,
 ) {
-  const row = await c.env.DB.prepare(
+  const row = await visibilityDatabase(c.env.DB, owner.id).prepare(
     `SELECT d.identifier,d.requested_at,
  (SELECT count(*) FROM detached_file_removals f WHERE f.issue_id=d.issue_id) files,
  (SELECT count(*) FROM detached_file_removals f WHERE f.issue_id=d.issue_id AND f.removal_confirmed_at IS NOT NULL) removed,
