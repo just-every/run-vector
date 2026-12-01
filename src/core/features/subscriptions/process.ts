@@ -5,7 +5,6 @@ import {notificationContext} from '../notifications/context';
 import {visibilityDatabase} from '../roles/visibility-database';
 import {issueListQuerySchema} from '../issues/list-schema';
 import {browseWhere} from '../issues/browse-sql';
-import {workspaceDate} from '../issues/browse-access';
 import {gitGuard} from '../integrations/github/rules';
 import type {Subscription} from './schema';
 type Predicate={sql:string;values:(string|number|null)[]};
@@ -17,6 +16,7 @@ export async function processMemberSubscriptions(env:WorkerBindings,actor:string
  const rows=(await db.prepare('SELECT id,subject_type AS subjectType,subject_id AS subjectId,start_revision AS startRevision FROM subject_subscriptions WHERE operator_id=?').bind(actor).all<Subscription>()).results;
  if(!rows.length)return 0;
  const timezone=await db.prepare('SELECT timezone FROM workspace_settings WHERE id=?').bind(access.workspace_id).first<string>('timezone');
+ const now=new Date();
  const predicates:Predicate[]=[],guards:D1PreparedStatement[]=[];
  for(const sub of rows){
   const own='EXISTS(SELECT 1 FROM subject_subscriptions subscription WHERE subscription.id=? AND subscription.operator_id=o.id AND subscription.start_revision<e.revision)';
@@ -29,7 +29,7 @@ export async function processMemberSubscriptions(env:WorkerBindings,actor:string
    const view=await db.prepare('SELECT filters_json,sort,grouping FROM saved_views WHERE id=? AND workspace_id=? AND (owner_operator_id=? OR is_shared=1)').bind(sub.subjectId,access.workspace_id,actor).first<{filters_json:string;sort:string;grouping:string}>();
    if(!view)continue;
    const query=issueListQuerySchema.parse({...JSON.parse(view.filters_json),sort:view.sort,grouping:view.grouping});
-   const {relation,values}=browseWhere(query,access.workspace_id,workspaceDate(new Date(),timezone!),actor);
+   const {relation,values}=browseWhere(query,access.workspace_id,actor,timezone!,now);
    test={sql:'EXISTS(SELECT 1 '+relation+' AND i.id=e.issue_id)',values};
    guards.push(gitGuard(db,'EXISTS(SELECT 1 FROM saved_views WHERE id=? AND filters_json=? AND sort=? AND grouping=? AND (owner_operator_id=? OR is_shared=1))',sub.subjectId,view.filters_json,view.sort,view.grouping,actor));
   }

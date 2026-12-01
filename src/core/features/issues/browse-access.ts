@@ -22,14 +22,33 @@ export async function browseActor(
     );
   return row;
 }
-export function workspaceDate(now: Date, timezone: string) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
+function workspaceDateFormatter(timezone: string) {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone: timezone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).formatToParts(now);
-  return ["year", "month", "day"]
-    .map((type) => parts.find((part) => part.type === type)!.value)
-    .join("-");
+  });
+  return (at: Date | number) => {
+    const parts = formatter.formatToParts(at);
+    return ["year", "month", "day"]
+      .map((type) => parts.find((part) => part.type === type)!.value)
+      .join("-");
+  };
+}
+export function workspaceDate(now: Date, timezone: string) {
+  return workspaceDateFormatter(timezone)(now);
+}
+/** Use the first observed local day boundary, including when DST skips midnight. */
+export function workspaceDateStart(day: string, timezone: string) {
+  const dateAt = workspaceDateFormatter(timezone);
+  const utc = Date.parse(day + "T00:00:00Z");
+  const margin = 36 * 3_600_000;
+  let before = utc - margin, after = utc + margin;
+  while (after - before > 1) {
+    const instant = Math.floor((before + after) / 2);
+    if (dateAt(instant) < day) before = instant;
+    else after = instant;
+  }
+  return new Date(after).toISOString();
 }

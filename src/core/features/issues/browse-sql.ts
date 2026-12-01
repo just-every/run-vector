@@ -1,4 +1,5 @@
 import { filterExpressionSql } from "./filter-expression-sql";
+import { workspaceDate } from "./browse-access";
 import type { IssueListQuery } from "./list-schema";
 
 // Every optional record projection is constrained to the issue's workspace.
@@ -88,9 +89,11 @@ const scopeSql = {
 export function browseWhere(
   query: IssueListQuery,
   workspace: string,
-  today: string,
   actor: string,
+  timezone: string,
+  now = new Date(),
 ) {
+  const today = workspaceDate(now, timezone);
   // Archived issues (AUTO-003) leave every list; search with archived records and their own pages still find them.
   const conditions = ["t.workspace_id=?", "i.archived_at IS NULL"],
     values: string[] = [workspace];
@@ -98,7 +101,7 @@ export function browseWhere(
     conditions.push(`${column}=?`);
     values.push(value);
   };
-  const expression = filterExpressionSql(query.expression, blockedSql);
+  const expression = filterExpressionSql(query.expression, blockedSql, today, timezone);
   if (expression.sql) { conditions.push(expression.sql); values.push(...expression.values); }
   if (query.scope !== "all") {
     conditions.push(scopeSql[query.scope]);
@@ -183,5 +186,6 @@ export function browseWhere(
   return {
     relation: `${browseJoins} WHERE ${conditions.join(" AND ")}`,
     values,
+    today,
   };
 }

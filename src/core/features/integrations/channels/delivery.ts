@@ -9,7 +9,6 @@ import {openSecret} from '../secrets';
 import {slackToken,discordUrl,classifyProvider,providerSend} from './provider';
 import {issueListQuerySchema} from '../../issues/list-schema';
 import {browseWhere} from '../../issues/browse-sql';
-import {workspaceDate} from '../../issues/browse-access';
 import {restoredEffectsHeld} from '../../data/restore-authority';
 type Channel={id:string;kind:'slack'|'discord';scope:string;object_id:string;created_by:string;channel_id:string;channel_name:string};
 async function currentChannel(env:WorkerBindings,workspace:string,id:string){
@@ -54,7 +53,7 @@ export async function channelMatches(env:WorkerBindings,workspace:string,id:stri
  if(!view)return false;
  const timezone=await env.DB.prepare('SELECT timezone FROM workspace_settings WHERE id=?').bind(workspace).first<string>('timezone');
  const query=issueListQuerySchema.parse({...JSON.parse(view.filters_json),sort:view.sort,grouping:view.grouping});
- const {relation,values}=browseWhere(query,workspace,workspaceDate(new Date(),timezone!),channel.created_by);
+ const {relation,values}=browseWhere(query,workspace,channel.created_by,timezone!);
  return Boolean(await env.DB.prepare('SELECT 1 '+relation+' AND i.id=?').bind(...values,issue.id).first());
 }
 const escapeSlack=(text:string)=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
