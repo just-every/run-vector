@@ -8610,7 +8610,7 @@
       "executable": false
     },
     "tests/e2e/core-board-journey.mjs": {
-      "sha256": "7f5dc13298ad89f1d5674c3c2e008ae9f973fdea3ae6f87abc9e38a456dddf99",
+      "sha256": "2b1b885d3a2da38a570d4ab2c7d15d58e134a60de0633d28d1ba6fb3826769fa",
       "executable": false
     },
     "tests/e2e/core-board-support.mjs": {

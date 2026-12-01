@@ -221,7 +221,7 @@ export async function boardJourney(page, context, base, record, capture) {
 
 async function assigneeSwimlanesJourney(page, base, api, { marker, team, status, review }, record, shot) {
   const options = await api('/options');
-  const assignee = options.operators.find(operator => operator.id === options.operator.id);
+  const assignee = options.operators[0];
   assert(assignee);
   const backlog = status('backlog');
   const q = marker + ' swimlane';
@@ -249,20 +249,20 @@ async function assigneeSwimlanesJourney(page, base, api, { marker, team, status,
 
   const lane = name => page.getByRole('region', { name: name + ' lane', exact: true });
   const card = '#issue-row-' + issue.identifier;
-  const source = boardColumn(lane('Unassigned'), backlog).locator('.board-card').filter({ has: page.locator(card) });
+  const source = boardColumn(lane('Unassigned'), backlog).locator('.board-card[draggable="true"]').filter({ has: page.locator(card) });
   const destination = boardColumn(lane(assignee.name), review);
   assert.equal(await destination.locator('.board-card').count(), 0);
   const issueUrl = base + '/api/issues/' + issue.identifier;
   const [move] = await Promise.all([
     page.waitForResponse(r => r.url() === issueUrl && r.request().method() === 'PATCH'),
-    source.dragTo(destination, { sourcePosition: { x: 5, y: 15 } }),
+    source.dragTo(destination, { sourcePosition: { x: 5, y: 15 }, steps: 12 }),
   ]);
   assert.equal(move.status(), 200);
   assert.deepEqual(move.request().postDataJSON(), {
     expectedVersion: issue.version, statusId: review.id, assigneeOperatorId: assignee.id,
   });
   await destination.locator(card).waitFor();
-  assert.equal(await source.count(), 0);
+  assert.equal(await boardColumn(lane('Unassigned'), backlog).locator(card).count(), 0);
   const moved = await api('/issues/' + issue.identifier);
   assert.equal(moved.version, issue.version + 1);
   assert.equal(moved.status.id, review.id);
