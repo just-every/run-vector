@@ -862,6 +862,12 @@
       "name": "0142_project_members.sql",
       "sha256": "4fa5407918a4f25ed17bf8a85a3389e2e5f976eaee449a2ce5c099f7341c6bae",
       "sql": "CREATE TABLE project_members (\n  id TEXT PRIMARY KEY,\n  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,\n  operator_id TEXT NOT NULL REFERENCES operators(id) ON DELETE CASCADE,\n  start_revision INTEGER NOT NULL,\n  created_at TEXT NOT NULL,\n  UNIQUE(project_id, operator_id)\n);\nCREATE INDEX project_members_operator ON project_members(operator_id, project_id);\n\nCREATE TRIGGER project_member_erasure AFTER UPDATE OF removed_at, suspended_at ON operators\nWHEN NEW.removed_at IS NOT NULL AND NEW.suspended_at IS NULL\nBEGIN\n  DELETE FROM project_members WHERE operator_id=NEW.id;\nEND;\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0143_project_follow_reactivation.sql",
+      "sha256": "85a3d8d52a5bb03562d9ccf28af5731678daedf5a5402f28608b684ccf97c34c",
+      "sql": "-- Reactivation resumes automatic following at the current subscription clock.\n-- Keep the roster identity and join date, and leave independent follows alone.\nCREATE TRIGGER project_follow_reactivation AFTER UPDATE OF suspended_at ON operators\nWHEN OLD.suspended_at IS NOT NULL AND NEW.suspended_at IS NULL AND NEW.removed_at IS NULL\nBEGIN\n  UPDATE project_members\n  SET start_revision=(SELECT revision FROM subscription_clock WHERE id=1)\n  WHERE operator_id=NEW.id;\nEND;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

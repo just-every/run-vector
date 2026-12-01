@@ -22,6 +22,7 @@ type ProjectListProps = {
   hasProjects: boolean;
   filters: PortfolioFilters;
   lifecycleOptions: string[];
+  memberOptions: ProjectSummaryData["members"];
   administration: Administration;
   onChanged: () => void;
   sort: string;
@@ -35,6 +36,7 @@ export function ProjectList({
   hasProjects,
   filters,
   lifecycleOptions,
+  memberOptions,
   administration,
   onChanged,
   sort,
@@ -90,9 +92,9 @@ export function ProjectList({
         </select></label>
         <label>Project member<select aria-label="Project member" disabled={!ready} value={filters.member} onChange={event=>onFiltersChange({...filters,member:event.target.value})}>
           <option value="all">All members</option>
-          {filters.member !== "all" && !administration.operators.some(operator => operator.id === filters.member) &&
+          {filters.member !== "all" && !memberOptions.some(member => member.id === filters.member) &&
             <option value={filters.member}>Saved member</option>}
-          {administration.operators.map(operator=><option key={operator.id} value={operator.id}>{operator.name}</option>)}
+          {memberOptions.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
         </select></label>
         <label>Contributing team<select aria-label="Contributing team" disabled={!ready} value={filters.team} onChange={event=>onFiltersChange({...filters,team:event.target.value})}>
           <option value="all">All teams</option>{administration.teams.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}

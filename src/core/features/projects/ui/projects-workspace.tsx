@@ -90,6 +90,9 @@ export function ProjectsWorkspace() {
   const canCreate = decide({role:administration.data.viewer.role, memberInvites:false,teams:new Map()}, {row:"projects.write"}) === "allow";
   const projects = filterProjects(portfolio.data.projects, filters, preferences.sort);
   const metrics = portfolioMetrics(projects);
+  const memberOptions = [...new Map(
+    portfolio.data.projects.flatMap(project => project.members.map(member => [member.id, member] as const)),
+  ).values()].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   const lifecycleOptions = [
     ...new Set(portfolio.data.projects.map((project) => project.lifecycle)),
   ].sort();
@@ -159,6 +162,7 @@ export function ProjectsWorkspace() {
         hasProjects={administration.data.projects.length > 0}
         filters={filters}
         lifecycleOptions={lifecycleOptions}
+        memberOptions={memberOptions}
         administration={administration.data}
         onChanged={changed}
         sort={preferences.sort}

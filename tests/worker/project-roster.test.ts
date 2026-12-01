@@ -1,5 +1,8 @@
 import { env } from "cloudflare:workers";
+import { Hono } from "hono";
 import { expect, it } from "vitest";
+import { createApiApp } from "../../src/core/app/api";
+import { bindings, request, signIn } from "./base-auth-fixture";
 import { roleWorkspace } from "./role-fixture";
 
 it("[PROJ-014] persists an editable roster, filters both project APIs and follows visible issues from the time of joining", async () => {
@@ -57,6 +60,9 @@ it("[PROJ-014] persists an editable roster, filters both project APIs and follow
     name: "Private roster contributions", identifierPrefix: "ROSTER", isPrivate: true,
   })).teams.find(team => team.name === "Private roster contributions")!;
   const hidden = await f.create({ teamId: privateTeam.id, projectId: project.id, title: "Private contribution" });
+  const privateProject = await createProject("Private roster");
+  await f.create({ teamId: privateTeam.id, projectId: privateProject.id, title: "Private roster issue" });
+  await read(await f.member.call("/settings/projects/" + privateProject.id + "/members/" + f.member.id, "PUT"), 404);
   await assertNotices(before, 0);
   await assertNotices(unrelated, 0);
   await assertNotices(hidden, 0);
@@ -85,4 +91,41 @@ it("[PROJ-014] persists an editable roster, filters both project APIs and follow
   expect(await subscriptions()).toEqual([]);
   const removed = await f.create({ teamId: f.team.id, projectId: project.id, title: "After removal" });
   await assertNotices(removed, 0);
+
+  const email = await env.DB.prepare("SELECT email FROM operators WHERE id=?").bind(f.member.id).first<string>("email");
+  await read(await f.admin.call(membership + f.member.id, "PUT"));
+  const operator = "/settings/operators/" + f.member.id;
+  await read(await f.admin.call(operator + "/suspend", "POST", { assignments: "keep" }));
+  expect((await read(await f.call(path))).members).toEqual([
+    { id: f.member.id, name: expect.stringMatching(/ \(Suspended\)$/) },
+  ]);
+  await read(await f.admin.call(membership + f.member.id, "PUT"), 400);
+  const suspended = await f.create({ teamId: f.team.id, projectId: project.id, title: "During suspension" });
+  await read(await f.admin.call(operator + "/reactivate", "POST", {}));
+  const fresh = await signIn(email!);
+  const resumed = await f.create({ teamId: f.team.id, projectId: project.id, title: "After reactivation" });
+  const currentNotices = (await read(await request("/api/notifications?limit=50", "GET", undefined, fresh))).items;
+  expect(currentNotices.filter((item: any) => item.identifier === suspended.identifier)).toHaveLength(0);
+  expect(currentNotices.filter((item: any) => item.identifier === resumed.identifier)).toHaveLength(1);
+
+  const foreignWorkspace = "01J00000000000000000009991";
+  const foreignOperator = "01J00000000000000000009992";
+  const foreignProject = "01J00000000000000000009993";
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) VALUES(?,'Other','UTC','now','now')").bind(foreignWorkspace),
+    env.DB.prepare("INSERT INTO operators(id,workspace_id,name,email,role,created_at,updated_at) VALUES(?,?,'Other member','other@roster.test','member','now','now')").bind(foreignOperator, foreignWorkspace),
+    env.DB.prepare("INSERT INTO projects(id,workspace_id,name,description,lead_operator_id,lifecycle,created_at,updated_at) VALUES(?,?,'Other workspace project','',?,'planned','now','now')").bind(foreignProject, foreignWorkspace, foreignOperator),
+    env.DB.prepare("INSERT INTO project_members VALUES(?,?,?,0,'now')").bind("01J00000000000000000009994", foreignProject, foreignOperator),
+  ]);
+  // Use the native router directly because installation bootstrap is single-workspace.
+  const isolated = new Hono().route("/api", createApiApp());
+  const asOwner = (route: string, method = "GET") => isolated.request(bindings.APP_ORIGIN + "/api" + route, {
+    method, headers: { Cookie: f.cookie, Origin: bindings.APP_ORIGIN },
+  }, bindings);
+  await read(await asOwner(membership + foreignOperator, "PUT"), 400);
+  await read(await asOwner("/settings/projects/" + foreignProject + "/members/" + foreignOperator, "DELETE"), 404);
+  await read(await asOwner("/projects/" + foreignProject), 404);
+  expect((await read(await asOwner("/projects?member=" + foreignOperator))).projects).toEqual([]);
+  expect(await env.DB.prepare("SELECT project_id,operator_id FROM project_members WHERE operator_id=?").bind(foreignOperator).all()
+    .then(result => result.results)).toEqual([{ project_id: foreignProject, operator_id: foreignOperator }]);
 });

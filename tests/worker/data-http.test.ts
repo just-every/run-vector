@@ -135,6 +135,9 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  expect((await f.call('/workload?cycleId='+f.closing.id,'PUT',{capacity:17,expectedVersion:0})).status).toBe(200);
  // Subscription preferences and event history survive; restored pending effects stay behind the destination cutoff.
  const preference=await f.call('/subscriptions','POST',{subjectType:'team',subjectId:f.team.id});expect(preference.status).toBe(201);
+ expect((await f.call('/settings/projects/'+f.project.id+'/members/'+f.peer,'PUT')).status).toBe(200);
+ const rosterBefore=await env.DB.prepare('SELECT * FROM project_members WHERE project_id=? AND operator_id=?').bind(f.project.id,f.peer).first();
+ expect(rosterBefore).toMatchObject({project_id:f.project.id,operator_id:f.peer});
  const pendingSubscriptionResponse=await request('/api/issues','POST',{teamId:f.team.id,title:'synthetic-vector-1776'},peer);expect(pendingSubscriptionResponse.status).toBe(201);
  const pendingSubscriptionIssue=await pendingSubscriptionResponse.json() as {identifier:string};
  const slaStoppedTeam=(await f.mutate('/settings/teams','POST',{name:'synthetic-vector-197',identifierPrefix:'SLAARC'})).teams.find(t=>t.identifierPrefix==='SLAARC')!;
@@ -186,8 +189,10 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  expect((await request('/api/portability/exports/'+id,'GET',undefined,peer)).status).toBe(404);
  let state={phase:'building'};while(state.phase==='building'){const response=await f.call('/portability/exports/'+id+'/advance','POST',{maxParts:16});expect(response.status).toBe(200);state=await response.json() as {phase:string};}
  const download=await f.call('/portability/exports/'+id+'/download');expect(download.status).toBe(200);const records=[];for await(const row of readArchive(download.body!))records.push(row);
- const exportedIssue=records.flatMap(record=>record.kind==='part'?record.items:[]).find(item=>item.kind==='row'&&item.table==='issues'&&item.row.id===f.issue.id);
+ const exportedItems=records.flatMap(record=>record.kind==='part'?record.items:[]);
+ const exportedIssue=exportedItems.find(item=>item.kind==='row'&&item.table==='issues'&&item.row.id===f.issue.id);
  expect(exportedIssue).toMatchObject({row:{start_date:'2026-09-01',due_date:'2026-09-07'}});
+ expect(exportedItems.find(item=>item.kind==='row'&&item.table==='project_members'&&item.row.project_id===f.project.id)?.row).toEqual(rosterBefore);
  expect(JSON.stringify(records)).not.toContain(signer.publicKey);expect(JSON.stringify(records)).toContain('bounced');
  for(const name of ['_rer_deploy_migrations','d1_migrations','oa_sessions','oa_tokens','integration_tokens','vector_integration_secret_keys','rer_mail_development_outbox','vector_http_bootstrap','vector_http_restore','vector_slack_member_links','vector_slack_request_keys'])expect(records[0].kind==='manifest' && records[0].tables.some(t=>t.name===name)).toBe(false);
  expect(records[0].kind==='manifest' && records[0].tables.find(t=>t.name==='project_milestones')?.count).toBe(1);
@@ -291,6 +296,8 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  expect(restoredProjectBody).toMatchObject({milestones:[expect.objectContaining({id:milestone.id,name:'Archive delivery',description:'Preserved project milestone',targetDate:'2027-04-01'})]});
  expect(await (await targetCall('/api/issues/'+f.issue.identifier,'GET',undefined,historical)).json()).toMatchObject({milestoneId:milestone.id,milestone:{name:'Archive delivery'},startDate:'2026-09-01',dueDate:'2026-09-07'});
  expect(restoredProjectBody).toMatchObject({startDate:'2026-08-01',targetDate:'2027-04-20',priority:'high',labels:[expect.objectContaining({name:'HTTP planning'})]});
+ expect(restoredProjectBody).toMatchObject({members:[expect.objectContaining({id:f.peer})]});
+ expect(await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM project_members WHERE project_id=? AND operator_id=?').bind(f.project.id,f.peer).first()).toEqual(rosterBefore);
  expect(restoredProjectBody).toMatchObject({report:expect.objectContaining({days:(projectReportBefore.report as {days:unknown}).days})});
  expect((await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM project_membership_events WHERE project_id=? ORDER BY id').bind(f.project.id).all()).results).toEqual(projectHistoryBefore.results);
  expect((await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM project_report_days WHERE project_id=? ORDER BY day').bind(f.project.id).all()).results).toEqual(projectDailyBefore);

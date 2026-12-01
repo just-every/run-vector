@@ -62,6 +62,7 @@ export async function projectRosterJourney({ page, context, memberPage, memberCo
   await api('/settings/operators/invite', 'POST', { email, displayName: 'Roster guest', role: 'guest', teamIds: [team.id] });
   const link = await readDevelopmentLink(base, context.request, email, state);
   const guestContext = await context.browser().newContext({ extraHTTPHeaders: { Connection: 'close' } });
+  let guestId;
   try {
     const guest = await guestContext.newPage();
     await guest.goto(link);
@@ -73,6 +74,9 @@ export async function projectRosterJourney({ page, context, memberPage, memberCo
     await expect(guest.getByRole('button', { name: 'Add member', exact: true })).toHaveCount(0);
     await expect(guest.getByRole('button', { name: 'Remove ' + memberName + ' from project' })).toHaveCount(0);
     await withOperatorClient(guestContext, async client => {
+      const session = await client.get(base + '/api/session');
+      assert.equal(session.status(), 200);
+      guestId = (await session.json()).operatorId;
       const denied = await client.delete(base + memberPath, { headers: { Origin: base } });
       assert.equal(denied.status(), 403);
     });
@@ -91,6 +95,17 @@ export async function projectRosterJourney({ page, context, memberPage, memberCo
     const { subscriptions } = await response.json();
     assert.ok(!subscriptions.some(row => row.subjectType === 'project' && row.subjectId === roster.id));
   });
+
+  const guestMembership = '/settings/projects/' + roster.id + '/members/' + guestId;
+  await api(guestMembership, 'PUT');
+  await api('/settings/operators/' + guestId + '/suspend', 'POST', { assignments: 'keep' });
+  await navigate('/app/projects');
+  await expect(memberFilter.locator('option', { hasText: 'Roster guest (Suspended)' })).toHaveAttribute('value', guestId);
+  await filterByMember(guestId);
+  await expect(page.getByRole('link', { name: 'Open ' + name, exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open ' + other, exact: true })).toHaveCount(0);
+  await filterByMember('all');
+  await api(guestMembership, 'DELETE');
   await page.setViewportSize({ width: 1440, height: 1000 });
   console.log('[PROJ-014] roster, saved member filter, automatic follow and Guest refusal');
 }
