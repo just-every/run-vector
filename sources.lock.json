@@ -550,7 +550,7 @@
       "executable": false
     },
     "docs/ADAPTED-UPGRADES.md": {
-      "sha256": "50ac9d8d60e3d7ebe3c7ec314feabb3df1d527427395784dd2aa5fd12ee4ca87",
+      "sha256": "d6497599dfeb87103082f609354589179efe2fef7426ec1f88a572ea05e9e9e0",
       "executable": false
     },
     "docs/AGENT-DOOR.md": {
@@ -2034,7 +2034,7 @@
       "executable": false
     },
     "examples/atlas-robotics/README.md": {
-      "sha256": "637b3d64eb0fbce3a0d95a581ef981bb0999120f94042814f68f738215bf5ac6",
+      "sha256": "6295357860809ffcbcee43bbf00fe4dff891942abc86668cfbcb35acaf700070",
       "executable": false
     },
     "examples/atlas-robotics/setup-answers.json": {

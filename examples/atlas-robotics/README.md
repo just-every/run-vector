@@ -36,7 +36,8 @@ rer dev
 
 Use the private owner link printed by `rer dev` and finish `/setup`. In
 development the sign-in page is a persona picker. To review the ordinary
-customer sign-in form, stop development and visit `/signin` in `rer preview`.
+customer sign-in form, stop development, run `rer preview`, and visit its
+`/signin` route in a fresh browser session.
 
 ## Record and find the affected robot platform
 

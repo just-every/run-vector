@@ -14,10 +14,9 @@ the checkout. Keep the archive and commit ID in the same owner-only directory.
 Run these commands from the root of the adapted checkout with a clean Git status.
 
 ```sh
-VECTOR_BACKUP="$(dirname "$PWD")/vector-backup-$(date -u +%Y%m%dT%H%M%SZ)"
-(umask 077 && mkdir "$VECTOR_BACKUP")
-rer export --output "$VECTOR_BACKUP/workspace.rer"
-git rev-parse HEAD > "$VECTOR_BACKUP/source-sha.txt"
+VECTOR_BACKUP="$(mktemp -d "$(dirname "$PWD")/vector-backup-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")" &&
+  rer export --output "$VECTOR_BACKUP/workspace.rer" &&
+  git rev-parse HEAD > "$VECTOR_BACKUP/source-sha.txt"
 ```
 
 Retain the commit in your source repository or make a private Git bundle with
