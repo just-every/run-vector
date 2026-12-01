@@ -66,6 +66,7 @@ export async function updateIssueRoute(c: Context<AppEnvironment>) {
       c.get("operatorId"),
       parsed.data,
     );
+    if (outcome === 'written') c.env.notifyIssueSync?.();
     const issue = await getIssueDetail(c.env.DB, identifier, new Date());
     await requireIssueProjection(c,identifier);
     return outcome === "stale"

@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { AuthError } from '../../../vendor/base/operator-auth/index.mjs';
 import { requireOperator } from '../features/auth/service';
 import { nativeSessionAdmission } from '../features/auth/projection-admission';
 import { visibleTeam } from '../features/roles/visibility-sql';
@@ -22,7 +23,13 @@ export async function openIssueSync(request: Request, env: WorkerBindings) {
     return new Response(null, { status: 403, headers: noStore });
   if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket')
     return new Response(null, { status: 426, headers: { ...noStore, Upgrade: 'websocket' } });
-  const operator = await requireOperator(env, request);
+  let operator: Operator | null;
+  try {
+    operator = await requireOperator(env, request);
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error;
+    return new Response(null, { status: error.status, headers: noStore });
+  }
   if (!operator) return new Response(null, { status: 401, headers: noStore });
   const stub = coordinator(env);
   if (!stub) return new Response(null, { status: 503, headers: noStore });

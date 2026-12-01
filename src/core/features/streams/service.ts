@@ -3,13 +3,14 @@ import { loadCurrentWorkspaceSnapshot, loadWorkspaceSnapshot } from "./repositor
 import { projectCurrent, projectMyWork } from "./projection";
 import type { WorkspaceProjection } from './snapshot';
 
-export async function getCurrentStream(binding: D1Database, now: Date, workspace?: WorkspaceProjection) {
+export async function getCurrentStream(binding: D1Database, now: Date, workspace?: WorkspaceProjection, onReturn?: () => void) {
   // Caller-controlled as-of read time must never make a future deferral return.
   const returnTime = new Date();
   const captured = await loadCurrentWorkspaceSnapshot(binding, returnTime.toISOString());
   let snapshot = captured.snapshot;
   if (captured.candidates.length) {
-    await returnIntakeCandidates(binding, captured.candidates, returnTime);
+    const result = await returnIntakeCandidates(binding, captured.candidates, returnTime);
+    if (result.returned > 0) onReturn?.();
     snapshot = await loadWorkspaceSnapshot(binding);
   }
   if (workspace) workspace.snapshot = snapshot;

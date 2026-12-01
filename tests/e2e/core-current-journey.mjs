@@ -9,40 +9,44 @@ const socketPath = '/api/issue-sync';
 const row = (page, issue) => page.locator('#issue-row-' + issue.identifier);
 
 async function observeSocket(page) {
-  let browserSide, serverSide;
-  let disconnected = false;
   let reconnectAttempts = 0;
   let connected;
   const ready = new Promise(resolve => { connected = resolve; });
-  let serverClosed;
-  const closed = new Promise(resolve => { serverClosed = resolve; });
   const frames = [];
-  await page.routeWebSocket(url => url.pathname === socketPath, client => {
-    if (disconnected) {
-      reconnectAttempts++;
-      return client.close({ code: 4001, reason: 'Transport offline' });
-    }
-    browserSide = client;
-    serverSide = client.connectToServer();
-    serverSide.onClose((code, reason) => {
-      serverClosed(code);
-      if (!disconnected) void client.close({ code, reason });
-    });
-    serverSide.onMessage(frame => {
-      frames.push(frame);
-      client.send(frame);
+  const frameTimes = [];
+  // Observe the native socket without proxying live frames through Playwright.
+  // Retain the client solely to close it in the simulated outage below.
+  await page.addInitScript(path => {
+    const probe = window.vectorIssueSyncProbe = { socket: null, closeCode: null };
+    window.WebSocket = class extends WebSocket {
+      constructor(...args) {
+        super(...args);
+        if (new URL(this.url).pathname !== path) return;
+        probe.socket = this;
+        this.addEventListener('close', event => { probe.closeCode = event.code; });
+      }
+    };
+  }, socketPath);
+  page.on('websocket', socket => {
+    if (new URL(socket.url()).pathname !== socketPath) return;
+    socket.on('framereceived', ({ payload }) => {
+      frames.push(payload);
+      frameTimes.push(Date.now());
       connected();
     });
   });
   return {
     frames,
+    frameTimes,
     ready,
-    closed,
     get reconnectAttempts() { return reconnectAttempts; },
     async disconnect() {
-      disconnected = true;
-      const close = { code: 4001, reason: 'Transport offline' };
-      await Promise.all([browserSide.close(close), serverSide.close(close)]);
+      await page.routeWebSocket(url => url.pathname === socketPath, client => {
+        reconnectAttempts++;
+        return client.close({ code: 4001, reason: 'Transport offline' });
+      });
+      await page.evaluate(() => window.vectorIssueSyncProbe.socket.close(4001, 'Transport offline'));
+      await page.waitForFunction(() => window.vectorIssueSyncProbe.closeCode === 4001);
     },
   };
 }
@@ -117,6 +121,7 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
     await member.api('/issues/' + hidden.identifier, 'GET', undefined, 404);
 
     const samples = [];
+    const mutationMs = [], frameMs = [];
     for (let n = 0; n < 20; n++) {
       const title = marker + ' update ' + String(n).padStart(2, '0');
       const watchers = await Promise.all(views.map(({ name, page }) => observeTitle(page, issue, title, name === 'Current')));
@@ -127,13 +132,15 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
           method: 'PATCH', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ expectedVersion: version, title }),
         });
-        return { started, status: response.status, issue: await response.json() };
+        return { started, responded: Date.now(), status: response.status, issue: await response.json() };
       }, { identifier: issue.identifier, version: issue.version, title });
       assert.equal(mutation.status, 200);
       issue = mutation.issue;
       const visibleAt = await Promise.all(watchers.map(watcher => watcher.evaluate(state => state.visible)));
       await Promise.all(watchers.map(watcher => watcher.dispose()));
       samples.push(visibleAt.map(at => at - mutation.started));
+      mutationMs.push(mutation.responded - mutation.started);
+      frameMs.push(views.map(({ socket }, i) => socket.frameTimes[frameCounts[i]] - mutation.started));
       for (const [index, { socket }] of views.entries())
         assert.equal(socket.frames.length, frameCounts[index] + 1, 'The live frame reaches each open surface');
     }
@@ -157,7 +164,7 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
     assert.equal(current.url(), currentUrl);
     assert.ok(await subscriptionOwner.evaluate(node => node.isConnected), 'Selected inspector retains its subscription after its Current row leaves');
     await current.getByRole('heading', { name: issue.title, exact: true }).waitFor();
-    const proof = { identifier: issue.identifier, p95, samples, pollCompletedAt, requestStartedAt, decisionRespondedAt, visibleAt,
+    const proof = { identifier: issue.identifier, p95, samples, mutationMs, frameMs, pollCompletedAt, requestStartedAt, decisionRespondedAt, visibleAt,
       blockedReconnects: views[0].socket.reconnectAttempts,
       fromDecisionResponseMs: visibleAt - decisionRespondedAt, fromRequestStartMs: visibleAt - requestStartedAt,
       alignmentMs: requestStartedAt - pollCompletedAt };
@@ -175,8 +182,8 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
     const signOut = await withOperatorClient(member.context, client =>
       client.post(base + '/auth/signout', { headers: { Origin: base }, data: {}, maxRedirects: 0 }).then(response => response.status()));
     assert.equal(signOut, 204, 'The other session signs out through its native door');
-    assert.deepEqual(await Promise.all(views.slice(1).map(async ({ page, socket }) =>
-      Promise.race([socket.closed, page.waitForEvent('close', { timeout: 5000 })]))), [1008, 1008]);
+    await Promise.all(views.slice(1).map(({ page }) =>
+      page.waitForFunction(() => window.vectorIssueSyncProbe.closeCode === 1008, null, { timeout: 5000 })));
     record('SYNC-001', 'Two native sessions measure 20 socket-driven updates in Current (including its inspector), Issues and Board, reject unauthorized upgrades, conceal private-team changes from the Member, and close the session’s sockets on sign-out.');
     record('CURR-008', 'After a real socket disconnect, already-open Current observes a separate-session intake decision within five seconds, without navigation or reload.');
   } finally {

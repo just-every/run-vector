@@ -31,7 +31,7 @@ it('[SYNC-001 BASE-ACCESS-002] an open socket scopes issue revisions and honors 
       'https://identity.example.test/authorize','https://identity.example.test/token','["RS256"]','none',0,1)`),
   ])
   const upgrade = () => openIssueSync(new Request(origin + '/api/issue-sync', {
-    headers: { Origin: origin, Upgrade: 'websocket', Cookie: cookie },
+    headers: { Host: new URL(origin).host, Origin: origin, Upgrade: 'websocket', Cookie: cookie },
   }), bindings)
   const response = await upgrade()
   expect(response.status).toBe(101)

@@ -235,7 +235,20 @@ export function useApiResource<S extends z.ZodType>(
     );
     currentController.current = controller;
     const secondary = isSecondaryRead(url);
+    let lastSync = -Infinity;
+    let pollTimer: number | undefined;
+    const poll = () => {
+      if (document.visibilityState === 'visible') void controller.refresh({ skipIfPending: true });
+    };
+    const startPolling = () => {
+      window.clearInterval(pollTimer);
+      pollTimer = window.setInterval(poll, pollMs);
+    };
     const stopSync = liveIssueSync ? onIssueSync(() => {
+      lastSync = performance.now();
+      // Start the fallback interval from the real-time update so a scheduled
+      // poll does not duplicate it. The clock still runs during a disconnect.
+      if (pollTimer !== undefined) startPolling();
       void controller.refreshAfterMutation({ background: secondary });
     }) : undefined;
     const dispose = () => {
@@ -250,25 +263,18 @@ export function useApiResource<S extends z.ZodType>(
       queueMicrotask(() => { if (latestInitial.current === null) void controller.refresh(); });
     if (secondary) {
       const stop = onSecondaryRefresh(() => {
-        if (!isMissingResourceError(latestSnapshot.current.error))
+        if (performance.now() - lastSync >= 500 && !isMissingResourceError(latestSnapshot.current.error))
           void controller.refresh({ skipIfPending: true, background: true });
       });
       return () => { dispose(); stop(); };
     }
     if (!pollMs) return dispose;
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible")
-        void controller.refresh({ skipIfPending: true });
-    }, pollMs);
-    const visible = () => {
-      if (document.visibilityState === "visible")
-        void controller.refresh({ skipIfPending: true });
-    };
-    document.addEventListener("visibilitychange", visible);
+    startPolling();
+    document.addEventListener("visibilitychange", poll);
     return () => {
       dispose();
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", visible);
+      window.clearInterval(pollTimer);
+      document.removeEventListener("visibilitychange", poll);
     };
   }, [url, schema, pollMs, abortPendingOnDispose, liveIssueSync]);
 

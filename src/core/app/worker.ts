@@ -36,12 +36,18 @@ export async function handleRequest(
   const mutation = !['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
     (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/') ||
       url.pathname.startsWith('/_serverFn/') || url.pathname === '/mcp');
-  const response = await routeRequest(request, url, env, execution);
-  if (mutation && response.status < 400) {
-    const signal = signalIssueSync(env);
-    if (execution) execution.waitUntil(signal);
-    else await signal;
-  }
+  if (!env.ISSUE_SYNC || (!mutation && url.pathname !== '/api/current'))
+    return routeRequest(request, url, env, execution);
+
+  let signal: Promise<void> | undefined;
+  const notifyIssueSync = () => {
+    if (signal) return;
+    signal = signalIssueSync(env);
+    execution?.waitUntil(signal);
+  };
+  const response = await routeRequest(request, url, { ...env, notifyIssueSync }, execution);
+  if (mutation && response.status < 400) notifyIssueSync();
+  if (!execution) await signal;
   return response;
 }
 

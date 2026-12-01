@@ -282,7 +282,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
     const query = parseQuery(context, timeQuerySchema);
     if (!query.success) return query.response;
     return context.json(
-      await getCurrentStream(context.env.DB, toNow(query.data.at), document?.workspace),
+      await getCurrentStream(context.env.DB, toNow(query.data.at), document?.workspace, context.env.notifyIssueSync),
     );
   });
 
