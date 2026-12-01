@@ -15,7 +15,7 @@ import {drainNotificationMail} from '../../src/core/features/notifications/mail'
 import {request,bindings,invite,actor} from './base-auth-fixture';
 import {readArchive} from '@runeditrun/rer/modules/portability';
 import {createServerApp} from '../../src/core/app/server';
-import {archiveRows,freshTarget,targetCall,targetSignIn,httpExport,finalHash,finalBody,destination,targetBindings} from './http-archive-fixture';
+import {freshTarget,targetCall,targetSignIn,httpExport,finalHash,finalBody,destination,targetBindings} from './http-archive-fixture';
 it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA-001 DATA-001 VIEW-006 REPORT-004 REPORT-002 PROJ-001] native archive HTTP requires current owner, origin and job identity; authenticated pristine bootstrap restores atomically and requires fresh historical owner authority',async()=>{
  const f=await populatedHttpSource();const peer=f.peerCookie;
  // Create a real scheduled leadership intent before exporting an interrupted source.
@@ -182,37 +182,15 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  const slaTables=['team_slas','issue_sla_clocks','issue_sla_occurrences'];
  const slaHistory=await Promise.all(slaTables.map(async table=>(await env.DB.prepare('SELECT * FROM '+table+' ORDER BY 1,2').all()).results));
  expect(slaHistory[1].length).toBeGreaterThan(0);expect(slaHistory[2].filter(r=>r.issue_id===f.issue.id).map(r=>r.kind).sort()).toEqual(['breach','warning']);
- const trash = '/settings/project-deletions';
- await releaseJson(await f.call(trash + '/retention', 'PUT', { days: 14 }));
- const recoverableName = 'Portable recoverable project';
- const {projects} = await f.mutate('/settings/projects', 'POST', { name: recoverableName, leadOperatorId: f.owner });
- const recoverable = projects.find(project => project.name === recoverableName)!;
- const recoveryPath = '/projects/' + recoverable.id;
- const {milestones: [retainedMilestone]} = await releaseJson(await f.call('/settings' + recoveryPath + '/milestones', 'POST', {name:'Portable milestone'}));
- const retainedIssue = await releaseJson(await f.call('/issues', 'POST', {teamId:f.team.id, projectId:recoverable.id, milestoneId:retainedMilestone.id, title:'Portable detached issue'}), 201);
- const {undo: projectUndo} = await releaseJson(await f.call('/settings' + recoveryPath, 'DELETE'));
- const deletionColumns = 'project_id,deletion_id,actor_id,deleted_at,purge_at,team_ids_json';
- const readRecovery = async (db: D1Database) => Promise.all([
-  db.prepare(`SELECT ${deletionColumns} FROM project_deletions WHERE project_id=?`).bind(recoverable.id).first(),
-  db.prepare('SELECT * FROM project_deleted_memberships WHERE issue_id=?').bind(retainedIssue.id).first(),
- ]);
- const [recoverableDeletion, recoverableMembership] = await readRecovery(env.DB);
- expect(recoverableDeletion).toMatchObject({ project_id:recoverable.id, deletion_id:projectUndo.deletionId });
- expect(recoverableMembership).toEqual({ issue_id:retainedIssue.id, project_id:recoverable.id, milestone_id:retainedMilestone.id });
  const created=await f.call('/portability/exports','POST',{});expect(created.status).toBe(201);const id=(await created.json() as {id:string}).id;
  expect((await request('/api/portability/exports/'+id,'GET',undefined,peer)).status).toBe(404);
  let state={phase:'building'};while(state.phase==='building'){const response=await f.call('/portability/exports/'+id+'/advance','POST',{maxParts:16});expect(response.status).toBe(200);state=await response.json() as {phase:string};}
  const download=await f.call('/portability/exports/'+id+'/download');expect(download.status).toBe(200);const records=[];for await(const row of readArchive(download.body!))records.push(row);
- const exportedItems=records.flatMap(record=>record.kind==='part'?record.items:[]);
- const exportedIssue=exportedItems.find(item=>item.kind==='row'&&item.table==='issues'&&item.row.id===f.issue.id);
+ const exportedIssue=records.flatMap(record=>record.kind==='part'?record.items:[]).find(item=>item.kind==='row'&&item.table==='issues'&&item.row.id===f.issue.id);
  expect(exportedIssue).toMatchObject({row:{start_date:'2026-09-01',due_date:'2026-09-07'}});
- const exportedDeletion=archiveRows(records,'project_deletions').find(row=>row.project_id===recoverable.id);
- expect(Object.hasOwn(exportedDeletion ?? {},'session_hash')).toBe(false);
- expect(exportedDeletion).toEqual(recoverableDeletion);
- expect(archiveRows(records,'project_deleted_memberships').find(row=>row.issue_id===retainedIssue.id)).toEqual(recoverableMembership);
  expect(JSON.stringify(records)).not.toContain(signer.publicKey);expect(JSON.stringify(records)).toContain('bounced');
  for(const name of ['_rer_deploy_migrations','d1_migrations','oa_sessions','oa_tokens','integration_tokens','vector_integration_secret_keys','rer_mail_development_outbox','vector_http_bootstrap','vector_http_restore','vector_slack_member_links','vector_slack_request_keys'])expect(records[0].kind==='manifest' && records[0].tables.some(t=>t.name===name)).toBe(false);
- expect(records[0].kind==='manifest' && records[0].tables.find(t=>t.name==='project_milestones')?.count).toBe(2);
+ expect(records[0].kind==='manifest' && records[0].tables.find(t=>t.name==='project_milestones')?.count).toBe(1);
  expect(records[0].kind==='manifest' && (records[0].tables.find(t=>t.name==='issue_reference_subjects')?.count??0)>0).toBe(true);
  for(const name of ['project_templates','project_template_milestones','project_template_labels','project_template_issues'])expect(records[0].kind==='manifest' && records[0].tables.find(t=>t.name===name)?.count).toBe(1);
  for(const name of ['dashboards','dashboard_widgets'])expect(records[0].kind==='manifest' && records[0].tables.find(t=>t.name===name)?.count).toBe(1);
@@ -249,17 +227,6 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  expect((await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM team_cycle_schedules WHERE team_id=?').bind(f.team.id).all()).results).toEqual(cycleConfiguration);
  expect((await targetCall('/auth/request','POST',{email:'peer@http-archive.test'})).status).toBe(409);
  const historical=await targetSignIn();
- expect(await readRecovery(destination.ARCHIVE_TARGET_DB)).toEqual([recoverableDeletion,recoverableMembership]);
- expect(await destination.ARCHIVE_TARGET_DB.prepare('SELECT session_hash FROM project_deletions WHERE project_id=?').bind(recoverable.id).first()).toEqual({session_hash:null});
- expect((await targetCall('/api' + recoveryPath,'GET',undefined,historical)).status).toBe(404);
- const retainedTrash = await releaseJson(await targetCall('/api' + trash,'GET',undefined,historical));
- expect(retainedTrash).toMatchObject({days:14,projects:[expect.objectContaining({id:recoverable.id,deletionId:projectUndo.deletionId,purgeAt:recoverableDeletion!.purge_at})]});
- expect((await targetCall(`/api${trash}/${recoverable.id}/undo`,'POST',{deletionId:projectUndo.deletionId},historical)).status).toBe(403);
- await releaseJson(await targetCall(`/api${trash}/${recoverable.id}/restore`,'POST',{deletionId:projectUndo.deletionId},historical));
- const recoveredProject = await releaseJson(await targetCall('/api' + recoveryPath,'GET',undefined,historical));
- expect(recoveredProject).toMatchObject({id:recoverable.id,milestones:[expect.objectContaining({id:retainedMilestone.id})],issues:[expect.objectContaining({id:retainedIssue.id})]});
- const reattached = await releaseJson(await targetCall('/api/issues/' + retainedIssue.identifier,'GET',undefined,historical));
- expect(reattached).toMatchObject({project:{id:recoverable.id},milestoneId:retainedMilestone.id});
  expect(await Promise.all(releaseHistoryTables.map(async table=>(await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM '+table+' ORDER BY 1,2').all()).results))).toEqual(releaseHistory);
  expect(await releaseJson(await targetCall('/api'+releaseNotesDoor,'GET',undefined,historical))).toEqual(portableReleaseNotes);
  expect(await destination.ARCHIVE_TARGET_DB.prepare("SELECT count(*) n FROM issue_activity WHERE kind='release.published'").first<number>('n')).toBe(0);

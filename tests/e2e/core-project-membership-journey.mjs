@@ -83,7 +83,7 @@ export async function projectMembershipJourney(page, context, base, capture = as
       await page.getByText('Keep the settlement evidence.', { exact: true }).filter({visible:true}).first().waitFor();
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await capture('PROJ-003', `retained-issue-${width}`, page);
-      await projectDeletionJourney({page, base, api, navigate, team, leadId: member.operatorId, width, capture});
+      await projectDeletionJourney({page, memberPage, base, api, navigate, team, leadId: member.operatorId, width, capture});
     }
     // These independent journeys open their own pages. Park the completed
     // project pages so their native refreshes do not compete with active readers.

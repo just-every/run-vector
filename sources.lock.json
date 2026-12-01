@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "68700a5edfcc695dcb71d23033b420aaa9ccdd5a1da98578a43857d851cd8c54",
+      "sha256": "e385a4b832a4a3b5678edb12fdf095d9120f4c6878446e2ea985b3a51dc09d0d",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "97b85fa60f366a984a1f6c7f173655ea443a485459284270d857d0b45f8fd34a",
+      "sha256": "d07822865da69168956e97b0f88fbbc54e5eceaf4032d7658980fb4c3852a0cd",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "b71b6ace8a9ba5bf0d67092992f4c4137d0ba4a77bd750b39704e53563c72350",
+      "sha256": "d4ea527ea1eea75eebd94f2ee5a5aaf9f0652c13d150bbe7fc149eac60b57ea4",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -8734,7 +8734,7 @@
       "executable": false
     },
     "tests/e2e/core-project-deletion-journey.mjs": {
-      "sha256": "f90c3ddc8d5ef21312c563edd5190464bb452fee017f0a4cdf7c969a3900c1fd",
+      "sha256": "d9ba4fdac8caa4efe4984d39f952ce8fc919e995901a7d4f109934de20c635e2",
       "executable": false
     },
     "tests/e2e/core-project-dependencies-journey.mjs": {
@@ -8750,7 +8750,7 @@
       "executable": false
     },
     "tests/e2e/core-project-membership-journey.mjs": {
-      "sha256": "85de22dc55d3dc59c0cdaba50f8c63bd74f209f1e69d698976a67b10257be478",
+      "sha256": "eadf1b3b8e9c2088423a544d19fab99a763bc93aae5c4259632b842a585315ae",
       "executable": false
     },
     "tests/e2e/core-project-risk-journey.mjs": {
@@ -9662,7 +9662,7 @@
       "executable": false
     },
     "tests/worker/data-http.test.ts": {
-      "sha256": "bea6a4fee33d26512ab8b61583686437f7badd0db5c22e91eb072d32a0b78195",
+      "sha256": "d8d496424b89e99a866bb981c7a3c163135942253884e156f061b882c0bf7825",
       "executable": false
     },
     "tests/worker/data-import-atomic.test.ts": {
@@ -10039,6 +10039,10 @@
     },
     "tests/worker/private-channel-scenario.ts": {
       "sha256": "5aec85a0e5c4477b49ed148df005a74fff97e97e0bb9f003ac7ddb4f87caf2d1",
+      "executable": false
+    },
+    "tests/worker/project-deletion-archive.test.ts": {
+      "sha256": "a3af04b89189c8c63fb5fe8882d2e0894ca3a50b7fdaaf799eda8f01c8fa5976",
       "executable": false
     },
     "tests/worker/project-deletion.test.ts": {
