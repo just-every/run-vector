@@ -5,7 +5,7 @@ Keep the exact Vector release you started from in your adaptation notes. An adap
 ## Preserve the starting point
 
 1. Read the target entries in [CHANGELOG.md](../CHANGELOG.md) and [RELEASE.json](../RELEASE.json), including any releases you skipped. Note the CLI pin, migration range, and provider setting changes.
-2. Commit your customization and record its full SHA and starting Vector tag. Record which changes live in Settings and which live in source. Settings customizations travel with the data. Branding and source patches travel with the Git revision.
+2. Commit your customization and record its full SHA and starting Vector tag. Record which changes live in Settings and which live in source. Workspace choices such as teams, labels and cycle settings travel with the data. Provider credentials need fresh entry after restore. Branding and source patches travel with the Git revision.
 3. Stop local writers and take a [stopped installation backup](ARCHIVES.md#rehearse-a-local-restore). Retain private settings and installation-key custody separately. For a hosted installation, retain deployment receipts, D1 and R2 backups, and a native archive from the [authenticated export](ARCHIVES.md). Rehearse without the live provider credentials or traffic.
 
 ## Merge in a candidate worktree

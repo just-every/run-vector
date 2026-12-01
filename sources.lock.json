@@ -550,7 +550,7 @@
       "executable": false
     },
     "docs/ADAPTED-UPGRADES.md": {
-      "sha256": "5ee345a6e045446f566d6a4828de599791db3fe2ad5963d60ad76ed23a45a861",
+      "sha256": "2ce98debabbf1eddb68005382593adfe4449d410294dc1656d576dfb84aadebf",
       "executable": false
     },
     "docs/AGENT-DOOR.md": {
@@ -666,7 +666,7 @@
       "executable": false
     },
     "docs/INSTALLER.md": {
-      "sha256": "c58446cf223e12bc4336d520ebeb9897ec6a6ed7d2f24eef747502b45ac4ce60",
+      "sha256": "cf1be307b7d2504da560c17f97b2f0f682b2c3ec5071c90ac0c26f36076483bb",
       "executable": false
     },
     "docs/INTEGRATIONS.md": {
