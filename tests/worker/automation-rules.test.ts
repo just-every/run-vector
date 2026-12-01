@@ -128,3 +128,25 @@ it('[AUTO-002 ROLE-002] rule Settings conceals private-team Slack destinations u
     expect((await json(owner.call(teamApi))).destinations).toContainEqual({id:hidden.id,name:'private-automation-secret'});
   } finally { edge.restore(); }
 });
+
+it('[AUTO-002] applies a priority-only team rule once without a Slack connection or delivery intent', async () => {
+  const { people: { owner }, team } = await roleWorkspace();
+  const api = `/settings/teams/${team.id}/automation-rules`;
+  const labels = await json(owner.call('/settings/labels','POST',{name:'Security',color:'#992222'}));
+  const labelId = labels.labels.find((label: {name: string}) => label.name === 'Security').id;
+  const draft = {name:'Escalate Security',labelId,priority:'urgent',monthlyBudget:10,enabled:true};
+  const issue = await json(owner.call('/issues','POST',{teamId:team.id,title:'Review access',priority:'low',labelIds:[labelId]}),201);
+  const preview = await json(owner.call(api+'/dry-run','POST',draft));
+  expect(preview.matches).toEqual([expect.objectContaining({id:issue.id, notification:null})]);
+  const rule = await json(owner.call(api,'POST',{...draft,expectedVersion:0}),201);
+  const created = await json(owner.call('/issues','POST',{teamId:team.id,title:'Rotate access',priority:'low'}),201);
+  const labelled = await json(owner.call('/issues/'+created.identifier,'PATCH',{expectedVersion:created.version,labelIds:[labelId]}));
+  await evaluateRules(bindings,new Date());
+  await evaluateRules(bindings,new Date());
+  expect(await json(owner.call('/issues/'+issue.identifier))).toMatchObject({priority:'low',version:issue.version});
+  expect(await json(owner.call('/issues/'+created.identifier))).toMatchObject({priority:'urgent',version:labelled.version+1});
+  const log = await json(owner.call(api+'/'+rule.id+'/runs'));
+  expect(log.runs).toEqual([expect.objectContaining({state:'succeeded',issue_id:created.id})]);
+  expect(JSON.parse(log.runs[0].changes_json)).toEqual([{field:'priority',from:'low',to:'urgent'}]);
+  expect(await env.DB.prepare('SELECT id FROM vector_webhook_events WHERE id=?').bind('rule:'+log.runs[0].id).first()).toBeNull();
+});

@@ -47,10 +47,11 @@ export async function saveRule(db: D1Database, actor: string, teamId: string | n
   // Validation and these guards share the committing role and session fence.
   const candidate = { ...input, label_id: input.labelId, destination_id: input.destinationId, workspace_id: access.workspace_id, owner_operator_id: owner, team_id: teamId };
   const predicate = `SELECT ? AS destination_id,? AS workspace_id,? AS owner_operator_id,? AS team_id`;
-  const eligible = await db.prepare(`SELECT 1 FROM (${predicate}) r WHERE ${eligibleDestination} AND ${liveRule()}`).bind(input.destinationId,access.workspace_id,owner,teamId).first();
+  const canActivate = `(r.destination_id IS NULL OR ${eligibleDestination}) AND ${liveRule()}`;
+  const eligible = await db.prepare(`SELECT 1 FROM (${predicate}) r WHERE ${canActivate}`).bind(input.destinationId,access.workspace_id,owner,teamId).first();
   if (!eligible && (!previous || input.enabled)) throw new SettingsError('rule_destination_unavailable','Choose an active Slack binding approved by an Owner or Admin; the rule owner must retain authority.',409);
   const writes = [guard(ctx.db,'EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=?)',input.labelId,access.workspace_id),
-    ...(!previous || input.enabled ? [guard(ctx.db,`EXISTS(SELECT 1 FROM (${predicate}) r WHERE ${eligibleDestination} AND ${liveRule()})`,input.destinationId,access.workspace_id,owner,teamId)] : [])];
+    ...(!previous || input.enabled ? [guard(ctx.db,`EXISTS(SELECT 1 FROM (${predicate}) r WHERE ${canActivate})`,input.destinationId,access.workspace_id,owner,teamId)] : [])];
   if (previous) {
     writes.push(guard(ctx.db,'EXISTS(SELECT 1 FROM automation_rules WHERE id=? AND version=?)',ruleId,expectedVersion),
       ctx.db.prepare(`UPDATE automation_rules SET name=?,label_id=?,priority=?,destination_id=?,monthly_budget=?,enabled=?,version=version+1,failure=NULL,failure_notified_at=NULL,updated_at=? WHERE id=? AND version=?`)
@@ -75,7 +76,7 @@ export async function dryRun(db: D1Database, actor: string, teamId: string | nul
     WHERE ${ownerReadsIssue.replaceAll('r.owner_operator_id','?')} ORDER BY i.updated_at DESC,i.id DESC`)
     .bind(access.workspace_id,teamId,teamId,input.labelId,actor).all<{id:string;identifier:string;title:string;priority:string}>()).results;
   await ruleAuthority(db,actor,teamId);
-  return { matches: rows.map(row => ({...row, changes: row.priority === input.priority ? [] : [{field:'priority',from:row.priority,to:input.priority}], notification:{destinationId:input.destinationId}})), writes: 0, notifications: 0 };
+  return { matches: rows.map(row => ({...row, changes: row.priority === input.priority ? [] : [{field:'priority',from:row.priority,to:input.priority}], notification:input.destinationId ? {destinationId:input.destinationId} : null})), writes: 0, notifications: 0 };
 }
 export async function readRunLog(db: D1Database, actor: string, teamId: string | null, id: string) {
   const access = await ruleAuthority(db,actor,teamId);

@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_optional_rule_destination.sql",
+      "sha256": "653a3b221879ee37b193c77445a58841bbd16fa0a3e67cf34a384cccbb1dc40b",
+      "sql": "-- Replace the required foreign key in place so run history, usage, and restore\n-- holds keep their parent throughout the upgrade.\nALTER TABLE automation_rules ADD COLUMN slack_destination TEXT REFERENCES vector_webhook_destinations(id);\nUPDATE automation_rules SET slack_destination = destination_id;\nALTER TABLE automation_rules DROP COLUMN destination_id;\nALTER TABLE automation_rules RENAME COLUMN slack_destination TO destination_id;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

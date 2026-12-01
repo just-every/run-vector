@@ -18,18 +18,18 @@ export function addAutomationRuleRoutes(app: Hono<AppEnvironment>) {
     app.get(base+'/:ruleId/runs', async c => respond(c,async () => c.json(await readRunLog(c.env.DB,c.get('operatorId'),team(c.req.param()),c.req.param('ruleId')!))));
     app.post(base+'/dry-run', async c => respond(c,async () => {
       const input = ruleInput.safeParse(await readRequestJson(c.req.raw));
-      if (!input.success) throw new SettingsError('invalid_rule','Choose a label, priority, Slack destination and monthly budget.',400);
+      if (!input.success) throw new SettingsError('invalid_rule','Enter a rule name, label, priority and monthly budget.',400);
       return c.json(await dryRun(c.env.DB,c.get('operatorId'),team(c.req.param()),input.data));
     }));
     app.post(base, async c => respond(c,async () => {
       const input = ruleSave.safeParse(await readRequestJson(c.req.raw));
-      if (!input.success) throw new SettingsError('invalid_rule','Choose a label, priority, Slack destination and monthly budget.',400);
+      if (!input.success) throw new SettingsError('invalid_rule','Enter a rule name, label, priority and monthly budget.',400);
       const {expectedVersion,...rule} = input.data;
       return c.json(await saveRule(c.env.DB,c.get('operatorId'),team(c.req.param()),null,rule,expectedVersion),201);
     }));
     app.patch(base+'/:ruleId', async c => respond(c,async () => {
       const input = ruleSave.safeParse(await readRequestJson(c.req.raw));
-      if (!input.success) throw new SettingsError('invalid_rule','Choose a label, priority, Slack destination and monthly budget.',400);
+      if (!input.success) throw new SettingsError('invalid_rule','Enter a rule name, label, priority and monthly budget.',400);
       const {expectedVersion,...rule} = input.data;
       return c.json(await saveRule(c.env.DB,c.get('operatorId'),team(c.req.param()),c.req.param('ruleId')!,rule,expectedVersion));
     }));

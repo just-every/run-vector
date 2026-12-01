@@ -2038,7 +2038,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "b9edcc1215a6c75d06c7b1b68a81b13a64ff172a04bb589e929d5bb2339c817b",
+      "sha256": "f66e9572673d9ae2cf011157df284ea2048774416c403fd6477e208d331ca90f",
       "executable": false
     },
     "migrations/core/0001_data_spine.sql": {
@@ -2603,6 +2603,10 @@
     },
     "migrations/core/0141_business_retired.sql": {
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
+      "executable": false
+    },
+    "migrations/core/0142_optional_rule_destination.sql": {
+      "sha256": "653a3b221879ee37b193c77445a58841bbd16fa0a3e67cf34a384cccbb1dc40b",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -4402,7 +4406,7 @@
       "executable": false
     },
     "src/core/features/automation-rules/evaluation.ts": {
-      "sha256": "6673dc1ff5025fb9890ecbec5685c64361c210ae5a70b66bbf1c7d789bc9fff9",
+      "sha256": "b3e0931b7b21e23f4b1328895ad8afbd52c4ff3de09c105d54950666986cfcae",
       "executable": false
     },
     "src/core/features/automation-rules/failures.ts": {
@@ -4414,15 +4418,15 @@
       "executable": false
     },
     "src/core/features/automation-rules/routes.ts": {
-      "sha256": "9a6d77820e867321c1e89db9bd299bce1a6824c1457cd0bf0dc51bf9e5d67118",
+      "sha256": "a17af361da303ef51ee65d1962125dfe007786b24cd0cb4139df3fdbe0b9e0d3",
       "executable": false
     },
     "src/core/features/automation-rules/schema.ts": {
-      "sha256": "e35515feff4abbb88a7117c3bf8e7605dbbab4b10663c5ec5631fa041f367a78",
+      "sha256": "830fdfbbda20c34d97050ddd3f35de7bccd0fa1c034a20bca5cf5c0c0222b90c",
       "executable": false
     },
     "src/core/features/automation-rules/settings.ts": {
-      "sha256": "95dccf14e28da9d932bc13218be6b904b764b3673c6bdd1ad277f11b47ff2fc0",
+      "sha256": "aa71d75103108cdb956faab1801b294d03773792189a380fa1f353b029abcd12",
       "executable": false
     },
     "src/core/features/automation-rules/triggers.ts": {
@@ -4750,7 +4754,7 @@
       "executable": false
     },
     "src/core/features/data/archive-inventory.json": {
-      "sha256": "830e521bb236df5378f4c036cb7dd29087ade76f9772582a1d3dfc8fc0e958b0",
+      "sha256": "23b5dae8aa3d343ac8ea7c5c5d4c250484cfcd022ef806de455c7dcaeaf82cb3",
       "executable": false
     },
     "src/core/features/data/archive-inventory.mjs": {
@@ -9466,7 +9470,7 @@
       "executable": false
     },
     "tests/worker/automation-rules.test.ts": {
-      "sha256": "b9529fe3738588e2d3b4fb8fe39318116adbc07913f56aea22c54e4417140c1c",
+      "sha256": "82d5518864427b53847a877f67b67aea29910811f8a8f5ce471fcb2ac6b04059",
       "executable": false
     },
     "tests/worker/base-auth-fixture.ts": {

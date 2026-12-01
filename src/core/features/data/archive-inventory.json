@@ -2410,14 +2410,14 @@
     "name",
     "label_id",
     "priority",
-    "destination_id",
     "monthly_budget",
     "enabled",
     "version",
     "failure",
     "failure_notified_at",
     "created_at",
-    "updated_at"
+    "updated_at",
+    "destination_id"
   ],
   "automation_rule_runs": [
     "id",
