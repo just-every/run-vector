@@ -21,10 +21,14 @@ const selectDrafts = `FROM account_drafts d
   WHERE d.workspace_id=? AND d.operator_id=?`
 
 export async function readDraft(db: D1Database, scope: DraftScope, slot: Slot) {
-  const row = await db.prepare(`SELECT d.revision, CASE WHEN ${visibleDraft} THEN d.payload_json END AS payload
+  const row = await db.prepare(`SELECT d.revision, d.cleared_revision AS clearedRevision,
+    CASE WHEN ${visibleDraft} THEN d.payload_json END AS payload
     ${selectDrafts} AND d.slot=?`)
-    .bind(scope.workspaceId, scope.operatorId, slot.key).first<{ revision: string; payload: string | null }>()
-  return row ? { revision: row.revision, value: row.payload === null ? null : JSON.parse(row.payload) as unknown } : emptyDraft
+    .bind(scope.workspaceId, scope.operatorId, slot.key)
+    .first<{ revision: string; clearedRevision: string | null; payload: string | null }>()
+  if (!row) return emptyDraft
+  const { revision, clearedRevision, payload } = row
+  return { revision, clearedRevision, value: payload === null ? null : JSON.parse(payload) as unknown }
 }
 
 export async function listDrafts(db: D1Database, scope: DraftScope) {
@@ -40,28 +44,30 @@ export async function writeDraft(
 ) {
   const revision = crypto.randomUUID()
   const result = await db.prepare(`INSERT INTO account_drafts
-    (workspace_id,operator_id,slot,issue_id,team_id,revision,payload_json,updated_at)
-    SELECT ?,?,?,?,?,?,?,? WHERE
+    (workspace_id,operator_id,slot,issue_id,team_id,revision,payload_json,updated_at,cleared_revision)
+    SELECT ?,?,?,?,?,?,?,?,? WHERE
       (? IS NULL OR EXISTS(SELECT 1 FROM issues i JOIN teams t ON t.id=i.team_id WHERE i.id=? AND t.workspace_id=?))
       AND (? IS NULL OR EXISTS(SELECT 1 FROM teams WHERE id=? AND workspace_id=?))
       AND (? IS NULL OR EXISTS(SELECT 1 FROM account_drafts WHERE workspace_id=? AND operator_id=? AND slot=? AND revision=?))
     ON CONFLICT(workspace_id,operator_id,slot) DO UPDATE SET
-      team_id=excluded.team_id,revision=excluded.revision,payload_json=excluded.payload_json,updated_at=excluded.updated_at
+      team_id=excluded.team_id,revision=excluded.revision,payload_json=excluded.payload_json,updated_at=excluded.updated_at,
+      cleared_revision=COALESCE(excluded.cleared_revision,account_drafts.cleared_revision)
     WHERE account_drafts.revision IS ?
-    RETURNING revision`)
+    RETURNING revision,cleared_revision AS clearedRevision`)
     .bind(scope.workspaceId, scope.operatorId, slot.key, slot.issueId, teamId, revision,
-      value === null ? null : JSON.stringify(value), new Date().toISOString(),
+      value === null ? null : JSON.stringify(value), new Date().toISOString(), value === null ? revision : null,
       slot.issueId, slot.issueId, scope.workspaceId, teamId, teamId, scope.workspaceId,
-      expected, scope.workspaceId, scope.operatorId, slot.key, expected, expected).first<{ revision: string }>()
-  return result ? { revision: result.revision, value } : null
+      expected, scope.workspaceId, scope.operatorId, slot.key, expected, expected)
+    .first<{ revision: string; clearedRevision: string | null }>()
+  return result ? { ...result, value } : null
 }
 
 /** The explicit composer submission clears its slot in the same D1 batch as the published record. */
 export function clearSubmittedDraft(db: D1Database, operatorId: string, revision: string, issueId: string | null = null) {
   return db.prepare(`INSERT INTO account_drafts
-    (workspace_id,operator_id,slot,issue_id,revision,updated_at)
-    SELECT workspace_id,id,?,?,?,? FROM operators WHERE id=? AND removed_at IS NULL
+    (workspace_id,operator_id,slot,issue_id,revision,updated_at,cleared_revision)
+    SELECT workspace_id,id,?,?,?,?,? FROM operators WHERE id=? AND removed_at IS NULL
     ON CONFLICT(workspace_id,operator_id,slot) DO UPDATE SET team_id=NULL,payload_json=NULL,
-      revision=excluded.revision,updated_at=excluded.updated_at`)
-    .bind(issueId ?? newIssueSlot.key, issueId, revision, new Date().toISOString(), operatorId)
+      revision=excluded.revision,updated_at=excluded.updated_at,cleared_revision=excluded.cleared_revision`)
+    .bind(issueId ?? newIssueSlot.key, issueId, revision, new Date().toISOString(), revision, operatorId)
 }

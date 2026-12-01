@@ -4,13 +4,13 @@ import { ApiError, fetchJson, isUnavailableResourceError } from '../../app/api-c
 import { privateReads } from '../../app/read-lifecycle'
 import { emptyDraft } from './schema'
 
-type Snapshot<T> = { revision: string | null; value: T | null }
+type Snapshot<T> = { revision: string | null; clearedRevision: string | null; value: T | null }
 type Cached<T> = { snapshot: Snapshot<T>; pending: boolean; recovery?: T }
 type Editor<T> = { value: T | null; ready: boolean; message: string; recoverable: boolean }
 const loading = { value: null, ready: false, message: '', recoverable: false } as const
 const pollMs = 4_000
 
-export function draftWrite(method: 'PUT' | 'DELETE', body: unknown): RequestInit {
+export function draftWrite(method: 'PUT' | 'DELETE', body: unknown) {
   return {
     method,
     headers: { 'content-type': 'application/json' },
@@ -19,8 +19,10 @@ export function draftWrite(method: 'PUT' | 'DELETE', body: unknown): RequestInit
 }
 
 export function rememberClearedDraft(storageKey: string, revision: string) {
-  localStorage.setItem(storageKey, JSON.stringify({ snapshot: { revision, value: null }, pending: false }))
+  localStorage.setItem(storageKey, JSON.stringify({ snapshot: clearedDraft(revision), pending: false }))
 }
+
+const clearedDraft = (revision: string) => ({ revision, clearedRevision: revision, value: null })
 
 export function useAccountDraft<T>(
   path: string,
@@ -100,7 +102,7 @@ export function useAccountDraft<T>(
     const adopt = (remote: Snapshot<T>) => {
       // A clear invalidates all edits based on the previous draft. With two
       // active versions, show the account version and retain the unsaved edit.
-      const recovery = remote.value === null ? undefined
+      const recovery = remote.value === null || remote.clearedRevision !== cache.snapshot.clearedRevision ? undefined
         : cache.pending ? cache.snapshot.value ?? undefined : cache.recovery
       cache = { snapshot: remote, pending: false, recovery }
       value = restoredValue(remote.value)
@@ -121,20 +123,22 @@ export function useAccountDraft<T>(
         if (started.pending) {
           const method = started.snapshot.value === null ? 'DELETE' : 'PUT'
           try {
-            const body = method === 'DELETE' ? { revision: started.snapshot.revision } : started.snapshot
+            const { revision, value } = started.snapshot
+            const body = method === 'DELETE' ? { revision } : { revision, value }
             const init = draftWrite(method, body)
-            const keepalive = new TextEncoder().encode(init.body as string).byteLength <= 60_000
+            const keepalive = new TextEncoder().encode(init.body).byteLength <= 60_000
             remote = await fetchJson(path, schema, { ...init, signal, keepalive })
           } catch (error) {
             if (!(error instanceof ApiError && error.status === 409)) throw error
             remote = schema.parse(error.body)
             // A previous write may have committed even if its reply was lost.
-            conflict = JSON.stringify(remote.value) !== JSON.stringify(started.snapshot.value)
+            conflict = remote.value === null || remote.clearedRevision !== started.snapshot.clearedRevision ||
+              JSON.stringify(remote.value) !== JSON.stringify(started.snapshot.value)
           }
         } else remote = await fetchJson(path, schema, { signal })
         if (locked || generation !== at) return
         const remoteChanged = remote.revision !== started.snapshot.revision ||
-          (remote.value === null && started.snapshot.value !== null)
+          (remote.value === null) !== (started.snapshot.value === null)
         if (conflict || (!started.pending && remoteChanged)) {
           adopt(remote)
         } else if (cache === started) {
@@ -142,7 +146,7 @@ export function useAccountDraft<T>(
           syncMessage = cache.recovery === undefined ? '' : syncMessage
         } else {
           // An edit arrived while a receipt was in flight, on a still-current base.
-          cache = { ...cache, snapshot: { ...cache.snapshot, revision: remote.revision } }
+          cache = { ...cache, snapshot: { ...remote, value: cache.snapshot.value } }
           again = true
         }
         remember()
@@ -189,12 +193,12 @@ export function useAccountDraft<T>(
     }
     controller.current = {
       update,
-      restore() { if (cache.recovery !== undefined) update(cache.recovery) },
+      restore() { if (cache.recovery !== undefined) update(restoredValue(cache.recovery)) },
       submitted(revision) {
         ++generation
         window.clearTimeout(timer)
         value = null
-        cache = { snapshot: { revision, value: null }, pending: false }
+        cache = { snapshot: clearedDraft(revision), pending: false }
         syncMessage = ''
         remember()
         publish()

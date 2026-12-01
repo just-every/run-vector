@@ -862,6 +862,12 @@
       "name": "0142_account_drafts.sql",
       "sha256": "73c06edfa1fbdf3f9b3e679e20745555f24db30c31551c0da527b9550d1cac4c",
       "sql": "-- One new-issue composer and one comment composer per issue and author.\n-- Keep the revision when content clears so stale offline writes cannot revive it.\nCREATE TABLE account_drafts (\n  workspace_id TEXT NOT NULL REFERENCES workspace_settings(id) ON DELETE CASCADE,\n  operator_id TEXT NOT NULL REFERENCES operators(id) ON DELETE CASCADE,\n  slot TEXT NOT NULL,\n  issue_id TEXT REFERENCES issues(id) ON DELETE CASCADE,\n  team_id TEXT REFERENCES teams(id) ON DELETE CASCADE,\n  revision TEXT NOT NULL,\n  payload_json TEXT CHECK (payload_json IS NULL OR json_valid(payload_json)),\n  updated_at TEXT NOT NULL,\n  PRIMARY KEY (workspace_id, operator_id, slot),\n  CHECK ((slot = 'new-issue' AND issue_id IS NULL) OR slot = issue_id)\n);\nCREATE INDEX account_drafts_issue ON account_drafts(issue_id);\nCREATE INDEX account_drafts_team ON account_drafts(team_id);\nCREATE INDEX account_drafts_operator ON account_drafts(operator_id);\n\nCREATE TRIGGER account_drafts_operator_erasure AFTER UPDATE OF removed_at, suspended_at ON operators\nWHEN NEW.removed_at IS NOT NULL AND NEW.suspended_at IS NULL\nBEGIN\n  DELETE FROM account_drafts WHERE operator_id = NEW.id;\nEND;\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0143_account_draft_clear_revision.sql",
+      "sha256": "b88c33e4c60ffd0bca51e619328f594c8a08f1628ffdd86e885cf2e0f275370f",
+      "sql": "-- Retain the most recent clear across later saves so an offline edit from a\n-- discarded or submitted draft cannot be recovered over a newly started one.\nALTER TABLE account_drafts ADD COLUMN cleared_revision TEXT;\nUPDATE account_drafts SET cleared_revision = revision WHERE payload_json IS NULL;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

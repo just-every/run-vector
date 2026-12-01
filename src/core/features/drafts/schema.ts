@@ -20,9 +20,10 @@ export const commentDraftPath = (identifier: string) => '/api/drafts/comments/' 
 export const commentDraftKey = (operatorId: string, issueId: string) => `vector:comment-draft:${operatorId}:${issueId}`
 export const commentDraftSchema = z.string().max(100_000)
 export const draftRevisionSchema = z.uuid().nullable()
-export const emptyDraft = { revision: null, value: null } as const
+export const emptyDraft = { revision: null, clearedRevision: null, value: null } as const
 export const draftSnapshotSchema = <S extends z.ZodType>(schema: S) => z.object({
   revision: draftRevisionSchema,
+  clearedRevision: draftRevisionSchema.default(null),
   value: schema.nullable(),
 })
 export const issueDraftSnapshot = draftSnapshotSchema(issueDraftSchema)

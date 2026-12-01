@@ -2,9 +2,11 @@ import { env } from 'cloudflare:workers'
 import { expect, it } from 'vitest'
 import { contractWith } from '../contract-tags'
 import { collaborationFixture } from './collaboration-fixture'
-import { request, signIn } from './base-auth-fixture'
+import { bindings, origin, request, signIn } from './base-auth-fixture'
 import { httpExport } from './http-archive-fixture'
 import { emptyNewIssueDraft } from '../../src/core/features/issues/ui/new-issue-draft'
+import { emptyDraft } from '../../src/core/features/drafts/schema'
+import { createApiApp } from '../../src/core/app/api'
 
 contractWith(it, 'ISSUE-028', 'account drafts use private native routes and reject stale writes after discard', async () => {
   const f = await collaborationFixture()
@@ -20,8 +22,8 @@ contractWith(it, 'ISSUE-028', 'account drafts use private native routes and reje
     expect(save.status, await save.clone().text()).toBe(200)
     const saved = await save.json() as { revision: string }
     revisions.push(saved.revision)
-    expect(await f.data(f.bobCookie, path)).toEqual({ revision: saved.revision, value: values[index] })
-    expect(await f.data(f.caraCookie, path)).toEqual({ revision: null, value: null })
+    expect(await f.data(f.bobCookie, path)).toEqual({ revision: saved.revision, clearedRevision: null, value: values[index] })
+    expect(await f.data(f.caraCookie, path)).toEqual(emptyDraft)
     const originalAccount = path + '?draftOwner=' + f.bob
     expect((await f.any(f.caraCookie, originalAccount)).status).toBe(401)
     expect((await f.any(f.caraCookie, originalAccount, 'PUT', { revision: null, value: values[index] })).status).toBe(401)
@@ -36,7 +38,8 @@ contractWith(it, 'ISSUE-028', 'account drafts use private native routes and reje
     expect(remove.status, await remove.clone().text()).toBe(200)
     const replay = await f.any(f.bobCookie, path, 'PUT', { revision: revisions[index], value: values[index] })
     expect(replay.status).toBe(409)
-    expect(await replay.json()).toEqual({ ...await remove.json() as object, value: null })
+    const cleared = await remove.json() as { revision: string }
+    expect(await replay.json()).toEqual({ revision: cleared.revision, clearedRevision: cleared.revision, value: null })
   }
   expect((await f.data(f.bobCookie, '/drafts')).drafts).toEqual([])
 })
@@ -88,7 +91,7 @@ contractWith(it, 'ISSUE-028', 'drafts follow current private-team access as well
   for (const [path, value] of [[commentPath, commentValue], ['/drafts/new-issue', issueValue]] as const) {
     expect((await f.any(f.bobCookie, path, 'PUT', { revision: null, value })).status).toBe(200)
   }
-  expect(await f.data(f.cookie, commentPath)).toEqual({ revision: null, value: null })
+  expect(await f.data(f.cookie, commentPath)).toEqual(emptyDraft)
   expect((await f.data(f.bobCookie, '/drafts')).drafts).toHaveLength(2)
 
   await f.mutate(memberPath, 'DELETE')
@@ -99,4 +102,29 @@ contractWith(it, 'ISSUE-028', 'drafts follow current private-team access as well
   await f.mutate(memberPath, 'PUT', { role: 'member' })
   expect((await f.data(f.bobCookie, commentPath)).value).toBe(commentValue)
   expect((await f.data(f.bobCookie, '/drafts/new-issue')).value).toEqual(issueValue)
+
+  // Exercise the native router against a second workspace in the same test DB.
+  const workspace = '01J00000000000000000000774'
+  const original = await env.DB.prepare('SELECT workspace_id FROM operators WHERE id=?')
+    .bind(f.bob).first<string>('workspace_id')
+  const move = (destination: string | null) => env.DB.prepare('UPDATE operators SET workspace_id=? WHERE id=?').bind(destination, f.bob)
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) VALUES(?,'Other','UTC','now','now')").bind(workspace),
+    move(workspace),
+  ])
+  try {
+    const api = createApiApp()
+    const call = (path: string, value?: unknown) => api.request(origin + path, {
+      method: value === undefined ? 'GET' : 'PUT',
+      headers: { host: new URL(origin).host, origin, cookie: f.bobCookie, 'content-type': 'application/json' },
+      body: value === undefined ? undefined : JSON.stringify({ revision: null, value }),
+    }, bindings)
+    expect(await (await call('/drafts')).json()).toEqual({ workspaceId: workspace, drafts: [] })
+    expect(await (await call('/drafts/new-issue')).json()).toEqual(emptyDraft)
+    expect((await call('/drafts/new-issue', issueValue)).status).toBe(404)
+    expect((await call(commentPath)).status).toBe(404)
+    expect((await call(commentPath, commentValue)).status).toBe(404)
+  } finally {
+    await env.DB.batch([move(original), env.DB.prepare('DELETE FROM workspace_settings WHERE id=?').bind(workspace)])
+  }
 })

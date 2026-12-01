@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "195a512694585574747db5c016dc3f99a8bb15b553cf6fa120f3512cb0567a5e",
+      "sha256": "81e7a17aed5a2420a05312f7bf747c8304012eb56ef504a00af7796d552d8ad1",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "fb867c02afef1b0174404350acfa2020951bac06194e95608c578008527ad421",
+      "sha256": "c315dd5202830e11b05d8941057acc0a36912c23733092dc877d775a07bc1f0a",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "ce92f95829c63bb4d5fd5ecfea39b75d51a89bd1a05795be797664eb2ceb608f",
+      "sha256": "3183ab0ed281b0a904422d5d25d8e200b6d4b2a0b4c3d8469d48057400f9323e",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -2038,7 +2038,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "17a1f191eb1ad34a23b3ac4940341f46803132f1df3dcfd428e0997b9930d751",
+      "sha256": "4e45f62b162cf2f073c8d3417e6b808834c857c2483cbbb9044a34e82846e2b5",
       "executable": false
     },
     "migrations/core/0001_data_spine.sql": {
@@ -2607,6 +2607,10 @@
     },
     "migrations/core/0142_account_drafts.sql": {
       "sha256": "73c06edfa1fbdf3f9b3e679e20745555f24db30c31551c0da527b9550d1cac4c",
+      "executable": false
+    },
+    "migrations/core/0143_account_draft_clear_revision.sql": {
+      "sha256": "b88c33e4c60ffd0bca51e619328f594c8a08f1628ffdd86e885cf2e0f275370f",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -5174,19 +5178,19 @@
       "executable": false
     },
     "src/core/features/drafts/repository.ts": {
-      "sha256": "9564ee0cda77d3bb4a4f2c9c5b033dcf743081e6298bde533700c7ddb9c1bc47",
+      "sha256": "300e77504ed186c4708b5b57553f313487fd87fb19266559847936b370c9a4b4",
       "executable": false
     },
     "src/core/features/drafts/routes.ts": {
-      "sha256": "c1830640a3f7ae92915061e8eb531bacda6df8fdeb569187b190b1501f86a95f",
+      "sha256": "0ce60b25557a55b63b72891f59a0d115d1f3dac9e0273fcfbf9ba655aceb340f",
       "executable": false
     },
     "src/core/features/drafts/schema.ts": {
-      "sha256": "ad828e984d71f64a2b57c69f661fe68100f4019b811f1052cf674ad438f4377b",
+      "sha256": "114bb9f10b7264f1674c1b019a8f61e4a0a9b4bd3f9f6e90dc5a8233833a81ad",
       "executable": false
     },
     "src/core/features/drafts/use-account-draft.ts": {
-      "sha256": "a5850ec7587ace50ab27a5d3faf28c1e234fe349c6a79eba43f70f3fe42f7fe1",
+      "sha256": "5a5def03a786eaeeb1437e73294cbd82b881a5a8d9fd6294cefb0532b214584a",
       "executable": false
     },
     "src/core/features/due-reminders/calendar.ts": {
@@ -8614,7 +8618,7 @@
       "executable": false
     },
     "tests/e2e/core-account-drafts-journey.mjs": {
-      "sha256": "1bf3c7d6c9248357025112d70963449835a729871089a55e04bde26be4df0e08",
+      "sha256": "59ec843cd690abccebe464665087893115f66007696fbb411cd0cb54b608ee18",
       "executable": false
     },
     "tests/e2e/core-agent-attribution-journey.mjs": {
@@ -9434,7 +9438,7 @@
       "executable": false
     },
     "tests/worker/account-drafts.test.ts": {
-      "sha256": "7e2be6ea0c8c230c600d0b1c7015344268b424f946c4625168987ead75a506af",
+      "sha256": "33eae335153c8addf475fd743f8a215218ded049b3cdfbc76ddaab2aa88ab5e0",
       "executable": false
     },
     "tests/worker/administration-fixture.ts": {

@@ -24,6 +24,7 @@ export function addDraftRoutes(app: Hono<AppEnvironment>) {
       const slot = kind === 'new-issue' ? newIssueSlot : await commentSlot(db, c.req.param('identifier') ?? '', scope)
       if (!slot) return c.json({ error: 'not_found' }, 404)
       if (c.req.method === 'GET') return c.json(await readDraft(db, scope, slot))
+      c.set('mutationPageProjection', true)
 
       const body = await readRequestJson(c.req.raw)
       const parsed = (c.req.method === 'PUT' ? inputSchema : discardSchema).safeParse(body)
