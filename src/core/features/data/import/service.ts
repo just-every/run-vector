@@ -143,7 +143,11 @@ export async function rollbackImport(db:D1Database,actor:ImportActor,id:string) 
   await refuseRollbackConflicts(db,actor.workspace,id);
   let job:ImportJob;
   try { job=await rollbackD1Import(id,context); }
-  catch(error) { await recordRunFailure(db,id,error);throw error; }
+  catch(error) {
+    await recordRunFailure(db,id,error);
+    await refuseRollbackConflicts(db,actor.workspace,id);
+    throw error;
+  }
   await clearRunFailure(db,id);
   return withProgress(db,job);
 }

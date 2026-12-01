@@ -86,8 +86,9 @@ const automationPatch = `CASE WHEN EXISTS(SELECT 1 FROM automation_rule_runs WHE
 const slackSnapshotPatch = `CASE WHEN EXISTS(SELECT 1 FROM vector_slack_threads WHERE issue_id=i.id)
  THEN json_object('slackThreads',json(${relation('vector_slack_threads','issue_id','root_comment_id')})) ELSE json('{}') END`;
 // Requests recorded after an import are native work that a rollback must preserve.
+export const customerRequestSnapshot = relation('issue_customer_requests','issue_id','id');
 const customerRequestPatch = `CASE WHEN EXISTS(SELECT 1 FROM issue_customer_requests WHERE issue_id=i.id)
- THEN json_object('customerRequests',json(${relation('issue_customer_requests','issue_id','id')})) ELSE json('{}') END`;
+ THEN json_object('customerRequests',json(${customerRequestSnapshot})) ELSE json('{}') END`;
 export const snapshotExpression = `json_patch(json_patch(json_patch(json_patch(${orderedSnapshotExpression},${slaSnapshotPatch}),${slackSnapshotPatch}),${automationPatch}),${customerRequestPatch})`;
 
 export function emptyIssueValue(issue: Record<string,Json>): NativeIssueValue {

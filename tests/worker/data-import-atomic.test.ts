@@ -2,6 +2,8 @@ import { env } from 'cloudflare:workers';
 import { expect,it } from 'vitest';
 import { setupImport } from './data-import-fixture';
 import { checkQueuedReservations } from './import-recovery-checks';
+import { request } from './base-auth-fixture';
+import { beforeCommit } from './removal-interleaving';
 it('[DATA-003 DATA-004] late native SQL failure and commit-time session loss publish nothing; restart resumes and rollback preserves reservations',async()=>{
  const f=await setupImport(),value=f.input([f.row('first'),f.row('last')]),review=await f.preview(value);
  expect((await f.call('/settings/teams/'+f.team.id+'/sla','PUT',{enabled:true,priority:'high',labelId:null,targetMinutes:120,warnBeforeMinutes:30,workingDays:[1,2,3,4,5],startsAt:'09:00',endsAt:'17:00'})).status).toBe(200);
@@ -26,3 +28,25 @@ it('[DATA-003 DATA-004] late native SQL failure and commit-time session loss pub
  expect(await env.DB.prepare('SELECT count(*) n FROM issue_sla_clocks').first('n')).toBe(0);
  expect((await env.DB.prepare('PRAGMA foreign_key_check').all()).results).toEqual([]);
 },180_000);
+
+it('[CUST-002 DATA-004] rollback preserves a customer request committed after import rollback review', async () => {
+ const f = await setupImport();
+ const run = await f.publish(f.input([f.row('customer-demand')]));
+ const issue = await env.DB.prepare("SELECT identifier FROM issues WHERE title='Imported customer-demand'").first<string>('identifier');
+ const requests = '/issues/' + issue + '/customer-requests';
+ const rollback = '/data/import/runs/' + run.id + '/rollback';
+ const body = 'Keep this customer request.';
+ const DB = beforeCommit(sql => sql.includes('DELETE FROM issues'), async () => {
+  const added = await f.call(requests, 'POST', { customer: { name: 'Alder', tier: 'enterprise', annualRevenue: 120000 }, body });
+  expect(added.status, await added.clone().text()).toBe(201);
+ });
+ const result = await request('/api' + rollback, 'POST', { confirmed: true }, f.cookie, { DB });
+ expect(result.status, await result.clone().text()).toBe(409);
+ expect(await result.json()).toMatchObject({ error: 'import_rollback_conflict', conflicts: [{ identifier: issue }] });
+ const persisted = await f.call(requests);
+ expect(persisted.status).toBe(200);
+ expect(await persisted.json()).toMatchObject({ requests: [{ body }] });
+ const retry = await f.call(rollback, 'POST', { confirmed: true });
+ expect(retry.status).toBe(409);
+ expect(await retry.json()).toMatchObject({ error: 'import_rollback_conflict', conflicts: [{ identifier: issue }] });
+}, 180_000);

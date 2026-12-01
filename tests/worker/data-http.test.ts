@@ -65,6 +65,13 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  expect(reportRuns).toHaveLength(1);expect(reportRuns[0].state).toBe('succeeded');
  expect(await env.DB.prepare('SELECT count(*) n FROM vector_report_export_rows WHERE export_id=?').bind(reportProfile.id).first<number>('n')).toBeGreaterThan(0);
  const migrationDigests=inject('migrationDigests') as Record<string,string>;
+ const customerDoor='/issues/'+f.issue.identifier+'/customer-requests';
+ const {customerId}=await releaseJson(await f.call(customerDoor,'POST',{customer:{name:'Portable customer',tier:'enterprise',annualRevenue:120000},body:'First portable request'}),201);
+ await releaseJson(await f.call(customerDoor,'POST',{customerId,body:'Second portable request'}),201);
+ const customerTables=['customers','issue_customer_requests'];
+ const customerRows=(db:D1Database)=>Promise.all(customerTables.map(async table=>(await db.prepare('SELECT * FROM '+table+' ORDER BY id').all()).results));
+ const customerHistory=await customerRows(env.DB);
+ const customerRequests=await releaseJson(await f.call(customerDoor));
  const documentResponse=await f.call('/documents','POST',{parentKind:'issue',parentId:f.issue.id,title:'synthetic-vector-portable-mention',body:mentionToken({id:f.peer,name:'synthetic-vector-peer'})});
  expect(documentResponse.status).toBe(201);const portableDocument=await documentResponse.json() as {id:string;version:number;body:string};
  const documentTables=['document_followers','document_mentions','document_notification_events','document_notifications'];
@@ -227,6 +234,8 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  expect((await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM team_cycle_schedules WHERE team_id=?').bind(f.team.id).all()).results).toEqual(cycleConfiguration);
  expect((await targetCall('/auth/request','POST',{email:'peer@http-archive.test'})).status).toBe(409);
  const historical=await targetSignIn();
+ expect(await customerRows(destination.ARCHIVE_TARGET_DB)).toEqual(customerHistory);
+ expect(await releaseJson(await targetCall('/api'+customerDoor,'GET',undefined,historical))).toEqual(customerRequests);
  expect(await Promise.all(releaseHistoryTables.map(async table=>(await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM '+table+' ORDER BY 1,2').all()).results))).toEqual(releaseHistory);
  expect(await releaseJson(await targetCall('/api'+releaseNotesDoor,'GET',undefined,historical))).toEqual(portableReleaseNotes);
  expect(await destination.ARCHIVE_TARGET_DB.prepare("SELECT count(*) n FROM issue_activity WHERE kind='release.published'").first<number>('n')).toBe(0);

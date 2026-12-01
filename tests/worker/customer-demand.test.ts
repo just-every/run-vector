@@ -1,8 +1,11 @@
+import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
+import { createUlid } from "../../src/core/shared/ids";
 import { issueListSchema } from "../../src/core/features/issues/list-schema";
 import { issueCustomerRequestsSchema, customerRequestReceipt } from "../../src/core/features/customers/schema";
 import { savedViewSchema } from "../../src/core/features/views/schema";
 import { invite, request } from "./base-auth-fixture";
+import { beforeCommit } from "./removal-interleaving";
 import { roleWorkspace } from "./role-fixture";
 
 it("[CUST-002] ranks unique customers by count and revenue and reopens a shared tier view with current team access", async () => {
@@ -77,6 +80,26 @@ it("[CUST-002] ranks unique customers by count and revenue and reopens a shared 
   expect((await guest.call("/issues?customerTier=enterprise")).status).toBe(403);
   expect((await guest.call("/issues?sort=customer-revenue")).status).toBe(403);
   expect((await list(guest)).issues.every(issue => issue.customerDemand === undefined)).toBe(true);
+
+  const otherCustomer = createUlid(new Date());
+  // Native sign-in admits one workspace per installation. Introduce a foreign
+  // customer after admission to exercise the transaction's workspace fence.
+  const DB = beforeCommit(sql => sql.includes("INSERT INTO issue_customer_requests"), async () => {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) VALUES('other-demand-workspace','Other workspace','UTC','now','now')"),
+      env.DB.prepare("INSERT INTO customers(id,workspace_id,name,tier,annual_revenue,created_at) VALUES(?,'other-demand-workspace','Other customer','enterprise',999999,'now')").bind(otherCustomer),
+    ]);
+  });
+  const foreign = await request("/api" + requests(medium), "POST", { customerId: otherCustomer, body: "Foreign request" }, owner.cookie, { DB });
+  expect(foreign.status, await foreign.clone().text()).toBe(404);
+  expect(await env.DB.prepare("SELECT 1 FROM issue_customer_requests WHERE customer_id=?").bind(otherCustomer).first()).toBeNull();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM customers WHERE id=?").bind(otherCustomer),
+    env.DB.prepare("DELETE FROM workspace_settings WHERE id='other-demand-workspace'"),
+  ]);
+  const localRecords = issueCustomerRequestsSchema.parse(await json(await owner.call(requests(medium))));
+  expect(localRecords.requests).toEqual(stored.requests);
+  expect(ranking(await list(member, reopened.query))).toEqual([expected[1]]);
 
   const viewerCookie = await invite("demand-viewer@vector.test", owner.cookie, "viewer");
   const visibleCustomer = issueCustomerRequestsSchema.parse(await json(await request(
