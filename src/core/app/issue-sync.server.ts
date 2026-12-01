@@ -96,22 +96,30 @@ export class VectorIssueSync extends DurableObject<WorkerBindings> {
     try {
       while (this.refreshPending) {
         this.refreshPending = false;
-        const sockets = this.ctx.getWebSockets();
-        for (let start = 0; start < sockets.length; start += 50) {
-          const batch = sockets.slice(start, start + 50);
-          const subscriptions: Subscription[] = batch.map(socket => socket.deserializeAttachment());
+        const sessions = new Map<string, { socket: WebSocket; subscription: Subscription }[]>();
+        for (const socket of this.ctx.getWebSockets()) {
+          const subscription: Subscription = socket.deserializeAttachment();
+          const id = subscription.fence.sessionId;
+          const sockets = sessions.get(id) ?? [];
+          sockets.push({ socket, subscription });
+          sessions.set(id, sockets);
+        }
+        const groups = [...sessions.values()];
+        for (let start = 0; start < groups.length; start += 50) {
+          const batch = groups.slice(start, start + 50);
           const states = await this.env.DB.batch<{ revision: string }>(
-            subscriptions.map(subscription => snapshot(this.env.DB, subscription)),
+            batch.map(([{ subscription }]) => snapshot(this.env.DB, subscription)),
           );
-          await Promise.all(batch.map(async (socket, index) => {
+          await Promise.all(batch.map(async (sockets, index) => {
             const current = states[index].results[0];
-            const subscription = subscriptions[index];
             const revision = current ? await digest(current.revision) : null;
-            if (socket.readyState !== WebSocket.OPEN) return;
-            if (revision === null) socket.close(1008, 'Session expired');
-            else if (revision !== subscription.revision) {
-              socket.send('refresh');
-              socket.serializeAttachment({ ...subscription, revision });
+            for (const { socket, subscription } of sockets) {
+              if (socket.readyState !== WebSocket.OPEN) continue;
+              if (revision === null) socket.close(1008, 'Session expired');
+              else if (revision !== subscription.revision) {
+                socket.send('refresh');
+                socket.serializeAttachment({ ...subscription, revision });
+              }
             }
           }));
         }

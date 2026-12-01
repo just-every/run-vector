@@ -196,6 +196,8 @@ let browser, browserPage, testError;
 try {
   start();
   await ready();
+  let email = 'sarah@vector.test', cookie, validHeaders, issue;
+  if (journeyGroup !== 'live-sync') {
   const home = await req("/");
   assert.equal(home.status, 200);
   const homeHtml = await home.text();
@@ -245,8 +247,7 @@ try {
   );
   sql(`UPDATE operators SET name='Sarah Chen' WHERE id='${ids.sarah}'`);
   sql("DELETE FROM access_rate_limits");
-  const email = sql(`SELECT email FROM operators WHERE id='${ids.sarah}'`)[0]
-    .email;
+  email = sql(`SELECT email FROM operators WHERE id='${ids.sarah}'`)[0].email;
   const auth = await req("/auth/request", {
     method: "POST",
     headers: { Origin: base, "Content-Type": "application/json" },
@@ -259,10 +260,10 @@ try {
   const signed = await confirmLink(link);
   assert.equal(signed.status, 303);
   assert.equal(signed.headers.get("location"), "/app/my-work");
-  const cookie = signed.headers.get("set-cookie").split(";")[0];
+  cookie = signed.headers.get("set-cookie").split(";")[0];
   assert.match(signed.headers.get("set-cookie"), /HttpOnly/);
   assert.equal((await confirmLink(link)).status, 400);
-  const validHeaders = {
+  validHeaders = {
     Cookie: cookie,
     Origin: base,
     "Content-Type": "application/json",
@@ -467,7 +468,7 @@ try {
     }),
   });
   assert.equal(create.status, 201);
-  const issue = await create.json();
+  issue = await create.json();
   const update = await req("/api/issues/" + issue.identifier, {
     method: "PATCH",
     headers: validHeaders,
@@ -604,6 +605,7 @@ try {
     "BASE-OPS-005",
     "Actual emitted scheduled export recovers a persisted file-removal intent; download denies removed bytes, metadata is erased, and repeated local cron produces one deletion audit.",
   );
+  }
   browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args: ["--use-mock-keychain", "--password-store=basic", ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? ["--no-sandbox"] : [])] });
   // Browser reads and context.request calls can outlast workerd's 5 s idle
   // socket lifetime between journey steps; never reuse an idle connection.
@@ -718,6 +720,9 @@ try {
   await settleReads(page);
   if (journeyGroup === 'live-sync') {
     await currentJourney(page, context, base, ids.flow, evidence, record, { state, sql });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(failed, []);
+    assert.deepEqual(externalRequests, []);
   } else if (journeyGroup === 'agent-events') {
     await withInvitedOperator(page, context, base, state, () =>
       agentEventsJourney({page, context, base, evidence, record, restart:async()=>{await stop();start();await ready();}}), 'synthetic-vector-3700');

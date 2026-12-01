@@ -9,15 +9,20 @@ const socketPath = '/api/issue-sync';
 const row = (page, issue) => page.locator('#issue-row-' + issue.identifier);
 
 async function observeSocket(page) {
-  let server;
+  let browserSide, serverSide;
   let disconnected = false;
+  let reconnectAttempts = 0;
   let connected;
   const ready = new Promise(resolve => { connected = resolve; });
   const frames = [];
   await page.routeWebSocket(url => url.pathname === socketPath, client => {
-    if (disconnected) return client.close({ code: 1012, reason: 'Transport offline' });
-    server = client.connectToServer();
-    server.onMessage(frame => {
+    if (disconnected) {
+      reconnectAttempts++;
+      return client.close({ code: 4001, reason: 'Transport offline' });
+    }
+    browserSide = client;
+    serverSide = client.connectToServer();
+    serverSide.onMessage(frame => {
       frames.push(frame);
       client.send(frame);
       connected();
@@ -26,9 +31,11 @@ async function observeSocket(page) {
   return {
     frames,
     ready,
+    get reconnectAttempts() { return reconnectAttempts; },
     async disconnect() {
       disconnected = true;
-      await server.close({ code: 1012, reason: 'Transport offline' });
+      const close = { code: 4001, reason: 'Transport offline' };
+      await Promise.all([browserSide.close(close), serverSide.close(close)]);
     },
   };
 }
@@ -54,12 +61,12 @@ async function observeTitle(page, issue, title) {
 
 export async function currentJourney(owner, context, base, teamId, evidence, record, runtime) {
   const api = boardApi(context, base);
-  const suffix = Date.now().toString(36).toUpperCase();
+  const suffix = Date.now().toString(36).toUpperCase().replace(/\d/g, digit => String.fromCharCode(65 + Number(digit)));
   const marker = 'Live Current ' + suffix;
   const upgrade = { Upgrade: 'websocket', Origin: base };
   assert.equal((await publicRequest(base + socketPath, { headers: upgrade })).status, 401);
   assert.equal(await withOperatorClient(context, async client =>
-    (await client.get(base + socketPath, { headers: { ...upgrade, Origin: 'https://other.vector.test' } })).status), 403);
+    (await client.get(base + socketPath, { headers: { ...upgrade, Origin: 'https://other.vector.test' } })).status()), 403);
 
   const member = await inviteReader({ owner, browser: context.browser(), runtime: { base, ...runtime },
     name: marker + ' Member', email: 'live-sync-' + suffix.toLowerCase() + '@vector.test', role: 'member' });
@@ -104,11 +111,19 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
       const title = marker + ' update ' + String(n).padStart(2, '0');
       const watchers = await Promise.all(views.map(({ page }) => observeTitle(page, issue, title)));
       const frameCounts = views.map(({ socket }) => socket.frames.length);
-      const started = Date.now();
-      issue = await update(issue, title);
+      const mutation = await owner.evaluate(async ({ identifier, version, title }) => {
+        const started = Date.now();
+        const response = await fetch('/api/issues/' + identifier, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ expectedVersion: version, title }),
+        });
+        return { started, status: response.status, issue: await response.json() };
+      }, { identifier: issue.identifier, version: issue.version, title });
+      assert.equal(mutation.status, 200);
+      issue = mutation.issue;
       const visibleAt = await Promise.all(watchers.map(watcher => watcher.evaluate(state => state.visible)));
       await Promise.all(watchers.map(watcher => watcher.dispose()));
-      samples.push(visibleAt.map(at => at - started));
+      samples.push(visibleAt.map(at => at - mutation.started));
       for (const [index, { socket }] of views.entries())
         assert.equal(socket.frames.length, frameCounts[index] + 1, 'The live frame reaches each open surface');
     }
@@ -133,6 +148,7 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
     assert.ok(await subscriptionOwner.evaluate(node => node.isConnected), 'Selected inspector retains its subscription after its Current row leaves');
     await current.getByRole('heading', { name: issue.title, exact: true }).waitFor();
     const proof = { identifier: issue.identifier, p95, samples, pollCompletedAt, requestStartedAt, decisionRespondedAt, visibleAt,
+      blockedReconnects: views[0].socket.reconnectAttempts,
       fromDecisionResponseMs: visibleAt - decisionRespondedAt, fromRequestStartMs: visibleAt - requestStartedAt,
       alignmentMs: requestStartedAt - pollCompletedAt };
     await writeFile(evidence + '/current-freshness.json', JSON.stringify(proof, null, 2));
@@ -142,6 +158,7 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
       assert.ok(socket.frames.every(frame => frame === 'refresh'), 'The socket carries no issue fields or identifiers');
     }
     for (const [view, ms] of Object.entries(p95)) assert.ok(ms < 1000, `${view} p95 was ${ms}ms`);
+    assert.ok(proof.blockedReconnects > 0, 'Current attempted to reconnect during the transport outage');
     assert.ok(proof.fromRequestStartMs <= 5000, 'Already-open Current polls the issue change within five seconds while disconnected');
     assert.deepEqual(member.errors, []);
     record('SYNC-001', 'Two native sessions measure 20 socket-driven updates in Current, Issues and Board, reject unauthorized upgrades, and conceal private-team changes from the Member.');
