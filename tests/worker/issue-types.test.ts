@@ -4,6 +4,7 @@ import { contractTitle } from '../contract-tags'
 import { json, severityOf } from './custom-fields-journey'
 import { roleWorkspace, resetLimits } from './role-fixture'
 import type { ImportInput, ImportPreview } from '../../src/core/features/data/import/types'
+import type { ImportReport } from '../../src/core/features/data/import/report'
 import type { IssueListData } from '../../src/core/features/issues/list-schema'
 
 it(contractTitle('ISSUE-021', 'team issue types require Severity, group the list and explicitly map Jira types'), async () => {
@@ -46,7 +47,7 @@ it(contractTitle('ISSUE-021', 'team issue types require Severity, group the list
   await resetLimits()
   const input: ImportInput = {
     format: 'jira-csv', name: 'issue-types.csv', source: 'jira-issue-types',
-    base64: Buffer.from('Issue id,Issue key,Summary,Issue Type,Status\n100,TYPE-1,Jira Story,Story,Open\n101,TYPE-2,Jira Bug,Bug,Open\n').toString('base64'),
+    base64: Buffer.from('Issue id,Issue key,Summary,Issue Type,Status,Custom field (Severity)\n100,TYPE-1,Jira Story,Story,Open,\n101,TYPE-2,Jira Bug,Bug,Open,Original severity\n').toString('base64'),
     mapping: {}, defaults: { team: team.id },
     references: { status: { Open: team.statuses.find(status => status.category === 'unstarted')!.id } },
     jira: { issueTypes: { Story: { type: 'feature' }, Bug: { type: 'bug' } } },
@@ -56,16 +57,32 @@ it(contractTitle('ISSUE-021', 'team issue types require Severity, group the list
   expect(invalid.ready).toBe(false)
   expect(invalid.errors).toContainEqual(expect.objectContaining({ sourceKey: 'TYPE-2', message: expect.stringMatching(/Bug.*Severity/) }))
   const completeInput: ImportInput = { ...input, jira: { issueTypes: { ...input.jira!.issueTypes, Bug: { type: 'bug', customFields: fields } } } }
+  const badLabel = await preview({ ...completeInput, base64: Buffer.from(
+    'Issue id,Issue key,Summary,Issue Type,Status,Labels\n100,TYPE-1,Jira Story,Story,Open,unknown-label\n',
+  ).toString('base64') })
+  expect(badLabel.ready).toBe(false)
+  expect(badLabel.jiraReview!.concepts.find(concept => concept.name === 'labels')!.occurrences)
+    .toEqual([expect.objectContaining({ action: 'error', value: 'unknown-label' })])
+  expect(badLabel.jiraReview!.concepts.find(concept => concept.name === 'issue type')!.occurrences)
+    .toEqual([expect.objectContaining({ action: 'planned', value: 'Story' })])
+
   const review = await preview(completeInput)
   expect(review.errors).toEqual([])
-  expect(review.omissions).toEqual([])
+  expect(review.omissions).toEqual([expect.objectContaining({ field: 'Custom field (Severity) [column 6]', sourceKey: 'TYPE-2', value: 'Original severity' })])
   expect(review.ready).toBe(true)
-  let run = await json(owner.call('/data/import/apply', 'POST', {
+  const apply = (acknowledgeOmissions: boolean) => owner.call('/data/import/apply', 'POST', {
     input: { ...completeInput, effectiveAt: review.effectiveAt }, reviewedFingerprint: review.fingerprint,
-    operationKey: 'jira-issue-types', acknowledgeOmissions: false,
-  }))
+    operationKey: 'jira-issue-types', acknowledgeOmissions,
+  })
+  expect(await json(apply(false), 400)).toMatchObject({ error: 'import_omissions_unreviewed' })
+  let run = await json(apply(true))
   if (run.state !== 'completed') run = await json(owner.call('/data/import/runs/' + run.id + '/resume', 'POST', {}))
   expect(run.state).toBe('completed')
+  const report: ImportReport = await json(owner.call('/data/import/runs/' + run.id + '/report'))
+  expect(report.jiraReview).toEqual(review.jiraReview)
+  expect(report.omitted).toEqual([expect.objectContaining({ field: 'Custom field (Severity) [column 6]', count: 1, rows: [3] })])
+  const originals = await json(owner.call('/data/import/runs/' + run.id + '/originals'))
+  expect(originals[0].original.base64).toBe(completeInput.base64)
   expect(await json(owner.call('/issues/TYPE-1'))).toMatchObject({ issueType: 'feature' })
   expect(await json(owner.call('/issues/TYPE-2'))).toMatchObject({ issueType: 'bug', customFields: fields })
 

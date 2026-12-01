@@ -4,7 +4,7 @@ import { canonicalJson } from '../../../../../vendor/base/import-kit/src/d1/inde
 import { stableImportId } from './ids';
 import { apiRowEffects } from './api-rows';
 import { isProfile,profileOmissions } from './profiles';
-import { jiraOmissions,jiraValue,mappedJiraType } from './jira';
+import { jiraIssueLabels,jiraOmissions,jiraValue,mappedJiraType } from './jira';
 import { jiraRowEffects,jiraCompletedAt } from './jira-effects';
 import { apiPayloadKey } from './api-file';
 export { stableImportId };
@@ -59,7 +59,10 @@ export function mapImportRow(record:SourceRecord,input:ImportInput,refs:ImportRe
     try{return resolveReference(refs.cycles.filter(cycle=>cycle.team_id===team.id),name,'cycle',input,String(team.name));}
     catch(error){if(input.format==='jira-csv'&&error instanceof Error&&error.message.startsWith('Reference was not found')){omissions.push({row,field:'cycle',code:'unresolved_sprint',message:'No explicit sprint mapping. The issue is imported without a cycle; the sprint stays in the original.'});return null;}throw error;}
   }):undefined;
-  const labelIds=take('labels',()=>listField(importField(input,payload,'labels'),'labels').map(name=>resolveReference(refs.labels,name,'labels',input).id));
+  const labelIds=take('labels',()=>{
+    const names=input.format==='jira-csv'?jiraIssueLabels(record,input):listField(importField(input,payload,'labels'),'labels');
+    return names.map(name=>resolveReference(refs.labels,name,'labels',input).id);
+  });
   const title=take('title',()=>text('title',500).trim());
   const description=take('description',()=>text('description',100000));
   const priority=take('priority',()=>{

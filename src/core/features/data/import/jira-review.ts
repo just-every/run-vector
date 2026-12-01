@@ -38,7 +38,7 @@ export function buildJiraReview(records:SourceRecord[],input:ImportInput,errors:
  const columnsByDiagnostic=new Map<ImportDiagnostic,number[]>();
  for(const [items,isError] of [[errors,true],[omissions,false]] as const)for(const item of items) {
   const record=byRow.get(item.row);if(!record)continue;
-  const columns=jiraDiagnosticColumns(record,item,omissionsByRow.get(item.row)??[],refs,isError);
+  const columns=jiraDiagnosticColumns(record,item,omissionsByRow.get(item.row)??[],refs,isError,input);
   columnsByDiagnostic.set(item,columns.map(column=>column.column));
   item.sourceId=record.sourceId;item.sourceKey=jiraValue(record,'issue key');item.value??=columns.find(column=>column.value.trim())?.value??'';
  }
@@ -52,7 +52,8 @@ export function buildJiraReview(records:SourceRecord[],input:ImportInput,errors:
   const exactField=`${column.header} [column ${column.column}]`;
   const problem=(errorsByRow.get(row)??[]).find(item=>columnsByDiagnostic.get(item)?.includes(column.column));
   const omission=(omissionsByRow.get(row)??[]).find(item=>columnsByDiagnostic.get(item)?.includes(column.column));
-  const occurrence:JiraOccurrence={row,sourceId:record.sourceId,sourceKey,column:column.column,value:column.value,action:problem?'error':omission&&omission.code!=='jira_attachment_bytes_absent'?'not_imported':name==='status category'?'review_only':'planned',reason:problem?.message??omission?.message??(name==='issue type'&&ownEntry(input.jira?.issueTypes,column.value.trim()) ? 'Confirmed mapping to type key '+ownEntry(input.jira?.issueTypes,column.value.trim())!.type+'.' : concept.action)};
+  const typeMapping=name==='issue type'?ownEntry(input.jira?.issueTypes,column.value.trim()):undefined;
+  const occurrence:JiraOccurrence={row,sourceId:record.sourceId,sourceKey,column:column.column,value:column.value,action:problem?'error':omission&&omission.code!=='jira_attachment_bytes_absent'?'not_imported':name==='status category'?'review_only':'planned',reason:problem?.message??omission?.message??(typeMapping ? 'Confirmed mapping to type key '+typeMapping.type+'.' : concept.action)};
   if(name==='comment'||name==='attachment') {
    const [time,author='',...parts]=column.value.split(';');
    occurrence.metadata=name==='comment'?{time,author,body:parts.join(';')}:{time,author,filename:parts[0],url:parts.slice(1).join(';')};

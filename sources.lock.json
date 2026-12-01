@@ -4886,15 +4886,15 @@
       "executable": false
     },
     "src/core/features/data/import/jira-review-diagnostics.ts": {
-      "sha256": "285c55f0970f837f45d285c7ac7298ece966a1029ef857506679cf8762fade8a",
+      "sha256": "2aba12426b69a023af808a1f10ce2081e1441b36c2431a8c4cb0f309fdea928d",
       "executable": false
     },
     "src/core/features/data/import/jira-review.ts": {
-      "sha256": "ed8df5310d9949abfcdc3ecdd85942ea322ff1876cb350cb801d88072f7d0897",
+      "sha256": "f9b3e244bc0c58c182be09feca11c4a8b67aacc9ab8b01ae7b17ff3c03e3e320",
       "executable": false
     },
     "src/core/features/data/import/jira.ts": {
-      "sha256": "e32ff6e58d9fd5d1fdcb7e95036fb8f43de87a42667d998a3829568bc37ad2e0",
+      "sha256": "75864092a7a8281714e89f5aaf470d37624e176ddd76f97876b4d7ec94ccf160",
       "executable": false
     },
     "src/core/features/data/import/linear.ts": {
@@ -4962,7 +4962,7 @@
       "executable": false
     },
     "src/core/features/data/import/row-values.ts": {
-      "sha256": "0662cb4bafe9d5e36cca7cf0b5c0d35efd1114b5afc1dcdebb0f5e4dbf536fbb",
+      "sha256": "c1144389d142f8ce8e595d9dfb7157fa5cc3923dbff0eef68a2e4410a2399ea6",
       "executable": false
     },
     "src/core/features/data/import/runs.ts": {
@@ -9882,7 +9882,7 @@
       "executable": false
     },
     "tests/worker/issue-types.test.ts": {
-      "sha256": "4885272882fdbb37b0873142b71870cfc6df9eeb4d8a1a043005b55e138b20be",
+      "sha256": "7242b9b51dd922fa7fea3c69b8113c53f5ce6c17aae49efed9506e20e6bfd7e9",
       "executable": false
     },
     "tests/worker/issue-undo.test.ts": {

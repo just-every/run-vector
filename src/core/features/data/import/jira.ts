@@ -43,7 +43,9 @@ export function readJiraCsv(csv:{headers:string[];rows:{row:number;values:string
       if(field)payload[field]=detected.values.get(row.row+':'+column)??raw;
     }
     const values=(name:string)=>headers.flatMap((header,index)=>header===name&&row.values[index]?.trim()?[row.values[index].trim()]:[]);
-    payload.labels=[...new Set([...values('labels'),...(values('issue type').some(value=>value.toLowerCase()==='epic'&&!ownEntry(input.jira?.issueTypes,value))?['epic']:[])])];
+    // Keep the retained source payload compatible with earlier Jira runs.
+    // Native issue type mappings affect the write, not the source identity.
+    payload.labels=[...new Set([...values('labels'),...(values('issue type').some(value=>value.toLowerCase()==='epic')?['epic']:[])])];
     payload.cycle=values('sprint').at(-1)??'';
     payload.$jiraMetadata=csv.headers.flatMap((header,index)=>{
       const kind=jiraHeader(header),raw=row.values[index]??'';
@@ -84,6 +86,16 @@ export function readJiraCsv(csv:{headers:string[];rows:{row:number;values:string
 export type JiraColumn={header:string;column:number;value:string};
 export const jiraColumns=(record:SourceRecord)=>(record.payload as Record<string,Json>)[jiraPayloadKey] as JiraColumn[];
 export const jiraValue=(record:SourceRecord,name:string)=>jiraColumns(record).find(column=>jiraHeader(column.header)===name)?.value??'';
+export function jiraUsesEpicLabel(value: string, input: ImportInput) {
+  const sourceType = value.trim();
+  return sourceType.toLowerCase() === 'epic' && !ownEntry(input.jira?.issueTypes, sourceType);
+}
+export function jiraIssueLabels(record: SourceRecord, input: ImportInput) {
+  const labels = jiraColumns(record).filter(column => jiraHeader(column.header) === 'labels')
+    .map(column => column.value.trim()).filter(Boolean);
+  if (jiraUsesEpicLabel(jiraValue(record, 'issue type'), input)) labels.push('epic');
+  return [...new Set(labels)];
+}
 export function jiraOmissions(record:SourceRecord,input:ImportInput):ImportDiagnostic[] {
   const columns=jiraColumns(record),sprints=columns.filter(column=>jiraHeader(column.header)==='sprint'&&column.value.trim());
   return columns.flatMap(column=>{
