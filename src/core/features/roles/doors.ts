@@ -122,6 +122,11 @@ const issueTemplateDoors: Door[] = [
 ]
 
 export const doors: Door[] = [
+  ...(['GET', 'PUT'] as const).map((method): Door => ({
+    method, path: '/settings/triage-routing/:scope',
+    row: ({ params }) => params.scope === 'workspace' ? 'triage-routing.workspace' : 'triage-routing.team',
+    teams: request => request.params.scope === 'workspace' ? null : team('scope')(request),
+  })),
   {method:'PUT',path:'/settings/teams/:id/hierarchy',row:'teams.hierarchy',teams:team('id')},
   ...(['GET','POST'] as const).map((method): Door => ({method,path:'/settings/automation-rules',row:'automation.workspace'})),
   {method:'POST',path:'/settings/automation-rules/dry-run',row:'automation.workspace'},

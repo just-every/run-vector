@@ -1,6 +1,7 @@
 import { fetchJson, useApiResource } from '../../../../app/api-client';
 import { useViewerTime } from '../../../../app/viewer-time';
 import { administrationSchema } from '../../../administration/schema';
+import { TriageRoutingRules } from '../../../triage-routing/panel';
 import { SelectField } from '../fields/select-field';
 import { useSerialSaves } from '../fields/serial-saves';
 import { SwitchField } from '../fields/switch-field';
@@ -53,6 +54,8 @@ function WorkspaceFields() {
 
 export function WorkspaceSection() {
   return <SectionGate section="workspace" title="Workspace">
-    <SectionPage title="Workspace"><WorkspaceFields /></SectionPage>
+    <SectionPage title="Workspace">
+      <div className="profile-body"><WorkspaceFields /><TriageRoutingRules /></div>
+    </SectionPage>
   </SectionGate>;
 }

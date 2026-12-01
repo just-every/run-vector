@@ -14,7 +14,7 @@ export const recommendationSchema = z.object({
 });
 
 export function intakeRecommendation(
-  issue: Pick<IssueDetailData, "evidence" | "team">,
+  issue: Pick<IssueDetailData, "activity" | "assignee" | "evidence" | "priority" | "team">,
   options: StreamOptions | null,
 ) {
   const ordered = [...issue.evidence].sort(
@@ -32,9 +32,11 @@ export function intakeRecommendation(
     attribution: z.literal("source"),
     value: z.string().nullable(),
   }).safeParse(ordered[0]?.assertions.assigneeOperatorId);
-  const requestedAssignee = recorded?.assigneeOperatorId !== undefined
+  const routed = issue.activity.some(entry => entry.kind === "triage.routed");
+  const suggestedAssignee = recorded?.assigneeOperatorId !== undefined
     ? recorded.assigneeOperatorId
     : sourceAssignee.success ? sourceAssignee.data.value : undefined;
+  const requestedAssignee = routed ? issue.assignee?.id : suggestedAssignee;
   const statuses =
     options?.statuses.filter((s) => s.teamId === issue.team.id) ?? [];
   const status = recorded?.statusId
@@ -62,13 +64,13 @@ export function intakeRecommendation(
       : "";
   return {
     assigneeOperatorId: assignee,
-    priority: recorded?.priority ?? "none",
+    priority: routed ? issue.priority : recorded?.priority ?? "none",
     statusId: status?.id ?? statuses.filter(s => s.category === "unstarted")
       .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))[0]?.id ?? "",
     cycleId: cycle,
     recommended: {
-      assignee: requestedAssignee === null || Boolean(assignee),
-      priority: recorded?.priority !== undefined,
+      assignee: !routed && (requestedAssignee === null || Boolean(assignee)),
+      priority: !routed && recorded?.priority !== undefined,
       status: Boolean(status),
       cycle: recorded?.cycleId === null || Boolean(cycle),
     },

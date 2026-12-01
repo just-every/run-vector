@@ -1,3 +1,4 @@
+// Triage routing settings are portable configuration for future source reports.
 // Member suspension metadata and lifecycle receipts are portable domain history; credentials remain excluded.
 // Team hierarchy, inheritance choices and materialized workflow identities are portable domain state.
 // Restore retains these values without reconciling statuses or granting parent membership.

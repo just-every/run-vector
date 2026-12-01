@@ -8,6 +8,7 @@ import {IntegrationError} from '../errors';
 import {requireIssueAccess} from '../../issues/access';
 import {errorProviderRequest} from './provider';
 import {auditStatement} from '../../audit/producer';
+import {routedSourceCustody} from './routing-custody';
 const linkInput=z.object({identifier:z.string().regex(/^[A-Z]{2,10}-[1-9][0-9]*$/),recordId:z.string().regex(/^[A-Za-z0-9._-]{1,100}$/)}).strict();
 export function addErrorRoutes(app:Hono<AppEnvironment>){
  app.get('/settings/integrations/errors',async c=>c.json(await errorConnections(c.env,c.req.raw)));
@@ -22,8 +23,8 @@ export function addErrorRoutes(app:Hono<AppEnvironment>){
   if(!parsed.success)throw new IntegrationError(400,'invalid_error_link');
   const input=parsed.data,access=await requireIssueAccess(c.env.DB,input.identifier,owner.id);
   const source=await c.env.DB.prepare('SELECT s.team_id,e.provider FROM vector_integration_sources s JOIN vector_error_connections e ON e.source_id=s.id WHERE s.id=? AND s.workspace_id=? AND s.enabled=1 AND s.revoked_at IS NULL').bind(id,owner.workspace).first<{team_id:string;provider:string}>();
-  const issue=await c.env.DB.prepare('SELECT i.id,i.team_id,s.category FROM issues i JOIN workflow_statuses s ON s.id=i.status_id WHERE i.identifier=?').bind(input.identifier).first<{id:string;team_id:string;category:string}>();
-  if(!access||!source||!issue||issue.team_id!==source.team_id)throw new IntegrationError(404,'error_link_unavailable');
+  const issue=await c.env.DB.prepare(`SELECT i.id,i.team_id,s.category,${routedSourceCustody} AS routed FROM issues i JOIN workflow_statuses s ON s.id=i.status_id WHERE i.identifier=?`).bind(id,input.identifier).first<{id:string;team_id:string;category:string;routed:number}>();
+  if(!access||!source||!issue||(issue.team_id!==source.team_id&&(action!=='resolve'||!issue.routed)))throw new IntegrationError(404,'error_link_unavailable');
   const at=new Date().toISOString();
   if(action==='link'){
    await managed(c.env,owner).batch([{sql:'INSERT INTO vector_source_records(source_id,record_id,issue_id,created_at) VALUES(?,?,?,?)',params:[id,input.recordId,issue.id,at]},auditStatement({workspace:owner.workspace,actor:owner.id,action:'integration.error_linked',subject:issue.id,at})]);
