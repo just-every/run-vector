@@ -11,14 +11,18 @@ Use a fresh Git worktree or checkout, then apply the example from its root.
 The patch changes the app palette, the separately consumed installer and auth
 branding, the lobby theme and the sign-in wording. The sign-in sentence and
 browser title require product source changes in this seed revision. The patch
-leaves the standalone Vector marketing site for the seed's own use.
+targets the installed app and installer.
 
 ```sh
 git apply --check examples/atlas-robotics/branding.patch
-git apply examples/atlas-robotics/branding.patch
+git apply --index examples/atlas-robotics/branding.patch
+rer install
+rer run sources:lock
+git add sources.lock.json
+rer run sources:check
+git commit -m 'Brand the Atlas Robotics checkout [skip ci]'
 install -d -m 700 .seed/installer
 install -m 600 examples/atlas-robotics/setup-answers.json .seed/installer/atlas-answers.json
-rer install
 rer setup --answers .seed/installer/atlas-answers.json --non-interactive
 rer dev
 ```
@@ -35,8 +39,8 @@ customer sign-in form, stop development and visit `/signin` in `rer preview`.
 2. Open the team's **Workflow** tab. Add **Needs bench reproduction** in the
    **Backlog** category. With the new row's reorder handle focused, press
    Arrow Up until it sits above the existing Backlog row and shows **Default**.
-   This changes the default for new issues with no status selected. Existing
-   issues retain their status. Intake still has its own workflow.
+   This changes the default for new ordinary issues with no status selected.
+   Intake uses the team's Intake default.
 3. Choose **New issue**, keep **Fleet Reliability** and use the issue title
    **Lift drops its pallet-present signal after an e-stop reset**. In **Optional
    context**, set **Robot platform** to **Atlas Lift 2** and leave **Status** at

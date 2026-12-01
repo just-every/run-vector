@@ -169,6 +169,10 @@
       "reason": "Build target notes for maintainers"
     },
     {
+      "source": "docs/ADAPTED-UPGRADES.md",
+      "reason": "Source and data recovery runbook for adapted checkouts"
+    },
+    {
       "source": "docs/API.md",
       "reason": "API token authority, error codes and test coverage, for maintainers; the API page covers the owner path"
     },
@@ -267,6 +271,10 @@
     {
       "source": "docs/VERIFICATION.md",
       "reason": "Maintainer verification and manual command reference"
+    },
+    {
+      "source": "examples/atlas-robotics/README.md",
+      "reason": "Worked adaptation example for the source checkout"
     },
     {
       "source": "src/base/hydration/README.md",
