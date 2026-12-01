@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_project_updates.sql",
+      "sha256": "6f693c80b0045aec42c1fd2473e173399c22e4541f46d43534294c840e53debe",
+      "sql": "CREATE TABLE project_updates (\n id TEXT PRIMARY KEY,\n project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,\n author_id TEXT REFERENCES operators(id) ON DELETE SET NULL,\n request_id TEXT NOT NULL,\n status TEXT NOT NULL CHECK(status IN ('on-track','at-risk','off-track')),\n body TEXT NOT NULL,\n audience TEXT NOT NULL CHECK(json_valid(audience) AND json_type(audience)='array'),\n created_at TEXT NOT NULL,\n UNIQUE(project_id,request_id)\n);\nCREATE INDEX project_updates_timeline ON project_updates(project_id,created_at DESC,id DESC);\n\nCREATE TABLE project_update_notifications (\n id TEXT PRIMARY KEY,\n update_id TEXT NOT NULL REFERENCES project_updates(id) ON DELETE CASCADE,\n recipient_id TEXT NOT NULL REFERENCES operators(id) ON DELETE CASCADE,\n read_at TEXT,\n UNIQUE(update_id,recipient_id)\n);\nCREATE INDEX project_update_notifications_recipient ON project_update_notifications(recipient_id);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
