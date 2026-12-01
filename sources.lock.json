@@ -9238,7 +9238,7 @@
       "executable": false
     },
     "tests/e2e/template-access-cells.mjs": {
-      "sha256": "f001ebd02747dcb38fb95182f6d2b3972322f850ea161423e049bbddae9fa0b7",
+      "sha256": "99e016ac6d95f3186f3aa0ca3e907427288ad16b9288d99368c615dbc6c36c44",
       "executable": false
     },
     "tests/e2e/theme-contrast.mjs": {

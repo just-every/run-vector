@@ -13,6 +13,8 @@ export async function projectTemplateAccessCells(page,runtime,evidence){
   assert.ok(!(await reader.api('/project-templates')).templates.some(t=>t.id===hidden.id));
   await owner(`/settings/teams/${team.id}/members/${reader.id}`,'PUT',{role:'member'});
   await reader.api('/project-templates/'+hidden.id);
+  // The private navigation gate waits for polling, which only runs in the foreground.
+  await reader.page.bringToFront();
   for(const width of [1440,390]){
    await reader.page.setViewportSize({width,height:width===390?844:1000});await navigate(reader.page,base+'/app/projects');
    await reader.page.getByRole('button',{name:'New project from template',exact:true}).click();await reader.page.locator('[data-project-templates-ready="true"]').waitFor();
