@@ -23,7 +23,7 @@ export const projectStatus = projectStatusFields.extend({
 });
 export type ProjectStatus = z.infer<typeof projectStatus>;
 
-export function projectStatusLabel({ name, category }: ProjectStatus) {
+export function projectStatusLabel({ name, category }: Pick<ProjectStatus, 'name' | 'category'>) {
   return category === 'paused' && name !== projectCategoryNames.paused ? `${name} (Paused)` : name;
 }
 

@@ -31,7 +31,7 @@ export async function requireProjectStatus(ctx: AdministrationContext, selection
 
 export function projectStatusGuard(ctx: AdministrationContext, status: ProjectStatus) {
   return guard(ctx.db, `EXISTS(SELECT 1 FROM project_statuses
-    WHERE workspace_id=? AND id=? AND category=? AND name=? AND color=? AND description=? AND position=?)`,
+    WHERE workspace_id=? AND id=? AND category=? AND name COLLATE BINARY=? AND color=? AND description=? AND position=?)`,
   ctx.workspace, status.id, status.category, status.name, status.color, status.description, status.position);
 }
 

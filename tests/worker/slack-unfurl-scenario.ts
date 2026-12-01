@@ -53,13 +53,16 @@ export async function slackUnfurlScenario(f:Awaited<ReturnType<typeof setupInteg
  const viewerCount=effects().length;await read(await send(payload(url)));expect(effects()).toHaveLength(viewerCount+1);
  await read(await f.call('/settings/operators/'+outsiderId+'/role','PATCH',{role:'member'}));
  await read(await f.call(`/settings/teams/${team}/privacy`,'PUT',{isPrivate:false}));
- const state=await f.mutate('/settings/projects','POST',{name:'synthetic-vector-unfurl-project',leadOperatorId:f.owner,priority:'urgent'}),project=state.projects.find(p=>p.name==='synthetic-vector-unfurl-project')!;
+ const configured=await f.mutate('/settings/project-statuses','POST',{name:'Waiting for review',category:'paused',color:'#a16207'});
+ const paused=configured.projectStatuses.find(status=>status.name==='Waiting for review')!;
+ const state=await f.mutate('/settings/projects','POST',{name:'synthetic-vector-unfurl-project',leadOperatorId:f.owner,priority:'urgent',statusId:paused.id}),project=state.projects.find(p=>p.name==='synthetic-vector-unfurl-project')!;
  await f.create({projectId:project.id});
  const projectUrl=bindings.APP_ORIGIN+'/app/projects/'+project.id;
  const projectNative=await read(await request('/api/projects/'+project.id,'GET',undefined,outsider));
  const projectCount=effects().length;await read(await send(payload(projectUrl)));expect(effects()).toHaveLength(projectCount+1);
  const projectText=effects().at(-1)!.body.unfurls[projectUrl].blocks[0].text.text;
- for(const value of [projectNative.name,projectNative.lifecycle,projectNative.lead.name,projectNative.priority])expect(projectText).toContain(value);
+ for(const value of [projectNative.name,projectNative.lead.name,projectNative.priority])expect(projectText).toContain(value);
+ expect(projectText).toContain('Status: '+projectNative.status.name+' (Paused)');
  await read(await f.call(`/settings/teams/${team}/privacy`,'PUT',{isPrivate:true}));
  await bare(payload(projectUrl));
  await read(await f.call(`/settings/teams/${team}/privacy`,'PUT',{isPrivate:false}));

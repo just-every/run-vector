@@ -4254,7 +4254,7 @@
       "executable": false
     },
     "src/core/features/administration/project-statuses.ts": {
-      "sha256": "4fb937cb89b5c4bb728852b9fa40e0e65a677220f64cea0cff40d5791808be58",
+      "sha256": "343e2ce97cbb9721bff30c4b0678dddafb5c94e910d3f8c2f2f1a64693cffe5b",
       "executable": false
     },
     "src/core/features/administration/projects.ts": {
@@ -5690,7 +5690,7 @@
       "executable": false
     },
     "src/core/features/integrations/slack-app/unfurl.ts": {
-      "sha256": "a731704f58739940a8e9d6019444bcc414d11064e908281d5afa0509dbf188f8",
+      "sha256": "c0cf63f07bb8001ae9f236e60cae2f6f9050d37156eb74356c62444a21020279",
       "executable": false
     },
     "src/core/features/integrations/slack-dm/delivery.ts": {
@@ -6961,8 +6961,12 @@
       "sha256": "efdb1a6970239eb97a21b9a7cead5aceac0cff5c382bb341551ba242346ca4b4",
       "executable": false
     },
+    "src/core/features/projects/status-sql.ts": {
+      "sha256": "1763625fa0ad3942521438594e307eaacbabe7e615423fcee37e053660da6ed2",
+      "executable": false
+    },
     "src/core/features/projects/status.ts": {
-      "sha256": "d357818c42ee324fe3e578e87d0df48b9158ef48aa9b44c829c547af8a25481c",
+      "sha256": "9568f42833f623a8e5f25be1cf18f3217fbff4705f1061b2606e2e4f7549519d",
       "executable": false
     },
     "src/core/features/projects/ui/cycle-history.tsx": {
@@ -7178,7 +7182,7 @@
       "executable": false
     },
     "src/core/features/roadmap/read.ts": {
-      "sha256": "5dc31226945158e2aa90a49078628cb367fd38ef2306204140de2cc4581e14e7",
+      "sha256": "0efc8278dac4ba572880cc8ee50c0c0badf25cd6aa64864e994c3be5f8032500",
       "executable": false
     },
     "src/core/features/roadmap/roadmap.css": {
@@ -10234,7 +10238,7 @@
       "executable": false
     },
     "tests/worker/slack-unfurl-scenario.ts": {
-      "sha256": "d0b874359f826e944da431c697bcb2630635f859c8029fb199ff2884ffae9dfe",
+      "sha256": "90a55a40a8b866c483981a4976f5efe5a31424209c590bf3ba28dce6e56a7555",
       "executable": false
     },
     "tests/worker/source-erasure-identity.test.ts": {

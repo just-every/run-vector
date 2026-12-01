@@ -2,16 +2,15 @@ import {browseActor,workspaceDate} from '../issues/browse-access';
 import {visibilityDatabase} from '../roles/visibility-database';
 import {projectFieldVersion} from '../administration/project-fields';
 import {projectStatus} from '../projects/status';
+import {projectStatusJoin} from '../projects/status-sql';
 import {projectPlacement,initiativePlacement} from './placement';
 import type {RoadmapData,RoadmapProject} from './schema';
 export async function readRoadmap(source:D1Database,actor:string,now=new Date()):Promise<RoadmapData> {
   const db=visibilityDatabase(source,actor),access=await browseActor(db,actor),today=workspaceDate(now,access.timezone);
   const rows=(await db.prepare(`SELECT p.*,s.id AS status_key,s.name AS status_name,s.category AS status_category,
     s.color AS status_color,s.description AS status_description,s.position AS status_position
-    FROM projects p LEFT JOIN project_statuses s ON s.workspace_id=p.workspace_id AND s.id=coalesce(p.status_id,(
-      SELECT id FROM project_statuses WHERE workspace_id=p.workspace_id
-      AND category=CASE p.lifecycle WHEN 'active' THEN 'started' ELSE p.lifecycle END ORDER BY position,id LIMIT 1
-    )) WHERE p.workspace_id=? AND p.archived_at IS NULL ORDER BY p.name,p.id`).bind(access.workspace_id).all<Record<string,unknown>>()).results;
+    FROM projects p ${projectStatusJoin} WHERE p.workspace_id=? AND p.archived_at IS NULL ORDER BY p.name,p.id`)
+    .bind(access.workspace_id).all<Record<string,unknown>>()).results;
   const labels=(await db.prepare('SELECT id,name FROM labels WHERE workspace_id=? AND projects_enabled=1 ORDER BY name,id').bind(access.workspace_id).all<{id:string;name:string}>()).results;
   const [projectLabels,milestoneRows,revisions]=await Promise.all([
     db.prepare('SELECT project_id AS projectId,label_id AS labelId FROM project_labels ORDER BY label_id').all<{projectId:string;labelId:string}>(),
