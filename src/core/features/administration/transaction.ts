@@ -81,17 +81,19 @@ export function audit(
   name: string,
   previous: unknown,
   next: unknown,
+  onlyAfterChange = false,
 ) {
   const auditId = createUlid(new Date(ctx.at));
+  const condition = onlyAfterChange ? " WHERE changes() > 0" : "";
   return [
     ctx.db
       .prepare(
-        `INSERT INTO audit_records(id,actor_operator_id,action,subject_identifier,subject_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?)`,
+        `INSERT INTO audit_records(id,actor_operator_id,action,subject_identifier,subject_id,created_at,updated_at) SELECT ?,?,?,?,?,?,?${condition}`,
       )
       .bind(auditId, ctx.actor, action, name, id, ctx.at, ctx.at),
     ctx.db
       .prepare(
-        "INSERT INTO administration_audit_details(audit_id,previous_value_json,next_value_json) VALUES(?,?,?)",
+        `INSERT INTO administration_audit_details(audit_id,previous_value_json,next_value_json) SELECT ?,?,?${condition}`,
       )
       .bind(auditId, JSON.stringify(previous), JSON.stringify(next)),
   ];

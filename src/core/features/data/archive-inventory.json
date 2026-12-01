@@ -830,6 +830,13 @@
     "label_id",
     "created_at"
   ],
+  "project_members": [
+    "id",
+    "project_id",
+    "operator_id",
+    "start_revision",
+    "created_at"
+  ],
   "projects": [
     "id",
     "workspace_id",

@@ -327,6 +327,31 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.project-facts .project-members dd {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.project-members ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.project-members li + li {
+  margin-top: 0.25rem;
+}
+.project-members button {
+  margin-inline-start: 0.4rem;
+}
+.project-members form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+.project-members select {
+  max-width: 100%;
+}
 .project-risks {
   display: grid;
   grid-template-columns: minmax(12rem, 0.65fr) minmax(0, 1.35fr);

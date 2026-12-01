@@ -1694,6 +1694,7 @@
           "label",
           "sort",
           "lead",
+          "member",
           "team",
           "targetFrom",
           "targetTo"
@@ -1768,6 +1769,14 @@
           {
             "name": "team",
             "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "member",
+            "in": "query",
+            "description": "Filter by project roster member ID, or all members.",
             "schema": {
               "type": "string"
             }

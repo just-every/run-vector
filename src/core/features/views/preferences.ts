@@ -32,6 +32,7 @@ const projectFilters = z
   .object({
     includeArchived: z.boolean().default(false),
     label: z.union([z.literal("all"), z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/)]).default("all"),
+    member: z.union([z.literal("all"), z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/)]).default("all"),
     lead: z.union([z.literal("all"), z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/)]).default("all"),
     team: z.union([z.literal("all"), z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/)]).default("all"),
     targetFrom: z.union([z.literal(""),z.string().date()]).default(""),

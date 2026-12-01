@@ -32,6 +32,7 @@ export const projectSummarySchema = z.object({
   teamIds: z.array(z.string()),
   teams: z.array(personSchema),
   lead: personSchema,
+  members: z.array(personSchema),
   health: healthSchema,
   healthExplanation: z.string().nullable(),
   progress: z.object({

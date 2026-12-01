@@ -18,10 +18,18 @@ export async function subscriptions(db:D1Database,actor:string){
  const access=await settingsActor(db,actor);
  const subjects=[];
  for(const type of subjectTypes){const q=subjectSelection(type,undefined,access.workspace_id,actor);for(const row of (await db.prepare(q.sql+' ORDER BY s.name,s.id LIMIT 500').bind(...q.values).all<{id:string;name:string}>()).results)subjects.push({subjectType:type,subjectId:row.id,name:row.name,url:subjectUrl(type,row.id)});}
- const rows=(await db.prepare('SELECT id,subject_type AS subjectType,subject_id AS subjectId,start_revision AS startRevision FROM subject_subscriptions WHERE operator_id=? ORDER BY created_at,id').bind(actor).all<Subscription>()).results;
+ const rows=(await db.prepare(`SELECT id,subject_type AS subjectType,subject_id AS subjectId,start_revision AS startRevision,0 AS projectMember,created_at
+  FROM subject_subscriptions WHERE operator_id=?
+  UNION ALL
+  SELECT m.id,'project',m.project_id,m.start_revision,1,m.created_at FROM project_members m
+  JOIN projects p ON p.id=m.project_id AND p.workspace_id=?
+  WHERE m.operator_id=? AND NOT EXISTS(SELECT 1 FROM subject_subscriptions s
+   WHERE s.operator_id=m.operator_id AND s.subject_type='project' AND s.subject_id=m.project_id)
+  ORDER BY created_at,id`).bind(actor,access.workspace_id,actor).all<Subscription & {projectMember:number;created_at:string}>()).results;
  return {canManage:access.role!=='viewer',subjects,subscriptions:await Promise.all(rows.map(async row=>{
   const q=subjectSelection(row.subjectType,row.subjectId,access.workspace_id,actor),subject=await db.prepare(q.sql).bind(...q.values).first<{name:string}>();
-  return {...row,name:subject?.name??'Unavailable subject',available:Boolean(subject),url:subject?subjectUrl(row.subjectType,row.subjectId):''};
+  const {created_at: _createdAt, ...subscription} = row;
+  return {...subscription,projectMember:Boolean(row.projectMember),name:subject?.name??'Unavailable subject',available:Boolean(subject),url:subject?subjectUrl(row.subjectType,row.subjectId):''};
  }))};
 }
 export async function subscribe(db:D1Database,actor:string,type:SubjectType,subjectId:string){

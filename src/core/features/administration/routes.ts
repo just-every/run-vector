@@ -23,6 +23,7 @@ import {
 } from "./teams";
 import { createLabel, updateLabel, removeLabel, setLabelCreation, mergeLabel } from "./labels";
 import { createProject, updateProject, removeProject } from "./projects";
+import { setProjectMembership } from "./project-members";
 import { createCycle } from "./cycles";
 import { projectDetail } from "../projects/read";
 import {
@@ -33,7 +34,7 @@ import {
 export function addAdministrationRoutes(app: Hono<AppEnvironment>) {
   const read = async (c: Context<AppEnvironment>) =>
     c.json(await readAdministration(c.env.DB, c.get("operatorId")));
-  const readMilestoneProject = async (c: Context<AppEnvironment>) => {
+  const readProject = async (c: Context<AppEnvironment>) => {
     const project = await projectDetail(c.env.DB, c.get("operatorId"), c.req.param("id")!);
     if (!project) throw new SettingsError("not_found", "Project is unavailable.", 404);
     return c.json(project);
@@ -176,29 +177,37 @@ export function addAdministrationRoutes(app: Hono<AppEnvironment>) {
       return read(c);
     }),
   );
+  for (const method of ["PUT", "DELETE"] as const) {
+    app.on(method, "/settings/projects/:id/members/:operatorId", handle(async (c) => {
+      await setProjectMembership(
+        c.env.DB, c.get("operatorId"), c.req.param("id")!, c.req.param("operatorId")!, method === "PUT",
+      );
+      return readProject(c);
+    }));
+  }
   app.post(
     "/settings/projects/:id/milestones",
     mutation(schema.projectMilestoneCreateSchema, (c, body) =>
       createProjectMilestone(c.env.DB, c.get("operatorId"), c.req.param("id")!, body),
-    readMilestoneProject),
+    readProject),
   );
   app.patch(
     "/settings/projects/:id/milestones/:milestoneId",
     mutation(schema.projectMilestoneUpdateSchema, (c, body) =>
       updateProjectMilestone(c.env.DB, c.get("operatorId"), c.req.param("id")!, c.req.param("milestoneId")!, body),
-    readMilestoneProject),
+    readProject),
   );
   app.put(
     "/settings/projects/:id/milestones/order",
     mutation(schema.projectMilestoneOrderSchema, (c, body) =>
       reorderProjectMilestones(c.env.DB, c.get("operatorId"), c.req.param("id")!, body.milestoneIds),
-    readMilestoneProject),
+    readProject),
   );
   app.delete(
     "/settings/projects/:id/milestones/:milestoneId",
     handle(async (c) => {
       await removeProjectMilestone(c.env.DB, c.get("operatorId"), c.req.param("id")!, c.req.param("milestoneId")!);
-      return readMilestoneProject(c);
+      return readProject(c);
     }),
   );
   app.post(

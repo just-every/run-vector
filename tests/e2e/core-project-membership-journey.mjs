@@ -1,3 +1,4 @@
+import { projectRosterJourney } from './core-project-roster-journey.mjs';
 import {roadmapJourney} from './roadmap-journey.mjs';
 import { projectDependenciesJourney } from './core-project-dependencies-journey.mjs';
 import { withOperatorClient } from './operator-request.mjs';
@@ -37,6 +38,7 @@ export async function projectMembershipJourney(page, context, base, capture = as
     });
     assert.equal(minted.status(), 201);
     const { token } = await minted.json();
+    await projectRosterJourney({ page, context, memberPage, memberContext, base, api, navigate, capture, member, team, state });
     await contributingTeamsJourney({page, memberPage, memberContext, base, api, navigate, capture, memberId:member.operatorId});
     await projectDependenciesJourney({page,memberPage,memberContext,base,api,capture,memberId:member.operatorId,team});
     await roadmapJourney({page,memberPage,memberContext,base,api,capture,memberId:member.operatorId,team});

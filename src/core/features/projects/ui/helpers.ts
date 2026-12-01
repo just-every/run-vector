@@ -6,6 +6,7 @@ export type PortfolioFilters = {
   includeArchived: boolean
   label: string
   lead: string
+  member: string
   team: string
   targetFrom: string
   targetTo: string
@@ -17,6 +18,7 @@ export const defaultPortfolioFilters: PortfolioFilters = {
   includeArchived: false,
   label: 'all',
   lead: 'all',
+  member: 'all',
   team: 'all',
   targetFrom: '',
   targetTo: '',
@@ -24,7 +26,7 @@ export const defaultPortfolioFilters: PortfolioFilters = {
 
 export function filterProjects(
   projects: ProjectSummaryData[],
-  filters: Pick<PortfolioFilters, 'lifecycle' | 'health' | 'label' | 'lead' | 'team' | 'targetFrom' | 'targetTo'>,
+  filters: Pick<PortfolioFilters, 'lifecycle' | 'health' | 'label' | 'lead' | 'member' | 'team' | 'targetFrom' | 'targetTo'>,
   sort = 'newest',
 ) {
   return projects.filter(
@@ -34,6 +36,7 @@ export function filterProjects(
       (filters.health === 'all' || project.health === filters.health) &&
       (filters.label === 'all' || project.labels.some(label=>label.id===filters.label)) &&
       (filters.lead === 'all' || project.lead.id===filters.lead) &&
+      (filters.member === 'all' || project.members.some(member => member.id === filters.member)) &&
       (filters.team === 'all' || project.teamIds.includes(filters.team)) &&
       (!filters.targetFrom || (project.targetDate !== null && project.targetDate >= filters.targetFrom)) &&
       (!filters.targetTo || (project.targetDate !== null && project.targetDate <= filters.targetTo)),

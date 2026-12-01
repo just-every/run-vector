@@ -27,7 +27,7 @@ Hosted tokens need only the bearer header.
 | PATCH /api/v1/issues/IDENTIFIER | issues:write | Existing field schema and required expectedVersion |
 | POST /api/v1/issues/IDENTIFIER/comments | comments:write | Existing trimmed nonempty body and comment mutation |
 | GET /api/v1/metadata | metadata:read | Current teams/statuses/operators/projects/cycles/labels |
-| GET /api/v1/projects | projects:read | Portfolio filters and matching lifecycle/health counts |
+| GET /api/v1/projects | projects:read | Portfolio filters and matching lifecycle/health counts. The member query filters by roster member ID |
 | GET /api/v1/projects/ID | projects:read | Project fields, labels, progress, risk and activity |
 | POST /api/v1/projects | projects:write | Create a project with a lead, optional dates, priority and enabled project labels |
 | PATCH /api/v1/projects/ID | projects:write | Change native project fields with date validation and per-field activity |

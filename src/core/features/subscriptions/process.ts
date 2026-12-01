@@ -15,7 +15,10 @@ const effects="NOT EXISTS(SELECT 1 FROM vector_restore_status WHERE effects_held
 export async function processMemberSubscriptions(env:WorkerBindings,actor:string,db=env.DB){
  const access=await settingsActor(db,actor);
  const rows=(await db.prepare('SELECT id,subject_type AS subjectType,subject_id AS subjectId,start_revision AS startRevision FROM subject_subscriptions WHERE operator_id=?').bind(actor).all<Subscription>()).results;
- if(!rows.length)return 0;
+ const membershipStart=await db.prepare(`SELECT min(m.start_revision) AS revision FROM project_members m
+  JOIN projects p ON p.id=m.project_id AND p.workspace_id=? WHERE m.operator_id=?`)
+  .bind(access.workspace_id,actor).first<number>('revision');
+ if(!rows.length && membershipStart===null)return 0;
  const timezone=await db.prepare('SELECT timezone FROM workspace_settings WHERE id=?').bind(access.workspace_id).first<string>('timezone');
  const predicates:Predicate[]=[],guards:D1PreparedStatement[]=[];
  for(const sub of rows){
@@ -36,10 +39,14 @@ export async function processMemberSubscriptions(env:WorkerBindings,actor:string
   else continue;
   predicates.push({sql:'('+own+' AND '+test.sql+')',values:[sub.id,...test.values]});
  }
+ if(membershipStart!==null)predicates.push({sql:`EXISTS(SELECT 1 FROM project_members m
+  JOIN projects p ON p.id=m.project_id AND p.workspace_id=o.workspace_id
+  WHERE m.operator_id=o.id AND m.project_id=i.project_id AND m.start_revision<e.revision)`,values:[]});
  const pending=(await db.prepare(`SELECT e.event_id FROM subscription_events e JOIN issues i ON i.id=e.issue_id JOIN teams t ON t.id=i.team_id
  WHERE t.workspace_id=? AND e.revision>? AND e.revision>COALESCE((SELECT subscription_revision FROM vector_restore_status WHERE id=1),0)
  AND NOT EXISTS(SELECT 1 FROM subscription_event_receipts receipt WHERE receipt.event_id=e.event_id AND receipt.operator_id=?)
- AND ${effects} ORDER BY e.revision,e.event_id LIMIT 5`).bind(access.workspace_id,Math.min(...rows.map(r=>r.startRevision)),actor).all<{event_id:string}>()).results;
+ AND (? OR EXISTS(SELECT 1 FROM project_members m WHERE m.operator_id=? AND m.project_id=i.project_id AND m.start_revision<e.revision))
+ AND ${effects} ORDER BY e.revision,e.event_id LIMIT 5`).bind(access.workspace_id,Math.min(membershipStart??Infinity,...rows.map(r=>r.startRevision)),actor,Number(rows.length>0),actor).all<{event_id:string}>()).results;
  for(const event of pending){
   const id=crypto.randomUUID().replaceAll('-','');
   await db.batch([...guards,
@@ -60,8 +67,12 @@ export async function processMemberSubscriptions(env:WorkerBindings,actor:string
  return pending.length;
 }
 export async function processSubscriptionQueue(env:WorkerBindings){
- const members=(await env.DB.prepare(`SELECT DISTINCT o.id FROM subject_subscriptions s JOIN operators o ON o.id=s.operator_id
+ const members=(await env.DB.prepare(`SELECT DISTINCT o.id FROM (
+  SELECT operator_id,start_revision,NULL AS project_id FROM subject_subscriptions
+  UNION ALL SELECT operator_id,start_revision,project_id FROM project_members
+ ) s JOIN operators o ON o.id=s.operator_id
  WHERE ${activeRecipient} AND EXISTS(SELECT 1 FROM subscription_events e JOIN issues i ON i.id=e.issue_id JOIN teams t ON t.id=i.team_id WHERE t.workspace_id=o.workspace_id AND ${visibleRecipient} AND e.revision>s.start_revision
+ AND (s.project_id IS NULL OR i.project_id=s.project_id)
  AND e.revision>COALESCE((SELECT subscription_revision FROM vector_restore_status WHERE id=1),0)
  AND NOT EXISTS(SELECT 1 FROM subscription_event_receipts r WHERE r.event_id=e.event_id AND r.operator_id=o.id))
  ORDER BY o.id LIMIT 25`).all<{id:string}>()).results;

@@ -4,6 +4,7 @@ import {SubjectSubscribe} from '../../subscriptions/ui/subscriptions';
 import { ProjectChannel } from "../../integrations/ui/project-channel";
 import { ProjectReportPanel } from "../../project-report/panel";
 import { ProjectAppearance } from "./project-appearance";
+import { ProjectMembers } from "./project-members";
 import { ProjectMilestones } from "./project-milestones";
 import { ProjectActivity } from "./project-activity";
 import { RiskEvidence } from "./risk-evidence";
@@ -48,9 +49,18 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     (item) => item.id === projectId,
   );
   const viewer = administration.data?.viewer;
+  const writable = !!viewer && decide(
+    { role: viewer.role, memberInvites: false, teams: new Map() }, { row: "projects.write" },
+  ) === "allow";
   return (
     <ProjectDetailContent
       project={project.data}
+      members={<ProjectMembers key={projectId} project={project.data}
+        operators={administration.data?.operators ?? []} writable={writable}
+        onChanged={(receipt) => {
+          project.publishReceipt(() => receipt);
+          project.refreshAfterMutation();
+        }} />}
       dependencies={<ProjectDependencies key={project.data.id} project={project.data}
         writable={!!viewer && decide({ role: viewer.role, memberInvites: false, teams: new Map() }, { row: "projects.dependencies" }) === "allow"}
         candidates={(administration.data?.projects ?? []).filter(item => !item.archivedAt).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))}
@@ -101,11 +111,13 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
 function ProjectDetailContent({
   project,
   management,
+  members,
   milestones,
   dependencies,
 }: {
   project: ProjectDetailData;
   management: ReactNode;
+  members: ReactNode;
   milestones: ReactNode;
   dependencies: ReactNode;
 }) {
@@ -144,6 +156,7 @@ function ProjectDetailContent({
       {management}
       <dl className="project-facts">
         <Fact label="Lead" value={project.lead.name} />
+        {members}
         <Fact label="Start date" value={project.startDate ? date(project.startDate) : "No start date"} />
         <Fact label="Priority" value={project.priority === "none" ? "No priority" : lifecycleLabel(project.priority)} />
         <Fact label="Labels" value={project.labels.map(label=>label.name).join(", ") || "No labels"} />
