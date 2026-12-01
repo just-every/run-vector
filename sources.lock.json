@@ -4682,7 +4682,7 @@
       "executable": false
     },
     "src/core/features/customers/ui/requests.tsx": {
-      "sha256": "bc5bdfb27bfc51441541b731015d030161662c059f3119af303c52e641cac3fe",
+      "sha256": "f7b0cc78c17a02d4f7381bd73c0954a5fe95d9b68680d97899c9bc3dbb665cca",
       "executable": false
     },
     "src/core/features/customers/write.ts": {

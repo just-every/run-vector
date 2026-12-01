@@ -12,7 +12,7 @@ import { RequestMove } from './request-move'
 import './customers.css'
 
 export function useCustomerRequests(scope: RequestScope) {
-  return useApiResource(customerRequestsPath(scope), requestList)
+  return useApiResource(customerRequestsPath(scope), requestList, undefined, { abortPendingOnDispose: false })
 }
 
 export function WorkCustomerRequests({ target, onChanged }: { target: WorkTarget; onChanged: () => void }) {
