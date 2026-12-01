@@ -7298,7 +7298,7 @@
       "executable": false
     },
     "src/core/features/search/ui/data.ts": {
-      "sha256": "fbbc7e86da0b9e80963c20d465550e79bd8568898446840c816e1b1a9a084238",
+      "sha256": "275ed8a406d8ed13a93dc968da864b6238eb048e671be8d525ca4c86123fa301",
       "executable": false
     },
     "src/core/features/search/ui/saved-view-entries.ts": {

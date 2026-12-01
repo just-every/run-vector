@@ -72,19 +72,19 @@ const commands: PaletteEntry[] = [
     destination: '/app/my-work',
   },
   {
-    id: 'command:projects',
-    group: 'Commands',
-    title: 'Open Projects',
-    detail: 'Portfolio health and risks',
-    destination: '/app/projects',
-  },
-  {
     id: 'command:customers',
     group: 'Commands',
     title: 'Open Customers',
     detail: 'Browse customer records',
     destination: '/app/customers',
     available: canReadCustomers,
+  },
+  {
+    id: 'command:projects',
+    group: 'Commands',
+    title: 'Open Projects',
+    detail: 'Portfolio health and risks',
+    destination: '/app/projects',
   },
   {
     id: 'command:new-customer',
