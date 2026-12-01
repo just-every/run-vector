@@ -269,7 +269,7 @@ export async function teamLabelCreation({ page, peer, memberId, runtime, clause 
     await expect(peer.getByRole("button", { name: new RegExp(title) })).toBeVisible();
 
     await navigate(peer, base + "/app/new-issue");
-    const teamPicker = peer.getByLabel(/^Team/);
+    const teamPicker = peer.getByRole("combobox", { name: /^Team/ });
     await teamPicker.selectOption(team.id);
     await peer.getByText("Optional context", { exact: true }).click();
     await expect(peer.getByRole("checkbox", { name: labelOption })).toBeVisible();

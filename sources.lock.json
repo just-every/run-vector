@@ -8470,7 +8470,7 @@
       "executable": false
     },
     "tests/e2e/admin-label-journey.mjs": {
-      "sha256": "db2fac6029012f2fa0cf34b3fa2ec68c782e0fe4ffc649636091af09c4785e5c",
+      "sha256": "da01f754ae2238b05f776f22852fc5519aa276162e44458df4460415f83a5dbc",
       "executable": false
     },
     "tests/e2e/admin-project-cycle-journey.mjs": {
