@@ -30,7 +30,7 @@ The first time, Vector opens **Finish setting up Vector**. Check the workspace, 
 
 ## Stop, start and reset
 
-Press Ctrl-C in the terminal running Vector’s foreground development server. Start it again with `rer dev` to use the same local data.
+Press Ctrl-C in the terminal running Vector’s foreground development server. If you redirect output or launch without a terminal, see [the checkout instructions for foreground mode](../INSTALLER.md#choose-a-local-owner-and-workspace). Start it again with `rer dev` to use the same local data.
 
 To start over, stop Vector, keep an export of anything you need (see [Your data](data.md)), then run `rer reset --yes`. Reset lists exactly what it removes before it removes it.
 

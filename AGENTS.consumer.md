@@ -31,6 +31,9 @@ providers, sample data, mock services or fallback application behaviour.
 
 ## Make it fit
 
+Start with [Adapting Vector](docs/ADAPTING.md) for a worked local setup, the
+installation branding files and the supported workspace settings.
+
 The owner may edit all source, including base code, family domain, modules,
 schema, application UI, framework, infrastructure, configuration and tests for
 new owner requirements. This is a

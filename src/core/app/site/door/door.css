@@ -3,6 +3,7 @@
    right. Phones stack the copy first and the drawing under it. */
 /* The page fills the window so the footer rests at the bottom. */
 .vx-door-page { display: flex; flex-direction: column; }
+.vx-site.vx-door-page { --vx-cobalt: var(--color-accent, #2446dc); }
 .vx-door-page > main { flex: 1; }
 .vx-door { padding: clamp(56px, 9vh, 112px) 0 clamp(72px, 11vh, 128px); }
 .vx-door-grid { display: grid; grid-template-columns: minmax(0, 38rem) minmax(0, 1fr); align-items: center; gap: clamp(40px, 6vw, 104px); }

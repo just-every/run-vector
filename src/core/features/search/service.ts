@@ -3,6 +3,7 @@ import { searchAdmission, SearchAccessError, type SearchFence } from "./access";
 export { getSearchOptions } from "./options";
 
 export const SEARCH_RESULT_LIMIT = 50;
+const labelPrefix = "label:";
 export class SearchIndexError extends Error {
   constructor(
     readonly lastSuccessfulIndexAt: string | null,
@@ -31,6 +32,28 @@ export function searchExpression(query: string) {
 }
 const archiveIssue = `( ?=1 OR (i.archived_at IS NULL AND t.archived_at IS NULL AND (p.id IS NULL OR p.archived_at IS NULL)))`;
 
+async function searchIssueLabel(
+  db: D1Database,
+  admission: Awaited<ReturnType<typeof searchAdmission>>,
+  label: string,
+  includeArchived: boolean,
+): Promise<SearchResult> {
+  const row = await db.prepare(
+    `SELECT (SELECT json_group_array(json_object('id',id,'identifier',identifier,'title',title)) FROM (
+      SELECT i.id,i.identifier,i.title
+      FROM labels l JOIN issue_labels il ON il.label_id=l.id
+      JOIN issues i ON i.id=il.issue_id
+      JOIN teams t ON t.id=i.team_id AND t.workspace_id=actor.workspace_id
+      LEFT JOIN projects p ON p.id=i.project_id
+      WHERE l.workspace_id=actor.workspace_id AND l.name=? COLLATE NOCASE AND ${archiveIssue}
+      GROUP BY i.id,i.identifier,i.title
+      ORDER BY i.identifier LIMIT ${SEARCH_RESULT_LIMIT}
+    )) AS issues FROM operators actor WHERE ${admission.sql}`,
+  ).bind(label, Number(includeArchived), ...admission.values).first<{ issues: string }>();
+  if (!row) throw new SearchAccessError();
+  return { issues: JSON.parse(row.issues), projects: [], savedViews: [], documents: [] };
+}
+
 export async function searchWorkspace(
   db: D1Database,
   operatorId: string,
@@ -39,7 +62,10 @@ export async function searchWorkspace(
   fence?: SearchFence,
 ): Promise<SearchResult> {
   const admission = await searchAdmission(db, operatorId, fence);
-  const term = aliasKey(query) ?? query.trim().slice(0, 1000);
+  const input = query.trim();
+  if (input.toLowerCase().startsWith(labelPrefix))
+    return searchIssueLabel(db, admission, input.slice(labelPrefix.length).trim(), includeArchived);
+  const term = aliasKey(query) ?? input.slice(0, 1000);
   // Primary lookup intentionally precedes touching any FTS table. It also applies
   // the same archive and workspace admission as full-text results.
   const exact = await db

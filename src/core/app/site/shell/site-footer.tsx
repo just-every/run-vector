@@ -1,4 +1,5 @@
 import { HydrationUnit } from '../../../../base/hydration/unit'
+import { productConfig } from '../../config'
 import { BrandMark } from './brand-mark'
 import { links } from './links'
 
@@ -10,9 +11,9 @@ export function SiteFooter({ signIn = true, contract = false }: { signIn?: boole
       <footer className="vx-footer">
         <div className="vx-wrap">
           <div className="vx-footer-row">
-            <a className="vx-brand vx-brand--small" href={links.home} aria-label="Vector home">
+            <a className="vx-brand vx-brand--small" href={links.home} aria-label={`${productConfig.productName} home`}>
               <BrandMark />
-              <span className="vx-brand-name">Vector</span>
+              <span className="vx-brand-name">{productConfig.productName}</span>
             </a>
             <nav aria-label="Footer">
               <a href={links.docs}>Docs</a>

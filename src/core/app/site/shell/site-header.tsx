@@ -1,4 +1,5 @@
 import { HydrationUnit } from '../../../../base/hydration/unit'
+import { productConfig } from '../../config'
 import { BrandMark } from './brand-mark'
 import { links } from './links'
 
@@ -16,9 +17,9 @@ export function SiteHeader({ current, signIn = true }: SiteHeaderProps) {
       <header className="vx-header">
         <div className="vx-wrap">
           <div className="vx-header-row">
-            <a className="vx-brand" href={links.home} aria-label="Vector home">
+            <a className="vx-brand" href={links.home} aria-label={`${productConfig.productName} home`}>
               <BrandMark />
-              <span className="vx-brand-name">Vector</span>
+              <span className="vx-brand-name">{productConfig.productName}</span>
             </a>
             <nav aria-label="Main">
               <a href={links.docs} aria-current={current === 'docs' ? 'page' : undefined}>Docs</a>

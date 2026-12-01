@@ -1,7 +1,7 @@
 // Buyer-owned product configuration. Change these values to personalise the deployment.
 import type { ProductConfig } from '../core/shared/product-config'
 
-export const productConfig = {
+export const productConfig: ProductConfig = {
   productName: 'Vector',
   showPoweredByCredit: true,
   theme: {
@@ -20,4 +20,4 @@ export const productConfig = {
       panel: '#1c1f25',
     },
   },
-} satisfies ProductConfig
+}

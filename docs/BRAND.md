@@ -112,6 +112,8 @@ The homepage, top to bottom: hero · Current (`#current`) · Free (`#free`, band
 
 ## The app
 
+To brand an installation for your business, see [Adapting Vector](ADAPTING.md) for the edition configuration and sign-in copy.
+
 The operator app wears the same brand through `--app-*` tokens on `:root` (`src/core/app/app.css`) and the installation theme (`src/ext/config.ts`, accent cobalt `#2446dc` by default):
 
 - Paper page and sidebar, cards a shade lighter (`--app-card`) with an ink hairline and a small offset shadow, inputs on `--app-field`.

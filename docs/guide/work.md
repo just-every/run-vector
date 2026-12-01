@@ -22,7 +22,7 @@ Save any set of filters, sort and grouping, as a list or a board, as a view just
 
 ## Search and shortcuts
 
-Search finds issue identifiers and text, projects, labels and saved views. Press Command-K or Ctrl-K to open search anywhere. Press C for a new issue, and G then M, G then C or G then P for My work, Current or Projects.
+Search finds issue identifiers and text, projects, label names and saved views. Enter `label:Name` with the complete label name to restrict results to issues carrying it. For a paged result you can save and share, filter by **Label** on the Issues page. Press Command-K or Ctrl-K to open search anywhere. Press C for a new issue, and G then M, G then C or G then P for My work, Current or Projects.
 
 ## Initiatives
 

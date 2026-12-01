@@ -265,7 +265,7 @@ The counts below are computed from CONTRACT.md's Status rows; they describe reco
 
 ### Search, views and commands
 
-- **SEARCH-001 — Global search** (done). `tests/worker/search-access.test.ts`, `tests/e2e/dev-runtime.mjs`, `tests/worker/search-exact-admission.test.ts` (tests tagged SEARCH-001).
+- **SEARCH-001 — Global search** (done). Requirement: Search covers issue identifiers, titles, descriptions, expected outcomes, customer impact, comments, evidence summaries, project names, label names, and saved-view names visible to the operator, and returns within 500ms. A `label:Name` query finds issues carrying the named label. Archived issues and issues of archived teams and projects are excluded unless the operator asks for them. Acceptance: `tests/worker/search-access.test.ts`, `tests/e2e/dev-runtime.mjs`, `tests/worker/search-exact-admission.test.ts`, `tests/worker/search-labels.test.ts` (tests tagged SEARCH-001). Evidence: `tests/worker/search-access.test.ts`, `tests/worker/search-labels.test.ts` <!-- contract-docs:SEARCH-001 -->
 - **SEARCH-002 — Exact identifier** (done). `tests/worker/search-exact-admission.test.ts`, `tests/worker/search-access.test.ts` (tests tagged SEARCH-002).
 - **SEARCH-003 — Index freshness** (done). `tests/worker/search-access.test.ts` (tests tagged SEARCH-003).
 - **SEARCH-004 — Advanced filters** (partial). A journey that builds an (A OR B) AND NOT C filter in the bar and the menu, matches the expected issues, and saves it.

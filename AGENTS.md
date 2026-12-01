@@ -2,7 +2,7 @@
 
 ## Launch for review
 
-From this checkout, run `rer dev`. It installs and sets up a fresh checkout automatically. Allow the launch at least ten minutes. A second invocation reuses a compatible running server and prints its readiness. Report the `RER_READY` address and keep `RER_OPEN` private on the computer running Vector. Do not run setup, reset or deploy just to launch a review. Stop the foreground process you started with Ctrl-C or by its own PID when finished (owner rule, 17 October 2026). For a missing launcher or a failed download, see [Start from an existing checkout](docs/INSTALLER.md#start-from-an-existing-checkout).
+From this checkout, run `rer dev`. It installs and sets up a fresh checkout automatically. Use `rer dev --foreground` with the installed launcher when redirecting output or running without a terminal. Allow the launch at least ten minutes. A second invocation reuses a compatible running server and prints its readiness. Report the `RER_READY` address and keep `RER_OPEN` private on the computer running Vector. Do not run setup, reset or deploy just to launch a review. Stop the foreground process you started with Ctrl-C or by its own PID when finished (owner rule, 17 October 2026). For a missing launcher or a failed download, see [Start from an existing checkout](docs/INSTALLER.md#start-from-an-existing-checkout).
 
 ## Run it locally
 
@@ -19,6 +19,8 @@ Dev prints its health-ready URL, `RER_SIGNED_IN` (the owner) and `RER_OPEN`. Ope
 ## Product and ownership
 
 Vector is a self-hosted issue tracker. Read README.md, CONTRACT.md, BASELINE.md, HANDOVER.md and the actual package scripts. TanStack Start and Hono share one Cloudflare Worker, D1 records and private R2 files. Every private route and generated server function independently checks its session, Origin and ownership. Keep server secrets out of browser modules and evidence.
+
+For a business adaptation, start with [Adapting Vector](docs/ADAPTING.md) for the editable configuration, supported workspace settings and a worked example.
 
 Keep files small, remove dead code and preserve owner customizations. No application mocks, silent failures or semantic fallbacks. Synthetic fixtures belong in tests. Recorded Base selections remain exact at the declared pin; product adapters are explicitly identified.
 

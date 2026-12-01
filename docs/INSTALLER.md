@@ -38,7 +38,17 @@ To choose your own local owner, optionally run `rer setup --owner-email EMAIL --
 
 An initialized placeholder owner cannot be silently replaced by setup. Keep the existing owner and data, or, only for a disposable local installation, stop development, retain any needed export, explicitly run `rer reset --yes`, then setup with the chosen mailbox. Reset deletes local owner, sessions and data.
 
-Run `rer dev` in its own terminal and open the private `RER_OPEN` link on the same computer to enter as the owner. `--as teammate` selects the second dev operator; legacy `--login` uses the same automatic owner entry. Development has no badge, toolbar or captured-mail UI. The link fragment carries this checkout's dev key. Keep it out of shared logs. Your first entry returns to `/setup`. Review the prepared workspace and choose **Open my workspace**. If you revisit `/setup`, the completed review links back to the workspace. Local setup needs no provider credential and sends no email. Preview serves production output and prints its ready address without captured-mail sign-in. Press Ctrl-C in the dev terminal to stop its foreground server.
+Run `rer dev` in its own terminal and open the private `RER_OPEN` link on the same computer to enter as the owner. When redirecting stdout or using a runner without a terminal, use the installed launcher's `rer dev --foreground` to keep the server attached. The launcher otherwise starts it in the background and prints its PID. Stop the foreground server with Ctrl-C or signal the reported PID for the background server. `--as teammate` selects the second dev operator; legacy `--login` uses the same automatic owner entry. Development has no badge, toolbar or captured-mail UI. The link fragment carries this checkout's dev key. Keep it out of shared logs. Your first entry returns to `/setup`. Review the prepared workspace and choose **Open my workspace**. If you revisit `/setup`, the completed review links back to the workspace. Local setup needs no provider credential and sends no email. Preview serves production output and prints its ready address without captured-mail sign-in.
+
+## Setup in a Linux container
+
+If setup claims the owner and then reports `Your application is running locally failed (Error)`, check whether the container's init leaves zombie child processes. Rer waits for its temporary runtime's processes to be reaped before reporting success. Use a container with a reaping init, or rerun the same setup command under a Linux subreaper such as Tini if available:
+
+```sh
+tini -s -- rer setup --owner-email owner@example.test --non-interactive
+```
+
+Reuse your original owner or `--answers` file. The repeat run retains the claimed owner and workspace.
 
 The browser installer offers local installation only and rejects hosted-target answers. Deploy separately with `FIRST_OWNER_EMAIL="$OWNER_EMAIL" rer deploy --environment production`, using the owner-account inputs in DEPLOY.md. `OWNER_EMAIL` selects the hosted owner at deployment; the assignment maps it to the current adapter’s internal `FIRST_OWNER_EMAIL` binding. Local setup does not select the hosted owner. With `MAIL_PROVIDER=none`, the hosted owner uses `rer signin` from the deploying checkout with its Cloudflare credentials. See DEPLOY.md for SendGrid and Auth SSO inputs.
 

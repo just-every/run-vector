@@ -16,4 +16,8 @@ export type ProductConfig = {
   productName: string
   showPoweredByCredit: boolean
   theme: ProductTheme
+  signIn?: {
+    heading: string
+    description: string
+  }
 }

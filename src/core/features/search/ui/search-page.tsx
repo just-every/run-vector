@@ -76,7 +76,7 @@ export function SearchPage() {
             maxLength={1000}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Identifier, title, description, comment…"
+            placeholder="Identifier, text or label:Name"
           />
         </label>
         <label className="saved-view-check">

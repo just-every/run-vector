@@ -101,6 +101,14 @@
   ],
   "githubOnly": [
     {
+      "source": "docs/ADAPTING.md",
+      "reason": "Instructions for owners and coding agents adapting the source checkout"
+    },
+    {
+      "source": "examples/harbour-and-vine/README.md",
+      "reason": "Worked local adaptation of the source checkout"
+    },
+    {
       "source": "ACCEPTANCE.md",
       "reason": "Evidence gates for the contract clauses"
     },

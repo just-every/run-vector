@@ -53,9 +53,9 @@ export function SignInPage({ providerLinks = [], loginHint = '' }: { loginHint?:
   return (
     <Door drawing={<SignInDrawing productName={productConfig.productName} />}>
       <div aria-labelledby="sign-in-heading">
-        <h1 id="sign-in-heading">Sign in to your workspace</h1>
+        <h1 id="sign-in-heading">{productConfig.signIn?.heading ?? "Sign in to your workspace"}</h1>
         <p className="vx-door-lead">
-          Use your invited email address to receive a single-use sign-in link.
+          {productConfig.signIn?.description ?? "Use your invited email address to receive a single-use sign-in link."}
         </p>
         <form className="vx-door-form" onSubmit={submit}>
           <label className="vx-door-field">
