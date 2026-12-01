@@ -45,16 +45,16 @@ export function planUndoReversal(db: D1Database, actor: string, action: UndoActi
       ...blockerStatements(db, event), ...followerChangeStatements(db, event));
     if (fields.includes("assigneeOperatorId")) capture.push(...assignmentStatements(db, event, original.assigneeOperatorId ?? null));
     if (fields.includes("description")) capture.push(...mentionStatements(db, event, original.description ?? ""));
-    if (!same(original.labelIds, current.labelIds)) {
-      updates.push(db.prepare("DELETE FROM issue_labels WHERE issue_id=?").bind(original.id));
-      for (const label of original.labelIds ?? []) updates.push(db.prepare("INSERT INTO issue_labels(issue_id,label_id,created_at) VALUES(?,?,?)").bind(original.id, label, at));
-    }
     if (!same(original.deferralOrigin, current.deferralOrigin)) {
       updates.push(db.prepare("DELETE FROM issue_deferral_origins WHERE issue_id=?").bind(original.id));
       if (original.deferralOrigin) updates.push(db.prepare("INSERT INTO issue_deferral_origins(issue_id,decision_id) VALUES(?,?)").bind(original.id, original.deferralOrigin));
     }
     updates.push(db.prepare(`UPDATE issues SET ${[...fields.map((key) => issueColumns[key] + "=?"), "version=version+1", "updated_at=?"].join(",")} WHERE id=?`)
       .bind(...fields.map((key) => columnValue(original, key)), at, original.id));
+    if (!same(original.labelIds, current.labelIds)) {
+      updates.push(db.prepare("DELETE FROM issue_labels WHERE issue_id=?").bind(original.id));
+      for (const label of original.labelIds ?? []) updates.push(db.prepare("INSERT INTO issue_labels(issue_id,label_id,created_at) VALUES(?,?,?)").bind(original.id, label, at));
+    }
     if (fields.includes("description")) finalize.push(...issueReferenceStatements(db, event, original.description ?? ""));
     finalize.push(...finalizeEvent(db, event));
   }

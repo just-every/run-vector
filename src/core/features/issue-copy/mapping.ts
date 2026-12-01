@@ -3,10 +3,7 @@ import type { DroppedCopyValue } from "./schema";
 import { IssueMutationError } from "../issues/errors";
 import { mapCopiedFieldValues } from "../custom-fields/copy";
 
-/** Native moves and copies share workspace team/status eligibility. Labels and
- * untyped custom-field keys have workspace scope, so their destination mapping
- * is identity; team statuses, cycles and typed team fields (FIELD-001) cannot
- * carry their old team's identity into another team. */
+/** Native moves and copies share workspace team/status eligibility. */
 export async function copyDestination(
   db: D1Database,
   teamId: string,
@@ -36,7 +33,15 @@ export async function mapCopyValues(
   const dropped: DroppedCopyValue[] = [];
   const drop = (field: string, value: unknown, reason: string) =>
     dropped.push({ identifier: source.identifier, field, value, reason });
-  const labels = source.labels;
+  let labels = source.labels;
+  if (source.team_id !== teamId && labels.length) {
+    const available = new Set((await db.prepare(
+      "SELECT id FROM labels WHERE workspace_id=? AND (team_id IS NULL OR team_id=?) AND id IN (SELECT value FROM json_each(?))",
+    ).bind(workspace, teamId, JSON.stringify(labels)).all<{ id: string }>()).results.map(({ id }) => id));
+    for (const id of labels) if (!available.has(id))
+      drop("labelIds", id, "This label is unavailable for the destination team.");
+    labels = labels.filter(id => available.has(id));
+  }
   // A source read is already workspace scoped; recheck every shared value at
   // commit too, so deletion/administration cannot silently strip a copy.
   let cycleId = source.cycle_id;

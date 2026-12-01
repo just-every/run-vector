@@ -25,7 +25,7 @@ import {
   exerciseWorkspaceRoles,
 } from "./admin-access-journey.mjs";
 import { triageResponsibilityJourney, createTeamWorkflow, removeUsedStatus, exerciseTeamRoles, teamCreationPermission, teamJoinPermissions, teamCyclesSettings } from "./admin-team-journey.mjs";
-import { authorLabel, deleteAppliedLabel, memberLabelCreation } from "./admin-label-journey.mjs";
+import { authorLabel, deleteAppliedLabel, memberLabelCreation, teamLabelCreation } from "./admin-label-journey.mjs";
 import {
   authorProject,
   milestonesJourney,
@@ -139,6 +139,7 @@ await contract(
         const roles = await exerciseWorkspaceRoles({ ...shared, evidence, refusals: roleRefusals });
         try {
           await memberLabelCreation({ ...shared, ...roles, evidence, refusals: roleRefusals });
+          await teamLabelCreation({ ...shared, ...roles });
           await exerciseTeamRoles({ ...shared, evidence, refusals: roleRefusals, ...roles });
           await teamCreationPermission({ ...shared, ...roles, evidence });
           await teamJoinPermissions({ ...shared, ...roles, evidence });

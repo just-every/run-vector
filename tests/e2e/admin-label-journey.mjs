@@ -225,3 +225,55 @@ export async function memberLabelCreation({page, peer, runtime, clause, evidence
   await inspect(peer,peer.getByRole("form",{name:"Create label inline",exact:true}),"member-labels-inline-create");
   assert.equal(sql("SELECT count(*) n FROM audit_records WHERE action='workspace.label_creation_changed'")[0].n,4);
 }
+
+export async function teamLabelCreation({ page, peer, memberId, runtime, clause }) {
+  const { navigate } = await import("./collaboration-navigation.mjs");
+  const { expect } = await import("@playwright/test");
+  const { base } = runtime;
+  const post = (path, data) => page.request.post(base + path, { headers: { Origin: base }, data });
+  await clause("ISSUE-014", "a team manager creates and applies a team label and finds it in issue filters", async () => {
+    const name = "Label browser team";
+    const createdTeam = await post("/api/settings/teams", { name, identifierPrefix: "LABUI" });
+    assert.equal(createdTeam.status(), 200);
+    const { teams } = await createdTeam.json();
+    const team = teams.find(candidate => candidate.name === name);
+    const membership = await page.request.put(`${base}/api/settings/teams/${team.id}/members/${memberId}`, {
+      headers: { Origin: base }, data: { role: "owner" },
+    });
+    assert.equal(membership.status(), 200);
+    const title = "Verify label in this team";
+    const createdIssue = await post("/api/issues", { title, teamId: team.id });
+    assert.equal(createdIssue.status(), 201);
+    const issue = await createdIssue.json();
+    const labelName = "Team regression";
+    const labelOption = `${labelName} · ${name}`;
+    await navigate(peer, base + "/app/issues/" + issue.identifier);
+    await peer.getByRole("button", { name: "Labels", exact: true }).click();
+    const form = peer.getByRole("form", { name: "Create label inline" });
+    await form.getByLabel("Label scope").selectOption("team");
+    await form.getByLabel("New label name").fill(labelName);
+    const createdLabel = peer.waitForResponse(r => new URL(r.url()).pathname === `/api/settings/teams/${team.id}/labels`);
+    await form.getByRole("button", { name: "Create label", exact: true }).click();
+    const receipt = await createdLabel;
+    assert.equal(receipt.status(), 201);
+    const { id: labelId } = await receipt.json();
+    const apply = peer.getByRole("form", { name: "Apply issue labels" });
+    await expect(apply.getByRole("checkbox", { name: labelOption })).toBeChecked();
+    await apply.getByRole("button", { name: "Save labels" }).click();
+    await expect(peer.getByRole("button", { name: "Labels · 1", exact: true })).toBeVisible();
+
+    await navigate(peer, base + "/app/issues?category=backlog&team=" + team.id);
+    const filter = peer.getByLabel("Label", { exact: true });
+    await filter.selectOption({ label: labelOption });
+    await expect(filter).toHaveValue(labelId);
+    await expect(peer.getByRole("button", { name: new RegExp(title) })).toBeVisible();
+
+    await navigate(peer, base + "/app/new-issue");
+    const teamPicker = peer.getByLabel(/^Team/);
+    await teamPicker.selectOption(team.id);
+    await peer.getByText("Optional context", { exact: true }).click();
+    await expect(peer.getByRole("checkbox", { name: labelOption })).toBeVisible();
+    await teamPicker.selectOption(teams.find(candidate => candidate.id !== team.id).id);
+    await expect(peer.getByRole("checkbox", { name: labelOption })).toHaveCount(0);
+  });
+}

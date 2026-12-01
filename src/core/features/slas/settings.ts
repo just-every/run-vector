@@ -41,10 +41,11 @@ export async function saveSla(
   await commit(ctx, [
     guard(
       ctx.db,
-      `? IS NULL OR EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=?)`,
+      `? IS NULL OR EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=? AND (team_id IS NULL OR team_id=?))`,
       input.labelId,
       input.labelId,
       ctx.workspace,
+      teamId,
     ),
     ctx.db
       .prepare(

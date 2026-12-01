@@ -1,4 +1,4 @@
-import type { WorkspaceOptions } from "../../../shared/workspace-options";
+import { labelOptionName, labelsForTeam, type WorkspaceOptions } from "../../../shared/workspace-options";
 import { issueEditChoices, issueEditFields, type IssueEditField, type IssueEditTarget } from "./issue-keyboard-actions";
 
 export function IssueKeyboardFields({ field, rows, options, value, setValue, labels, setLabels, disabled }: {
@@ -16,11 +16,11 @@ export function IssueKeyboardFields({ field, rows, options, value, setValue, lab
   if (field === "labelIds") return (
     <fieldset disabled={disabled}>
       <legend>Replace labels on every target issue</legend>
-      {options.labels.map((label, index) => (
+      {labelsForTeam(options.labels, sameTeam ? rows[0].team.id : null).map((label, index) => (
         <label key={label.id}>
           <input autoFocus={index === 0} type="checkbox" checked={labels.includes(label.id)}
             onChange={(event) => setLabels(event.target.checked ? [...labels, label.id] : labels.filter((id) => id !== label.id))} />
-          {label.name}
+          {labelOptionName(label, options.teams)}
         </label>
       ))}
       <small>No labels selected clears labels.</small>

@@ -14,7 +14,7 @@ export async function propertyGuards(db:D1Database,input:TemplateInput,workspace
     }
     if(defaults.projectId){conditions.push('EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=? AND archived_at IS NULL)');values.push(defaults.projectId,workspace)}
     if(defaults.assigneeOperatorId){conditions.push('EXISTS(SELECT 1 FROM operators WHERE id=? AND workspace_id=? AND removed_at IS NULL)');values.push(defaults.assigneeOperatorId,workspace)}
-    for(const id of defaults.labelIds??[]){conditions.push('EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=?)');values.push(id,workspace)}
+    for(const id of defaults.labelIds??[]){conditions.push('EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=? AND (team_id IS NULL OR team_id=?))');values.push(id,workspace,input.teamId)}
     if(conditions.length) {
       const condition=conditions.join(' AND ')
       if(!await db.prepare('SELECT ('+condition+') available').bind(...values).first<number>('available'))throw new SettingsError('invalid_request','A template property is unavailable. Choose current properties you can access.',400)

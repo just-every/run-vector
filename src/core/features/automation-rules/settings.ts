@@ -24,7 +24,7 @@ export async function readRules(db: D1Database, actor: string, teamId: string | 
       THEN COALESCE((SELECT runs FROM automation_rule_usage WHERE rule_id=r.id AND month=strftime('%Y-%m','now')),0) ELSE NULL END used,
     EXISTS(SELECT 1 FROM automation_rule_restore_holds h WHERE h.rule_id=r.id) restoreHeld
     FROM automation_rules r WHERE r.workspace_id=? AND r.team_id IS ? ORDER BY r.created_at,r.id`).bind(actor,access.workspace_id,teamId).all<Rule>()).results;
-  const labels = (await db.prepare('SELECT id,name FROM labels WHERE workspace_id=? ORDER BY name,id').bind(access.workspace_id).all()).results;
+  const labels = (await db.prepare('SELECT id,name FROM labels WHERE workspace_id=? AND (team_id IS NULL OR team_id=?) ORDER BY name,id').bind(access.workspace_id,teamId).all()).results;
   // These subjects use the request's visibility CTEs, including current private-team membership.
   const destinations = (await db.prepare(`SELECT d.id,b.channel_name AS name FROM vector_webhook_destinations d JOIN vector_channel_bindings b ON b.destination_id=d.id
     JOIN operators o ON o.id=b.created_by WHERE d.workspace_id=? AND d.enabled=1 AND d.revoked_at IS NULL AND d.kind='slack'
@@ -49,7 +49,7 @@ export async function saveRule(db: D1Database, actor: string, teamId: string | n
   const predicate = `SELECT ? AS destination_id,? AS workspace_id,? AS owner_operator_id,? AS team_id`;
   const eligible = await db.prepare(`SELECT 1 FROM (${predicate}) r WHERE ${eligibleDestination} AND ${liveRule()}`).bind(input.destinationId,access.workspace_id,owner,teamId).first();
   if (!eligible && (!previous || input.enabled)) throw new SettingsError('rule_destination_unavailable','Choose an active Slack binding approved by an Owner or Admin; the rule owner must retain authority.',409);
-  const writes = [guard(ctx.db,'EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=?)',input.labelId,access.workspace_id),
+  const writes = [guard(ctx.db,'EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=? AND (team_id IS NULL OR team_id=?))',input.labelId,access.workspace_id,teamId),
     ...(!previous || input.enabled ? [guard(ctx.db,`EXISTS(SELECT 1 FROM (${predicate}) r WHERE ${eligibleDestination} AND ${liveRule()})`,input.destinationId,access.workspace_id,owner,teamId)] : [])];
   if (previous) {
     writes.push(guard(ctx.db,'EXISTS(SELECT 1 FROM automation_rules WHERE id=? AND version=?)',ruleId,expectedVersion),

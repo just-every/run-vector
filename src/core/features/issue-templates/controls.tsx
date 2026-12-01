@@ -1,7 +1,7 @@
 import { useId,useState,type ReactNode } from 'react'
 import { z } from 'zod'
 import { fetchJson,useApiResource } from '../../app/api-client'
-import { workspaceOptionsSchema } from '../../shared/workspace-options'
+import { labelOptionName, labelsForTeam, workspaceOptionsSchema, type WorkspaceOptions } from '../../shared/workspace-options'
 import { MentionTextarea } from '../notifications/ui/mention-textarea'
 import { templateSchema,templateListSchema,type TemplateInput,type IssueTemplate } from './schema'
 import type { NewIssueDraft } from '../issues/ui/new-issue-draft'
@@ -22,6 +22,14 @@ export function IssueTemplateSettings({teamId}:{teamId:string}) {
   const team=list.data?.teams.find(t=>t.id===teamId),teamManages=!!team?.canManage,workspaceAllowed=!!list.data?.workspaceAllowed
   const shown=list.data?.templates.filter(t=>t.teamId===null||t.teamId===teamId)??[]
   const failure=error||list.error?.message||options.error?.message
+  const changeScope = (current: TemplateInput, scope: string, choices: WorkspaceOptions) => {
+    const teamId = scope || null;
+    const allowed = new Set(labelsForTeam(choices.labels, teamId).map(label => label.id));
+    const clearTeamOptions = <T extends Defaults>(defaults: T) => ({
+      ...defaults, statusId: undefined, labelIds: defaults.labelIds?.filter(id => allowed.has(id)),
+    });
+    setDraft({ ...current, teamId, defaults: clearTeamOptions(current.defaults), subissues: current.subissues.map(clearTeamOptions) });
+  };
   return <section className="team-block issue-templates" aria-labelledby="issue-templates-heading">
     <h2 className="group-heading" id="issue-templates-heading">Issue templates</h2>
     <p className="field-hint">Save defaults and subissues. Applying defaults keeps fields you have already entered. Deleting a template keeps created issues.</p>
@@ -31,7 +39,7 @@ export function IssueTemplateSettings({teamId}:{teamId:string}) {
     {draft&&options.data&&<form className="issue-template-form" aria-label="Edit issue template" onSubmit={event=>{event.preventDefault();void act(async()=>{const saved=await fetchJson(url+(editing?'/'+editing.id:''),templateSchema,send(editing?'PUT':'POST',{...draft,...(editing?{expectedVersion:editing.version}:{})}));reset();setNotice('Saved '+saved.name+'.')})}}>
       <fieldset disabled={busy}><legend className="visually-hidden">{editing?'Edit template':'New template'}</legend>
         <div className="field"><div className="field-head"><label htmlFor="issue-template-name">Issue template name</label></div><input id="issue-template-name" type="text" required maxLength={120} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></div>
-        <div className="field"><div className="field-head"><label htmlFor="issue-template-scope">Issue template scope</label></div><select id="issue-template-scope" aria-label="Issue template scope" disabled={!!editing} value={draft.teamId??''} onChange={e=>setDraft({...draft,teamId:e.target.value||null,defaults:{...draft.defaults,statusId:undefined},subissues:draft.subissues.map(s=>({...s,statusId:undefined}))})}>{(workspaceAllowed||draft.teamId===null)&&<option value="">Workspace</option>}{(teamManages||draft.teamId===teamId)&&<option value={teamId}>{team?.name}</option>}</select></div>
+        <div className="field"><div className="field-head"><label htmlFor="issue-template-scope">Issue template scope</label></div><select id="issue-template-scope" aria-label="Issue template scope" disabled={!!editing} value={draft.teamId??''} onChange={e=>changeScope(draft,e.target.value,options.data!)}>{(workspaceAllowed||draft.teamId===null)&&<option value="">Workspace</option>}{(teamManages||draft.teamId===teamId)&&<option value={teamId}>{team?.name}</option>}</select></div>
         <TemplateFields label="Issue defaults" value={draft.defaults} change={defaults=>setDraft({...draft,defaults})} teamId={draft.teamId} options={options.data!}/>
         {draft.subissues.map((child,index)=><div className="template-subissue" role="group" aria-label={'Subissue '+(index+1)} key={index}><h3 className="template-subissue-title">Subissue {index+1}</h3><TemplateFields label={'Subissue '+(index+1)} value={child} change={value=>setDraft({...draft,subissues:draft.subissues.map((s,i)=>i===index?{...value,title:value.title??''}:s)})} teamId={draft.teamId} options={options.data!}/><div className="confirm-actions"><button type="button" className="button-text" onClick={()=>setDraft({...draft,subissues:draft.subissues.filter((_,i)=>i!==index)})}>Remove subissue {index+1}</button></div></div>)}
         <div className="confirm-actions">
@@ -56,7 +64,7 @@ function TemplateFields({label,value,change,teamId,options}:{label:string;value:
       {input('assignee','assignee',<select id={base+'assignee'} aria-label={label+' assignee'} value={value.assigneeOperatorId??''} onChange={e=>edit({assigneeOperatorId:e.target.value||null})}><option value="">Unassigned</option>{options.operators.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select>)}
       {input('estimate','estimate',<input id={base+'estimate'} aria-label={label+' estimate'} type="number" min={1} max={100} step={1} value={value.estimate??''} onChange={e=>edit({estimate:e.target.value?Number(e.target.value):null})}/>)}
       {input('project','project',<select id={base+'project'} aria-label={label+' project'} value={value.projectId??''} onChange={e=>edit({projectId:e.target.value||null})}><option value="">No project</option>{options.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>)}
-      <fieldset className="template-labels"><legend className="field-head">{label} labels</legend>{options.labels.map(l=><label key={l.id} className="template-check"><input type="checkbox" checked={value.labelIds?.includes(l.id)??false} onChange={e=>edit({labelIds:e.target.checked?[...(value.labelIds??[]),l.id]:(value.labelIds??[]).filter(id=>id!==l.id)})}/>{l.name}</label>)}</fieldset>
+      <fieldset className="template-labels"><legend className="field-head">{label} labels</legend>{labelsForTeam(options.labels,teamId).map(l=><label key={l.id} className="template-check"><input type="checkbox" checked={value.labelIds?.includes(l.id)??false} onChange={e=>edit({labelIds:e.target.checked?[...(value.labelIds??[]),l.id]:(value.labelIds??[]).filter(id=>id!==l.id)})}/>{labelOptionName(l,options.teams)}</label>)}</fieldset>
     </div></details>
   </div>
 }

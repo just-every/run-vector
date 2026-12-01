@@ -1,3 +1,4 @@
+import { visibleTeam } from '../roles/visibility-sql';
 import { settingsActor, SettingsError } from '../settings/repository';
 import { auditSchema, type AuditQuery } from './schema';
 
@@ -13,8 +14,12 @@ export async function auditAuthority(db: D1Database, actor: string) {
 export async function readAudit(db: D1Database, actor: string, query: AuditQuery) {
   const workspace = await auditAuthority(db, actor);
   const through = query.through ?? await db.prepare('SELECT COALESCE(max(rowid),0) AS n FROM audit_records WHERE workspace_id=?').bind(workspace).first<number>('n') ?? 0;
-  const where = ['a.workspace_id=?', 'a.rowid<=?'];
-  const values: (string | number)[] = [workspace, through];
+  const where = ['a.workspace_id=?', 'a.rowid<=?', `NOT EXISTS(
+    SELECT 1 FROM administration_audit_details d JOIN operators reader ON reader.id=?
+    WHERE d.audit_id=a.id AND a.action='label.created' AND json_extract(d.next_value_json,'$.teamId') IS NOT NULL
+      AND NOT ${visibleTeam('reader', "json_extract(d.next_value_json,'$.teamId')")}
+  )`];
+  const values: (string | number)[] = [workspace, through, actor];
   for (const [value, clause] of [
     [query.actor, 'a.actor_reference=?'], [query.kind, 'a.actor_kind=?'],
     [query.action, 'a.action=?'], [query.subject, 'a.subject_id=?'],

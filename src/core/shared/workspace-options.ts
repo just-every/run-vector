@@ -54,3 +54,14 @@ export const workspaceOptionsSchema = z.object({
 })
 
 export type WorkspaceOptions = z.output<typeof workspaceOptionsSchema>
+
+export type LabelOption = WorkspaceOptions['labels'][number]
+
+export function labelsForTeam(labels: LabelOption[], teamId: string | null) {
+  return labels.filter(label => !label.teamId || label.teamId === teamId)
+}
+
+export function labelOptionName(label: LabelOption, teams: WorkspaceOptions['teams']) {
+  const team = label.teamId && teams.find(team => team.id === label.teamId)
+  return team ? `${label.name} · ${team.name}` : label.name
+}

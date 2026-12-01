@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import type { WorkspaceOptions } from "../../src/core/shared/workspace-options";
+import type { copyIssue } from "../../src/core/features/issue-copy/service";
 import type { IssueDetailData } from "../../src/core/features/issues/ui/data";
 import { receipt } from "./subissues-fixture";
 import { roleWorkspace } from "./role-fixture";
@@ -20,6 +21,7 @@ it("[ISSUE-014 ROLE-009] team managers create labels that apply and filter only 
   const input = { name: "Private regression review", color: "#446688" };
   const { id: labelId } = await receipt<{ id: string; teamId: string }>(await lead.call(creation, "POST", input), 201);
   expect((await lead.call(creation, "POST", input)).status).toBe(409);
+  expect((await w.call(`/settings/teams/${other.id}/labels`, "POST", input)).status).toBe(201);
   expect((await lead.call(`/settings/teams/${other.id}/labels`, "POST", input)).status).toBe(403);
   expect((await member.call(creation, "POST", { ...input, name: "Member review" })).status).toBe(403);
   expect((await guest.call(creation, "POST", input)).status).toBe(403);
@@ -44,7 +46,7 @@ it("[ISSUE-014 ROLE-009] team managers create labels that apply and filter only 
   const foreign = await receipt<IssueDetailData>(await outsider.call("/issues", "POST", {
     title: "Review another regression", teamId: other.id,
   }), 201);
-  for (const send of [outsider.call, outsider.api]) {
+  for (const send of [lead.call, outsider.call, outsider.api]) {
     expect((await send(`/issues/${foreign.identifier}`, "PATCH", {
       expectedVersion: foreign.version, labelIds: [labelId],
     })).status).toBe(400);
@@ -52,6 +54,10 @@ it("[ISSUE-014 ROLE-009] team managers create labels that apply and filter only 
       title: "Invalid label scope", teamId: other.id, labelIds: [labelId],
     })).status).toBe(400);
   }
+  expect((await outsider.call("/issues/bulk", "POST", {
+    issues: [{ identifier: foreign.identifier, expectedVersion: foreign.version }],
+    changes: { labelIds: [labelId] },
+  })).status).toBe(409);
   const unchanged = await receipt<IssueDetailData>(await outsider.call(`/issues/${foreign.identifier}`), 200);
   expect(unchanged.version).toBe(foreign.version);
   expect(unchanged.labels).toEqual([]);
@@ -59,6 +65,31 @@ it("[ISSUE-014 ROLE-009] team managers create labels that apply and filter only 
   expect(outsiderOptions.labels.map(({ id }) => id)).toContain(workspaceLabel.id);
   expect(outsiderOptions.labels.map(({ id }) => id)).not.toContain(labelId);
   expect((await outsider.api(`/labels/${labelId}`)).status).toBe(404);
+  const subscriptions = await receipt<{ subjects: { subjectId: string }[] }>(await outsider.call("/subscriptions"), 200);
+  expect(subscriptions.subjects.map(({ subjectId }) => subjectId)).not.toContain(labelId);
+  const adminAudit = await receipt<{ entries: { subjectRef: string }[] }>(await w.admin.call(`/settings/audit?subject=${labelId}`), 200);
+  expect(adminAudit.entries).toEqual([]);
+
+  const path = `/issues/${local.identifier}`;
+  const copied = await receipt<Awaited<ReturnType<typeof copyIssue>>>(await lead.call(path + "/copy", "POST", {
+    teamId: other.id, expectedVersion: updated.version,
+  }), 201);
+  expect(copied.issue.labels.map(({ id }) => id)).toEqual([workspaceLabel.id]);
+  expect(copied.droppedValues).toContainEqual(expect.objectContaining({ field: "labelIds", value: labelId }));
+
+  // A move is reversible, but history must never reveal a private source label.
+  const moved = await w.call(path + "/team", "POST", {
+    teamId: other.id, expectedVersion: updated.version,
+    statusId: other.statuses.find(({ category }) => category === updated.status.category)!.id,
+  });
+  const movedIssue = await receipt<IssueDetailData>(moved, 200);
+  expect(movedIssue.labels.map(({ id }) => id)).toEqual([workspaceLabel.id]);
+  const outsideRead = await receipt<IssueDetailData>(await outsider.call(path), 200);
+  expect(JSON.stringify(outsideRead)).not.toContain(labelId);
+  const { actionId } = JSON.parse(moved.headers.get("x-vector-undo")!);
+  await receipt(await w.call("/issues/undo", "POST", { actionId }), 200);
+  const restored = await receipt<IssueDetailData>(await lead.call(path), 200);
+  expect(restored.labels).toEqual(updated.labels);
 
   await w.mutate(`/settings/teams/${team.id}/permissions`, "PUT", {
     settings: "all_members", planning: "all_members",

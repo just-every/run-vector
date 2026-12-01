@@ -153,6 +153,9 @@ export function probes(w: Workspace): Record<RowId, Probe> {
         return () => actor.api(`/comments/${theirs}`, "DELETE", { expectedVersion }); } },
     "issues.delete-permanent": { session: async (_who, actor) => { const target = await issue(w.team.id); return () => actor.call(`/issues/${target.identifier}`, "DELETE", { expectedVersion: target.version, confirmed: true }); } },
     "labels.create": { api: async (_who, actor) => () => actor.api("/labels", "POST", {name: `API label ${unique()}`,color: "#aa5522"}), session: async (_who, actor) => () => actor.call("/settings/labels", "POST", { name: `Created label ${unique()}`, color: "#aa5522" }) },
+    "labels.team.create": { permission: true, session: async (_who, actor, team) => () => actor.call(
+      `/settings/teams/${team}/labels`, "POST", { name: `Team label ${unique()}`, color: "#aa5522" },
+    ) },
     "labels.manage": { session: async (_who, actor) => { const id = await label(), name = `Renamed label ${unique()}`; return () => actor.call(`/settings/labels/${id}`, "PATCH", { name }); } },
     "intake.create": { outside: true, session: async (_who, actor, id) => () => actor.call("/intake", "POST", { title: `Intake ${unique()}`, teamId: id }) },
     "intake.decide": { session: async (_who, actor) => {

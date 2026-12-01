@@ -9,7 +9,7 @@ export const snapshotFields = [
 ] as const;
 export type SnapshotField = typeof snapshotFields[number];
 export const identityFields: SnapshotField[] = ["id", "identifier", "version", "teamId", "statusId", "statusCategory"];
-export const teamFields = ["cycleId"];
+export const teamFields = ["cycleId", "labelIds"];
 export const duplicateFields = ["cycleId", "completedAt", "canceledAt", "deferredUntil", "deferralOrigin", "canonicalId", "canonicalIdentifier", "canonicalCreatedAt"];
 
 /** These are the only issue columns an inverse may write. */

@@ -14,7 +14,7 @@ const reasons = {
   project: "The original project is unavailable or archived.",
   milestone: "The original milestone is unavailable for its project in this workspace.",
   cycle: "The original cycle is closed or unavailable for this team.",
-  labels: "An original label is unavailable in this workspace.",
+  labels: "An original label is unavailable for this team.",
   origin: "The original deferral decision is unavailable.",
   canonical: "The original canonical issue is unavailable or is now a duplicate.",
 };
@@ -67,7 +67,7 @@ export function undoAdmission(db: D1Database, actor: string, sessionHash: string
           AND original.team_id=${before("teamId")} AND original.closed_at IS NULL) cycle,
       (${changed("labelIds")}) AND EXISTS(SELECT 1 FROM json_each(m.before,'$.labelIds') selected
         WHERE NOT EXISTS(SELECT 1 FROM labels original JOIN actor ON actor.workspace_id=original.workspace_id
-          WHERE original.id=selected.value)) labels,
+          WHERE original.id=selected.value AND (original.team_id IS NULL OR original.team_id=${before("teamId")}))) labels,
       (${changed("deferralOrigin")}) AND ${before("deferralOrigin")} IS NOT NULL AND (
         NOT EXISTS(SELECT 1 FROM intake_decisions original WHERE original.id=${before("deferralOrigin")} AND original.issue_id=i.id)
         OR EXISTS(SELECT 1 FROM issue_deferral_origins occupied WHERE occupied.decision_id=${before("deferralOrigin")} AND occupied.issue_id<>i.id)) origin,

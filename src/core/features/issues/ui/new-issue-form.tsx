@@ -8,7 +8,7 @@ import { MentionTextarea } from "../../notifications/ui/mention-textarea";
 import { useCanGoBack, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, fetchJson, useApiResource } from "../../../app/api-client";
-import { workspaceOptionsSchema } from "../../../shared/workspace-options";
+import { labelOptionName, labelsForTeam, workspaceOptionsSchema } from "../../../shared/workspace-options";
 import { issueDetailSchema } from "./data";
 import { navigationPageSchema, offerNavigationReceipt } from '../../../app/navigation-receipt';
 import { isSafeHttpsUrl } from "../../links/schema";
@@ -115,7 +115,9 @@ export function NewIssueForm() {
     [options.data, values.teamId],
   );
 
+  const availableLabels = labelsForTeam(options.data?.labels ?? [], values.teamId);
   const changeTeam = (teamId: string) => {
+    const sourceTeamLabels = options.data?.labels.filter(label => label.teamId && label.teamId !== teamId) ?? [];
     setTemplate(null);
     // A team change retains deliberate empty choices for workspace properties.
     if (values.statusId && !options.data?.statuses.some(status =>
@@ -124,6 +126,7 @@ export function NewIssueForm() {
     setValues((current) => ({
       ...current,
       teamId,
+      labelIds: current.labelIds.filter(id => !sourceTeamLabels.some(label => label.id === id)),
       statusId:
         current.statusId &&
         options.data?.statuses.some(
@@ -542,11 +545,11 @@ export function NewIssueForm() {
                 </section>
                 <fieldset className="new-issue-labels">
                   <legend>Labels{values.labelIds.length >= labelsPerIssue - 1 ? ` · ${values.labelIds.length} of ${labelsPerIssue}` : ""}</legend>
-                  {options.data.labels.length === 0 ? (
+                  {availableLabels.length === 0 ? (
                     <span>No labels are available.</span>
                   ) : (
                     <div>
-                      {options.data.labels.map((label) => (
+                      {availableLabels.map((label) => (
                         <label key={label.id}>
                           <input
                             type="checkbox"
@@ -561,7 +564,7 @@ export function NewIssueForm() {
                             style={{ background: label.color }}
                             aria-hidden="true"
                           />
-                          {label.name}
+                          {labelOptionName(label, options.data!.teams)}
                         </label>
                       ))}
                     </div>

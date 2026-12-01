@@ -1,7 +1,7 @@
 import { BooleanFilters } from "./boolean-filters";
 import { useState, useEffect } from "react";
 import type { IssueListQuery } from "../list-schema";
-import type { WorkspaceOptions } from "../../../shared/workspace-options";
+import { labelOptionName, labelsForTeam, type WorkspaceOptions } from "../../../shared/workspace-options";
 import { defaultIssueListQuery } from "./issue-list-controls";
 
 export function IssueFilters({
@@ -30,7 +30,13 @@ export function IssueFilters({
         <select
           aria-label={label}
           value={String(query[key])}
-          onChange={(e) => onChange({ [key]: e.target.value })}
+          onChange={(e) => {
+            const value = e.target.value;
+            const selectedLabelTeam = options?.labels.find(label => label.id === query.label)?.teamId;
+            onChange(key === "team" && selectedLabelTeam && value !== "all" && value !== selectedLabelTeam
+              ? { team: value, label: "all" }
+              : { [key]: value });
+          }}
         >
           {!(fixedGrouping && key === "team") && <option value="all">{empty}</option>}
           {none && (
@@ -76,6 +82,9 @@ export function IssueFilters({
     setParentError("");
   }, [query.parent]);
   const teams = options?.teams ?? [];
+  const availableLabels = query.team === "all"
+    ? options?.labels ?? []
+    : labelsForTeam(options?.labels ?? [], query.team);
   const statuses =
     options?.statuses.filter(
       (s) => query.team === "all" || s.teamId === query.team,
@@ -153,7 +162,7 @@ export function IssueFilters({
           "All",
           "No cycle",
         )}
-        {choice("label", "Label", options?.labels ?? [], "All", "No labels")}
+        {choice("label", "Label", availableLabels.map(label => ({...label, name: labelOptionName(label, teams)})), "All", "No labels")}
         {choice("start", "Start date", [
           { id: "this_week", name: "Starts this week" },
           { id: "overdue", name: "Before today" },
