@@ -172,7 +172,7 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  const archivedRoles=await roles(env.DB);
  expect(new Set(archivedRoles.map(row=>row.role))).toEqual(new Set(['owner','admin','member','viewer']));
  triageRows=await Promise.all(triageTables.map(async name=>(await env.DB.prepare('SELECT * FROM '+name+' ORDER BY rowid').all()).results));
- expect((await f.call('/settings/teams/'+f.team.id,'PATCH',{cyclesEnabled:false})).status).toBe(200);
+ expect((await f.call('/settings/teams/'+f.team.id,'PATCH',{cyclesEnabled:false,estimateScale:'tshirt'})).status).toBe(200);
  const cycleConfiguration=(await env.DB.prepare('SELECT * FROM team_cycle_schedules WHERE team_id=?').bind(f.team.id).all()).results;
  const slaRule={enabled:true,priority:await env.DB.prepare('SELECT priority FROM issues WHERE id=?').bind(f.issue.id).first('priority'),labelId:null,targetMinutes:2,warnBeforeMinutes:1,workingDays:[1,2,3,4,5,6,7],startsAt:'00:00',endsAt:'23:59'};
  expect((await f.call('/settings/teams/'+f.team.id+'/sla','PUT',slaRule)).status).toBe(200);
@@ -223,7 +223,7 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  expect((await destination.ARCHIVE_TARGET_DB.prepare('SELECT count(*) AS n FROM oa_tokens').first())?.n).toBe(0);
  // ROLE-001: every member's role restores with them; no session or link comes along.
  expect(await roles(destination.ARCHIVE_TARGET_DB)).toEqual(archivedRoles);
- expect(await destination.ARCHIVE_TARGET_DB.prepare('SELECT cycles_enabled FROM teams WHERE id=?').bind(f.team.id).first('cycles_enabled')).toBe(0);
+ expect(await destination.ARCHIVE_TARGET_DB.prepare('SELECT cycles_enabled,estimate_scale FROM teams WHERE id=?').bind(f.team.id).first()).toEqual({cycles_enabled:0,estimate_scale:'tshirt'});
  expect((await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM team_cycle_schedules WHERE team_id=?').bind(f.team.id).all()).results).toEqual(cycleConfiguration);
  expect((await targetCall('/auth/request','POST',{email:'peer@http-archive.test'})).status).toBe(409);
  const historical=await targetSignIn();

@@ -8,6 +8,7 @@ const sizes = estimateChoices.tshirt.map(choice => `${choice.label} = ${choice.p
 
 export function TeamEstimateScale({ team, editable }: { team: Administration['teams'][number]; editable: boolean }) {
   const call = useAdministrationCall();
+  if (team.estimateScale === null) return null;
   return <section className="team-block" aria-label="Estimates">
     {editable
       ? <SelectField label="Estimate scale" value={team.estimateScale} options={options}

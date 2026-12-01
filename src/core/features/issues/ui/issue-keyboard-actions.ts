@@ -1,3 +1,4 @@
+import type { EstimateScale } from "../../../shared/estimate-scale";
 import { z } from "zod";
 import type { WorkspaceOptions } from "../../../shared/workspace-options";
 import type { IssueRow } from "./issue-selection";
@@ -16,9 +17,9 @@ export const issueEditFields = {
 } as const;
 export type IssueEditField = keyof typeof issueEditFields;
 export type IssueEditTarget = Pick<IssueRow,
-  "identifier" | "title" | "version" | "team" | "status" | "priority" |
+  "identifier" | "title" | "version" | "status" | "priority" |
   "assignee" | "project" | "milestone" | "cycle" | "labels" | "startDate" | "dueDate"
-> & { estimate?: number | null };
+> & { team: IssueRow["team"] & { estimateScale?: EstimateScale }; estimate?: number | null };
 export const issueEditShortcuts: Record<string, IssueEditField> = {
   s: "statusId", a: "assigneeOperatorId", p: "priority", l: "labelIds",
   e: "estimate", d: "dueDate",

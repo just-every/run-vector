@@ -1,3 +1,5 @@
+import { estimateChoices, scaleNames } from "../../../shared/estimate-scale";
+import { EstimateInput } from "./estimate-input";
 import {IssueTemplateChoice} from '../../issue-templates/controls';
 import type {IssueTemplate} from '../../issue-templates/schema';
 import { preferenceSchema } from "../../views/schema";
@@ -115,8 +117,15 @@ export function NewIssueForm() {
     [options.data, values.teamId],
   );
 
+  const selectedTeam = options.data?.teams.find(team => team.id === values.teamId);
+  const estimateScale = selectedTeam?.estimateScale ?? "points";
+
   const changeTeam = (teamId: string) => {
     setTemplate(null);
+    const nextTeam = options.data?.teams.find(team => team.id === teamId);
+    const choices = nextTeam && nextTeam.estimateScale !== "points" ? estimateChoices[nextTeam.estimateScale] : null;
+    const clearEstimate = choices && values.estimate !== "" && !choices.some(choice => choice.points === Number(values.estimate));
+    if (clearEstimate) typedTemplateFields.current.delete('estimate');
     // A team change retains deliberate empty choices for workspace properties.
     if (values.statusId && !options.data?.statuses.some(status =>
       status.id === values.statusId && status.teamId === teamId && allowedStatusCategories.has(status.category)))
@@ -124,6 +133,7 @@ export function NewIssueForm() {
     setValues((current) => ({
       ...current,
       teamId,
+      estimate: clearEstimate ? "" : current.estimate,
       statusId:
         current.statusId &&
         options.data?.statuses.some(
@@ -135,7 +145,7 @@ export function NewIssueForm() {
           ? current.statusId
           : "",
       cycleId:
-        current.cycleId && options.data?.teams.find(team => team.id === teamId)?.cyclesEnabled &&
+        current.cycleId && nextTeam?.cyclesEnabled &&
         options.data?.cycles.some(
           (cycle) => cycle.id === current.cycleId && cycle.teamId === teamId,
         )
@@ -166,7 +176,7 @@ export function NewIssueForm() {
           method: "POST",
           headers: { "content-type": "application/json", ...(!isIntake ? { 'x-vector-page': 'issue' } : {}) },
           body: JSON.stringify(
-            isIntake ? createIntakePayload(values, effectiveTimezone) : {...createIssuePayload({ ...values, cycleId: options.data?.teams.find(team => team.id === values.teamId)?.cyclesEnabled ? values.cycleId : "" }),...(template?{templateId:template.id,templateVersion:template.version}:{})},
+            isIntake ? createIntakePayload(values, effectiveTimezone) : {...createIssuePayload({ ...values, cycleId: selectedTeam?.cyclesEnabled ? values.cycleId : "" }),...(template?{templateId:template.id,templateVersion:template.version}:{})},
           ),
         },
       );
@@ -475,7 +485,7 @@ export function NewIssueForm() {
                       ))}
                     </select>
                   </label>
-                  {options.data.teams.find(team => team.id === values.teamId)?.cyclesEnabled && <label>
+                  {selectedTeam?.cyclesEnabled && <label>
                     Cycle
                     <select
                       value={values.cycleId}
@@ -512,17 +522,9 @@ export function NewIssueForm() {
                     </select>
                   </label>
                   <label>
-                    Estimate <span>Points</span>
-                    <input
-                      type="number"
-                      min="1"
-                      max="100"
-                      step="1"
-                      aria-label="Estimate" name="estimate" value={values.estimate}
-                      onChange={(event) =>
-                        setValues({ ...values, estimate: event.target.value })
-                      }
-                    />
+                    Estimate <span>{scaleNames[estimateScale]}</span>
+                    <EstimateInput scale={estimateScale} label="Estimate" value={values.estimate}
+                      disabled={!selectedTeam} onChange={estimate => setValues({ ...values, estimate })} />
                   </label>
                   <label>
                     Start date

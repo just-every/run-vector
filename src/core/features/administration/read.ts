@@ -100,6 +100,7 @@ export async function readAdministration(db: D1Database, actor: string) {
       permissionsInherited: Boolean(t.permissionsInherited),
       isPrivate: Boolean(t.isPrivate),
       canRead: Boolean(t.canRead),
+      estimateScale: t.canRead ? t.estimateScale : null,
       requestsEnabled: Boolean(t.requestsEnabled),
       joinRequests: joinRequests.results.filter(request=>request.teamId===t.id),
       cyclesEnabled: Boolean(t.cyclesEnabled),

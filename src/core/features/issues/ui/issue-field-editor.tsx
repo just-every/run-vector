@@ -1,3 +1,5 @@
+import { estimateLabel } from "../../../shared/estimate-scale";
+import { EstimateInput } from "./estimate-input";
 import { useState } from "react";
 import { ApiError, fetchJson } from "../../../app/api-client";
 import { useDateFormat } from "../../../shared/date-format";
@@ -51,8 +53,8 @@ export function IssueFieldEditor({
   const displayed =
     value === null
       ? "Not set"
-      : field === "estimate"
-        ? `${value} points`
+      : typeof value === "number"
+        ? estimateLabel(current.team.estimateScale, value)
         : field === "dueDate" || field === "startDate"
           ? date(String(value))
           : value;
@@ -166,14 +168,14 @@ export function IssueFieldEditor({
                     setSnapshot({ ...snapshot, draft: event.target.value })
                   }
                 />
+              ) : field === "estimate" ? (
+                <EstimateInput scale={current.team.estimateScale} label="Issue estimate" value={snapshot.draft}
+                  onChange={draft => setSnapshot({ ...snapshot, draft })} />
               ) : (
                 <input
                   aria-label={`Issue ${name}`}
                   name={field}
-                  type={field === "estimate" ? "number" : "date"}
-                  min={field === "estimate" ? 1 : undefined}
-                  max={field === "estimate" ? 100 : undefined}
-                  step={field === "estimate" ? 1 : undefined}
+                  type="date"
                   value={snapshot.draft}
                   onChange={(event) =>
                     setSnapshot({ ...snapshot, draft: event.target.value })

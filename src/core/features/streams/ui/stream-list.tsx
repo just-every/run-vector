@@ -1,3 +1,4 @@
+import { estimateLabel } from "../../../shared/estimate-scale";
 import { useDateFormat } from "../../../shared/date-format";
 import "./condensed-rows.css";
 import { useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
@@ -68,6 +69,7 @@ export function StreamList({
               <div className="stream-rows">
                 {group.items.map((item, index) => {
                   const absoluteIndex = groupOffset + index;
+                  const estimate = item.estimate === null ? null : estimateLabel(item.team.estimateScale, item.estimate);
                   return (
                     <div className="stream-selectable" key={item.id}>
                     <label className="stream-selection">
@@ -107,11 +109,12 @@ export function StreamList({
                           );
                         }
                       }}
-                      aria-label={`${item.identifier}: ${item.title}. ${reasonLabel(item.primaryReason)}.`}
+                      aria-label={`${item.identifier}: ${item.title}. ${reasonLabel(item.primaryReason)}.${estimate ? ` Estimate: ${estimate}.` : ""}`}
                     >
                       <strong>{item.title}</strong>
                       <span className="stream-row-meta">
                         <span className="issue-identifier">{item.identifier}</span>
+                        {estimate && <span title="Estimate">{estimate}</span>}
                         <span className="stream-reason-summary"><span className="reason-pill reason-pill--primary">{reasonLabel(item.primaryReason)}</span>
                           {item.contextReasons.length > 0 && <span aria-label={item.contextReasons.map(reasonLabel).join(", ")}>+{item.contextReasons.length}</span>}
                         </span>

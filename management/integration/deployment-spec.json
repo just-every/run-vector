@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_team_estimate_scale.sql",
+      "sha256": "b466cb0f0693273affed0556d10af9a340f9453d74ca050641552c9481a73042",
+      "sql": "ALTER TABLE teams ADD COLUMN estimate_scale TEXT NOT NULL DEFAULT 'points'\n  CHECK (estimate_scale IN ('points', 'fibonacci', 'exponential', 'tshirt'));\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

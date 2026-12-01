@@ -178,7 +178,7 @@ export const administrationSchema = z.object({
       workflowInherited: z.boolean(),
       permissionsInherited: z.boolean(),
       hierarchyVersion: z.number().int(),
-      estimateScale: z.enum(estimateScales),
+      estimateScale: z.enum(estimateScales).nullable(),
       cyclesEnabled: z.boolean(),
       autoCycleStarted: z.boolean(),
       autoCycleCompleted: z.boolean(),

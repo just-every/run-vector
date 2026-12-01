@@ -1,3 +1,4 @@
+import { EstimateInput } from "./estimate-input";
 import type { WorkspaceOptions } from "../../../shared/workspace-options";
 import { issueEditChoices, issueEditFields, type IssueEditField, type IssueEditTarget } from "./issue-keyboard-actions";
 
@@ -26,11 +27,18 @@ export function IssueKeyboardFields({ field, rows, options, value, setValue, lab
       <small>No labels selected clears labels.</small>
     </fieldset>
   );
-  if (field === "estimate" || field === "dueDate" || field === "startDate") return (
+  if (field === "estimate") {
+    const scales = new Set(rows.map(row => row.team.estimateScale ?? options.teams.find(team => team.id === row.team.id)?.estimateScale));
+    const [scale] = scales;
+    return <label>Estimate
+      <EstimateInput autoFocus label="Estimate" scale={scales.size === 1 && scale ? scale : "points"}
+        value={value} onChange={setValue} disabled={disabled} />
+      <small>{scales.size > 1 ? "Selected teams use different scales. Enter points. " : ""}Leave empty to clear the estimate on every target issue.</small>
+    </label>;
+  }
+  if (field === "dueDate" || field === "startDate") return (
     <label>{issueEditFields[field]}
-      <input autoFocus aria-label={issueEditFields[field]} type={field === "estimate" ? "number" : "date"}
-        min={field === "estimate" ? 1 : undefined} max={field === "estimate" ? 100 : undefined}
-        step={field === "estimate" ? 1 : undefined} value={value} disabled={disabled}
+      <input autoFocus aria-label={issueEditFields[field]} type="date" value={value} disabled={disabled}
         onChange={(event) => setValue(event.target.value)} />
       <small>Leave empty to clear {issueEditFields[field].toLowerCase()} on every target issue.</small>
     </label>

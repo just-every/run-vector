@@ -58,6 +58,12 @@ export async function teamCyclesPermissions(w: Awaited<ReturnType<typeof roleWor
   const viewer=await w.fresh('member');
   expect((await w.call('/settings/operators/'+viewer.id+'/role','PATCH',{role:'viewer',teamIds:[]})).status).toBe(200);
   const path='/settings/teams/'+w.team.id;
+  const created=await w.call('/settings/teams','POST',{name:'Private estimates',identifierPrefix:'SIZE',isPrivate:true});
+  expect(created.status).toBe(200);
+  const privateTeam=(await created.json() as Fixture['initial']).teams.find(t=>t.identifierPrefix==='SIZE')!;
+  expect(privateTeam.estimateScale).toBe('points');
+  const directory=await w.admin.call('/settings/administration');
+  expect((await directory.json() as Fixture['initial']).teams.find(t=>t.id===privateTeam.id)).toMatchObject({canRead:false,estimateScale:null});
   for(const permission of ['team_owners','all_members']) {
     expect((await w.call(path+'/permissions','PUT',{settings:permission,planning:'all_members'})).status).toBe(200);
     for(const actor of [w.people.owner,w.admin,w.lead,w.member,w.guest,viewer]) {
