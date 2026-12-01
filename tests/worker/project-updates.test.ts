@@ -1,5 +1,8 @@
+import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
-import { invite, request } from "./base-auth-fixture";
+import { dispatchWebhooks } from "../../src/core/features/integrations/outbound";
+import { bindings, invite, request } from "./base-auth-fixture";
+import { channelEdge } from "./channel-edge-fixture";
 import { roleWorkspace } from "./role-fixture";
 
 async function json<T>(response: Promise<Response>, status = 200): Promise<T> {
@@ -63,6 +66,14 @@ it("[PROJ-010] posts an immutable update once, fans out once across the initiati
   expect(next.body).toContain("since the last update");
   expect(next.body).toContain("2 newly completed");
   expect(next.body).toContain("1 added, 0 removed");
+  const preferences = await json<{mutedKinds: string[]}>(follower("/settings/notifications"));
+  await json(follower("/settings/notifications", "PATCH", { mutedKinds: [...preferences.mutedKinds, "project_update"] }));
+  const mutedUpdate = await json<{id: string}>(author(path + "/updates", "POST", {
+    ...input, requestId: crypto.randomUUID(), audience: next.audience, status: "on-track",
+  }), 201);
+  expect((await inbox(follower)).map(item => item.eventId)).toEqual([posted.id]);
+  const initiative = await json<{nodes: {projects: {latestUpdate: {id: string}}[]}[]}>(follower("/initiatives/" + parent.id));
+  expect(initiative.nodes.flatMap(node => node.projects).map(p => p.latestUpdate.id)).toEqual([mutedUpdate.id]);
 });
 
 it("[PROJ-010] keeps mixed-private project updates and notices behind current team membership", async () => {
@@ -81,6 +92,12 @@ it("[PROJ-010] keeps mixed-private project updates and notices behind current te
   const membership = `/settings/teams/${privateTeam.id}/members/${w.member.id}`;
   const status = async () => json<{canPostUpdate: boolean; updates: unknown[]}>(member(path));
   expect((await status()).canPostUpdate).toBe(false);
+  const initiative = await json<{id: string; version: number}>(owner("/initiatives", "POST", {
+    name: "Restricted initiative", ownerOperatorId: w.people.owner.id,
+  }), 201);
+  await json(owner(`/initiatives/${initiative.id}/projects`, "PUT", { projectIds: [project.id], expectedVersion: initiative.version }));
+  const latest = async () => (await json<{nodes: {projects: {latestUpdate: {id: string} | null}[]}[]}>(member("/initiatives/" + initiative.id)))
+    .nodes[0].projects[0].latestUpdate;
   await json(member("/subscriptions", "POST", { subjectType: "project", subjectId: project.id }), 201);
   await json(owner(membership, "PUT", { role: "member" }));
   const { audience } = await json<{audience: string}>(owner(path + "/updates/draft"));
@@ -88,11 +105,59 @@ it("[PROJ-010] keeps mixed-private project updates and notices behind current te
     requestId: crypto.randomUUID(), status: "off-track", body: "Restricted project information", audience,
   }), 201);
   expect((await status()).updates).toHaveLength(1);
-  const notified = async () => (await json<{items: {eventId: string}[]}>(member("/notifications")))
-    .items.some(item => item.eventId === update.id);
-  expect(await notified()).toBe(true);
+  expect(await latest()).toMatchObject({ id: update.id });
+  const notice = async () => (await json<{items: {id: string; eventId: string}[]}>(member("/notifications")))
+    .items.find(item => item.eventId === update.id);
+  const visibleNotice = await notice();
+  expect(visibleNotice).toBeDefined();
   await json(owner(membership, "DELETE"));
   expect((await status()).updates).toEqual([]);
-  expect(await notified()).toBe(false);
+  expect(await latest()).toBeNull();
+  expect(await notice()).toBeUndefined();
+  expect((await member(`/notifications/${visibleNotice!.id}/read`, "POST", {})).status).toBe(404);
   expect((await member(path + "/updates/draft")).status).toBe(403);
+});
+
+it("[PROJ-010 SLACK-003] sends a generic notice for newly private work and cancels a removed author's queued event", async () => {
+  const w = await roleWorkspace();
+  const owner = w.people.owner.call;
+  const project = (await w.mutate("/settings/projects", "POST", {
+    name: "Confidential rollout", leadOperatorId: w.lead.id,
+  })).projects.find(p => p.name === "Confidential rollout")!;
+  await json(owner("/issues", "POST", { title: "Delivery scope", teamId: w.team.id, projectId: project.id }), 201);
+  const path = `/projects/${project.id}/updates`;
+  const post = async (call: typeof owner) => {
+    const { audience } = await json<{audience: string}>(call(path + "/draft"));
+    return json<{id: string}>(call(path, "POST", {
+      requestId: crypto.randomUUID(), audience, status: "off-track", body: "Confidential details.",
+    }), 201);
+  };
+  const edge = channelEdge();
+  try {
+    await json(owner("/settings/integrations/slack", "POST", { botToken: edge.token }));
+    for (const provider of ["slack", "discord"]) {
+      await json(owner("/settings/integrations/channels", "POST", {
+        scope: "project", objectId: project.id, provider, channelName: "project-delivery",
+        events: ["project.updated"],
+        ...(provider === "slack" ? { channelId: "CUPDATE" } : { webhookUrl: edge.webhook }),
+      }), 201);
+    }
+    const removed = await post(w.member.call);
+    const retained = await post(owner);
+    await json(owner(`/settings/operators/${w.member.id}`, "DELETE"));
+    await json(owner(`/settings/teams/${w.team.id}`, "PATCH", { isPrivate: true }));
+    const stored = await env.DB.prepare("SELECT id FROM project_updates WHERE id IN(?,?)").bind(removed.id, retained.id).all();
+    expect(stored.results).toHaveLength(2);
+    await dispatchWebhooks(bindings);
+    await dispatchWebhooks(bindings);
+    const posts = edge.calls.filter(c => c.method === "chat.postMessage" || c.method === "discord");
+    expect(posts.map(c => ({ provider: c.method, message: c.body.text ?? c.body.content }))).toEqual(
+      expect.arrayContaining(["chat.postMessage", "discord"].map(provider => ({
+        provider, message: "Private work changed. Sign in to Vector to view it.",
+      }))),
+    );
+    expect(posts).toHaveLength(2);
+  } finally {
+    edge.restore();
+  }
 });

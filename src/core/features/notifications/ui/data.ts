@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { fetchJson, fetchBackgroundJson } from "../../../app/api-client.ts";
-import { inboxNotificationKinds, notificationKinds } from "../schema.ts";
+import { inboxNotificationKinds } from "../schema.ts";
 import { slackDirectPreferences } from "../../integrations/slack-dm/schema.ts";
 import type { InboxPage } from "../schema.ts";
-const kind = z.enum(notificationKinds);
+const inboxKind = z.enum(inboxNotificationKinds);
 export const countSchema = z.object({
   unreadCount: z.number().int().nonnegative(),
 });
@@ -27,7 +27,7 @@ export const inboxSchema = z.object({
       projectId: z.string().nullable().optional(),
       title: z.string(),
       actor: z.string().nullable(),
-      causes: z.array(z.enum(inboxNotificationKinds)),
+      causes: z.array(inboxKind),
       createdAt: z.string(),
       readAt: z.string().nullable(),
       snoozedUntil: z.string().nullable().optional(),
@@ -87,7 +87,7 @@ export async function fetchCurrentInboxPage(
 export const preferencesSchema = z.object({
   emailEnabled: z.boolean(),
   emailAvailable: z.boolean(),
-  mutedKinds: z.array(kind),
+  mutedKinds: z.array(inboxKind),
   mutedIssues: z.array(z.object({ identifier: z.string(), title: z.string() })),
   deliveries: z.array(
     z.object({

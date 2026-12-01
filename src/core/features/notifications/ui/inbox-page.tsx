@@ -126,7 +126,7 @@ function InboxFeed({
               item={item}
               pending={pending}
               pendingLabel={inbox.pendingLabel}
-              onOpen={() => void inbox.read(item.id, item.identifier, item.documentId, item.projectId)}
+              onOpen={() => void inbox.read(item)}
               snoozed={snoozed}
               // Document and project notices cannot be snoozed, so they keep no empty action band.
               onSnooze={item.documentId || item.projectId ? undefined : (choice) => inbox.snooze(item.id, choice)}

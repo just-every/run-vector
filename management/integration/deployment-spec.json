@@ -862,6 +862,12 @@
       "name": "0142_project_updates.sql",
       "sha256": "6f693c80b0045aec42c1fd2473e173399c22e4541f46d43534294c840e53debe",
       "sql": "CREATE TABLE project_updates (\n id TEXT PRIMARY KEY,\n project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,\n author_id TEXT REFERENCES operators(id) ON DELETE SET NULL,\n request_id TEXT NOT NULL,\n status TEXT NOT NULL CHECK(status IN ('on-track','at-risk','off-track')),\n body TEXT NOT NULL,\n audience TEXT NOT NULL CHECK(json_valid(audience) AND json_type(audience)='array'),\n created_at TEXT NOT NULL,\n UNIQUE(project_id,request_id)\n);\nCREATE INDEX project_updates_timeline ON project_updates(project_id,created_at DESC,id DESC);\n\nCREATE TABLE project_update_notifications (\n id TEXT PRIMARY KEY,\n update_id TEXT NOT NULL REFERENCES project_updates(id) ON DELETE CASCADE,\n recipient_id TEXT NOT NULL REFERENCES operators(id) ON DELETE CASCADE,\n read_at TEXT,\n UNIQUE(update_id,recipient_id)\n);\nCREATE INDEX project_update_notifications_recipient ON project_update_notifications(recipient_id);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0143_project_update_mutes.sql",
+      "sha256": "e20218a56089a44ac6a7f45dad40b014900a7cb0f5f0bca9ee1b556b6b80e9e1",
+      "sql": "CREATE TABLE project_update_mute_copy AS SELECT operator_id,kind FROM notification_type_mutes;\nDROP TABLE notification_type_mutes;\nCREATE TABLE notification_type_mutes (\n operator_id TEXT NOT NULL REFERENCES operators(id) ON DELETE CASCADE,\n kind TEXT NOT NULL CHECK(kind IN ('assignment','mention','comment','thread_reopened','triage','sla_warning','intake_return','unblocked','due_reminder','status','completed','canceled','duplicate','archived','urgent','blocking','due_changed','reminder','project_update')),\n PRIMARY KEY(operator_id,kind)\n);\nINSERT INTO notification_type_mutes SELECT operator_id,kind FROM project_update_mute_copy;\nDROP TABLE project_update_mute_copy;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { fetchJson, useApiResource } from "../../../app/api-client";
 import {
-  notificationKinds,
-  type NotificationKind,
+  inboxNotificationKinds,
+  type InboxNotificationKind,
   type NotificationSettings,
 } from "../schema";
 import { preferencesSchema, subscriptionSchema } from "./data";
@@ -46,7 +46,7 @@ export function NotificationsPanel() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   async function save(
-    patch: { emailEnabled?: boolean; mutedKinds?: NotificationKind[] },
+    patch: { emailEnabled?: boolean; mutedKinds?: InboxNotificationKind[] },
     identifier?: string,
   ) {
     if (pending) return;
@@ -144,7 +144,7 @@ export function NotificationsPanel() {
           />
           <p>Mute event types in your inbox, email and Slack direct messages:</p>
           <div className="notification-mutes">
-            {notificationKinds.map((kind) => (
+            {inboxNotificationKinds.map((kind) => (
               <label className="notification-checkbox" key={kind}>
                 <input
                   type="checkbox"
@@ -157,7 +157,7 @@ export function NotificationsPanel() {
                     })
                   }
                 />
-                {channelLabels[kind]}
+                {kind === "project_update" ? "Project updates" : channelLabels[kind]}
               </label>
             ))}
           </div>

@@ -93,6 +93,7 @@ try {
   assert.equal(inbox.items.filter(item => item.projectId === project.id).length, 0);
   await expect(notices(author)).toHaveCount(0);
   await notices(follower).click();
+  await expect(follower).toHaveURL(new RegExp(projectPath + '#update-[0-9A-Z]{26}$'));
   await expect(follower.getByRole('region', { name: 'Project updates' }).getByRole('heading', { name: 'At risk' })).toBeVisible();
 
   for (let run = 0; run < 2; run++) {

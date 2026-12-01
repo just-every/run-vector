@@ -7,7 +7,6 @@ import type {
   InboxPage,
   IssueSubscription,
   NotificationPreferences,
-  NotificationKind,
 } from "./schema";
 export async function unreadCount(db: D1Database, actor: string) {
   await settingsActor(db, actor);
@@ -113,7 +112,7 @@ export async function preferences(
         "SELECT kind FROM notification_type_mutes WHERE operator_id=? ORDER BY kind",
       )
       .bind(actor)
-      .all<{ kind: NotificationKind }>(),
+      .all<{ kind: InboxNotificationKind }>(),
     db
       .prepare(
         "SELECT i.identifier,i.title FROM issue_notification_mutes m JOIN issues i ON i.id=m.issue_id JOIN teams t ON t.id=i.team_id JOIN operators o ON o.id=m.operator_id AND o.workspace_id=t.workspace_id WHERE m.operator_id=? ORDER BY i.identifier",

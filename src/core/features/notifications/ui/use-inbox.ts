@@ -7,7 +7,7 @@ import {
   isUnavailableResourceError,
   type ResourceState,
 } from "../../../app/api-client";
-import type { InboxPage } from "../schema";
+import type { InboxItem, InboxPage } from "../schema";
 import { inboxPageFailure, visibleInboxItems } from "./inbox-state";
 import {
   countSchema,
@@ -93,6 +93,7 @@ export function useInbox(snoozed: boolean) {
     identifier?: string;
     documentId?: string | null;
     projectId?: string | null;
+    projectUpdateId?: string;
   }) {
     if (mutation.current) return false;
     mutation.current = true;
@@ -119,7 +120,11 @@ export function useInbox(snoozed: boolean) {
       setCursor(null);
       setState({ data: null, error: null, loading: true });
       setRevision((value) => value + 1);
-      if (command.projectId) await navigate({to:"/app/projects/$projectId",params:{projectId:command.projectId}});
+      if (command.projectId) await navigate({
+        to: "/app/projects/$projectId",
+        params: { projectId: command.projectId },
+        hash: command.projectUpdateId ? `update-${command.projectUpdateId}` : undefined,
+      });
       else if (command.documentId) await navigate({to:"/app/documents/$documentId",params:{documentId:command.documentId}});
       else if (command.identifier)
         await navigate({
@@ -213,15 +218,18 @@ export function useInbox(snoozed: boolean) {
       setRevision((value) => value + 1);
       notifications.refresh();
     },
-    read(id?: string, identifier?: string, documentId?: string | null, projectId?: string | null) {
+    read(item?: InboxItem) {
       return mutate({
-        key: id ?? "all",
-        url: id
-          ? `/api/notifications/${encodeURIComponent(id)}/read`
+        key: item?.id ?? "all",
+        url: item
+          ? `/api/notifications/${encodeURIComponent(item.id)}/read`
           : "/api/notifications/read-all",
         label: "Opening…",
         failure: "Unable to mark notifications read.",
-        identifier,documentId,projectId,
+        identifier: item?.identifier,
+        documentId: item?.documentId,
+        projectId: item?.projectId,
+        projectUpdateId: item?.causes.includes("project_update") ? item.eventId : undefined,
       });
     },
     snooze(id: string, body: SnoozeChoice) {

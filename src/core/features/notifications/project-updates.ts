@@ -18,6 +18,7 @@ export function projectUpdateNotices(db: D1Database, updateId: string) {
   JOIN main.operators o ON o.workspace_id=p.workspace_id
   WHERE u.id=? AND o.id<>u.author_id AND ${activeRecipient}
     AND ${projectUpdateVisible('o','u.audience','p')}
+    AND NOT EXISTS(SELECT 1 FROM notification_type_mutes m WHERE m.operator_id=o.id AND m.kind='project_update')
     AND EXISTS(SELECT 1 FROM subject_subscriptions s WHERE s.operator_id=o.id AND (
       (s.subject_type='project' AND s.subject_id=p.id) OR
       (s.subject_type='initiative' AND s.subject_id IN(SELECT id FROM initiatives_for_project))

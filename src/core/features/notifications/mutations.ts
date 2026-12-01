@@ -1,7 +1,7 @@
 import { mutationDatabase } from "../auth/mutation-database";
 import { requireIssueAccess } from "../issues/access";
 import { SettingsError, settingsActor } from "../settings/repository";
-import type { NotificationKind } from "./schema";
+import type { InboxNotificationKind } from "./schema";
 export async function markRead(db: D1Database, actor: string, id?: string) {
   db = mutationDatabase(db, actor);
   const at = new Date().toISOString();
@@ -72,7 +72,7 @@ export async function changeSubscription(
 export async function changePreferences(
   db: D1Database,
   actor: string,
-  values: { emailEnabled?: boolean; mutedKinds?: NotificationKind[] },
+  values: { emailEnabled?: boolean; mutedKinds?: InboxNotificationKind[] },
 ) {
   db = mutationDatabase(db, actor);
   await settingsActor(db, actor);

@@ -48,7 +48,7 @@ export type IssueSubscription = { following: boolean; muted: boolean };
 export type NotificationPreferences = {
   emailEnabled: boolean;
   emailAvailable: boolean;
-  mutedKinds: NotificationKind[];
+  mutedKinds: InboxNotificationKind[];
   mutedIssues: { identifier: string; title: string }[];
   deliveries: {
     id: string;

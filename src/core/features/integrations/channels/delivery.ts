@@ -33,6 +33,9 @@ export async function channelMatches(env:WorkerBindings,workspace:string,id:stri
   if(channel.scope!=='project'||channel.object_id!==event.projectId)return false;
   return Boolean(await env.DB.prepare(`SELECT 1 FROM project_updates u
    JOIN projects p ON p.id=u.project_id
+   JOIN operators author ON author.id=u.author_id AND author.workspace_id=p.workspace_id AND author.removed_at IS NULL
+   JOIN vector_auth_operators mapping ON mapping.operator_id=author.id
+   JOIN oa_operators native ON native.id=mapping.auth_id AND native.status='active'
    JOIN vector_channel_bindings b ON b.object_id=p.id AND b.workspace_id=p.workspace_id
    WHERE u.id=? AND p.id=? AND p.workspace_id=? AND b.destination_id=?
     AND b.scope='project' AND b.suspended_reason IS NULL

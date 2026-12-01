@@ -11,7 +11,7 @@ import { requireOperator } from "../auth/service";
 import { operatorProjectionAdmitted } from "../auth/projection-admission";
 import { settingsActor, SettingsError } from "../settings/repository";
 import { IssueAccessError } from "../issues/access";
-import { notificationKinds } from "./schema";
+import { inboxNotificationKinds } from "./schema";
 import { notificationEmailAvailable } from "./context";
 import { inbox, unreadCount, subscription, preferences } from "./read";
 import { markRead, changeSubscription, changePreferences } from "./mutations";
@@ -43,8 +43,8 @@ const preferenceSchema = z
       .refine((v) => new Set(v).size === v.length)
       .optional(),
     mutedKinds: z
-      .array(z.enum(notificationKinds))
-      .max(notificationKinds.length)
+      .array(z.enum(inboxNotificationKinds))
+      .max(inboxNotificationKinds.length)
       .refine((v) => new Set(v).size === v.length)
       .optional(),
   })

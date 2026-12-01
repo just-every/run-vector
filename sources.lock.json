@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "2a3bda0c3cfbd12fd00d0e8674b1c42f89586d243d9be614f2aef2c726973884",
+      "sha256": "96d8fa4af21b7b78a5489ce29282b8abbe91bf86180534fa4b39a168149eaf1b",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "b6a0e504e15c1e04ca84bcd0d53d8889c9c610ef9267372a0320981f875c7cf1",
+      "sha256": "e3cd866790fc86dcfdb31e7d14d8e3b7471089614a6cc5331d3cda22afc1c5ef",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "4f2f4a2de91bad030f28a05a13ec32ef89dc35a9daaef63aea885312db5fed67",
+      "sha256": "08c0589646f7ea53fe0354760072dbbe56df2822a328d1f022a4858f72504ec9",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -2038,7 +2038,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "afb4015e60dfc2d573e7efc65604368af4013e482a31562126439796dc24f4a4",
+      "sha256": "d6c0480738b2f2a7257460d51df9aa98ad3c1beb39f82f143c1b1d6454e2b076",
       "executable": false
     },
     "migrations/core/0001_data_spine.sql": {
@@ -2607,6 +2607,10 @@
     },
     "migrations/core/0142_project_updates.sql": {
       "sha256": "6f693c80b0045aec42c1fd2473e173399c22e4541f46d43534294c840e53debe",
+      "executable": false
+    },
+    "migrations/core/0143_project_update_mutes.sql": {
+      "sha256": "e20218a56089a44ac6a7f45dad40b014900a7cb0f5f0bca9ee1b556b6b80e9e1",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -5438,7 +5442,7 @@
       "executable": false
     },
     "src/core/features/integrations/channels/delivery.ts": {
-      "sha256": "de92920e32788bd0bbf5a1b943fa0ac065b75b73cec365236ae01d199a145ecd",
+      "sha256": "8df0cd42d37d41fe2a5e367d009c5fef93658826067d823a77c5c87fd71f83f1",
       "executable": false
     },
     "src/core/features/integrations/channels/initiative-approval.ts": {
@@ -6638,15 +6642,15 @@
       "executable": false
     },
     "src/core/features/notifications/mutations.ts": {
-      "sha256": "1e1ed4e4a1e31ad7d0687276576a233f2ec98e8dc43ca742dbf4e440a85e7533",
+      "sha256": "c447a2f11c9475dd6971f7ffc0b6650c36d070cc99d4b0ede63aec89e5eb7175",
       "executable": false
     },
     "src/core/features/notifications/project-updates.ts": {
-      "sha256": "5c7893c2dd7e71a9a2e3ed9f45ebbd41de4c1f79585b814e5fcdcdbbaeb5db81",
+      "sha256": "63ab52e8d459bffa407a5b8a5de181f710bf3d848cd43f7c1170d263cb7ed7a6",
       "executable": false
     },
     "src/core/features/notifications/read.ts": {
-      "sha256": "f14b250de51b34105c46d44d79ff3b10e2f1a5826207a47d684fa35f5e3d350f",
+      "sha256": "68559428d629f2a7e432e6c181b0baca47fe8470b3fb26e5dd2e206e256a4343",
       "executable": false
     },
     "src/core/features/notifications/removal.ts": {
@@ -6654,11 +6658,11 @@
       "executable": false
     },
     "src/core/features/notifications/routes.ts": {
-      "sha256": "d47b4c86ef833fb2233a661f9fe09420dd2df0e7aa03ddc0b477d24702f2d436",
+      "sha256": "66746c92c8cb95054562d5f0c45b934d8c394c8405ba613554b1d717fe2a4ef6",
       "executable": false
     },
     "src/core/features/notifications/schema.ts": {
-      "sha256": "0a69dbb1a101a37e990553017b47270be99e3d4484b6f8b783c7164a004417e5",
+      "sha256": "0c15d9d9ebc0d332a32f692865b4d8b9939f54303b7dcfbd563f9e6ec5e8007b",
       "executable": false
     },
     "src/core/features/notifications/status-removal.ts": {
@@ -6682,7 +6686,7 @@
       "executable": false
     },
     "src/core/features/notifications/ui/data.ts": {
-      "sha256": "f16ec1e8bd447f101b5ec3a98e78317b1f07494a0899ce1be298b44f0b49d52f",
+      "sha256": "186162735d152ae84224691786975b96a86519aefc9d758b7ae1223d5353eab3",
       "executable": false
     },
     "src/core/features/notifications/ui/event-description.ts": {
@@ -6698,7 +6702,7 @@
       "executable": false
     },
     "src/core/features/notifications/ui/inbox-page.tsx": {
-      "sha256": "e3be01b76501e90ae4192bd174417aa659a3a98819e8390b92456e8982f23cc2",
+      "sha256": "a43db34a6387e3eb9dcdbac756e0a4275801124734c1d7e44b3b34ccd217e743",
       "executable": false
     },
     "src/core/features/notifications/ui/inbox-row.tsx": {
@@ -6750,7 +6754,7 @@
       "executable": false
     },
     "src/core/features/notifications/ui/notifications-panel.tsx": {
-      "sha256": "214150f12687f6d40fcd0b682faaa08939f2c138042e1edcb1c77c0df810f374",
+      "sha256": "0e2cbcaf753e8b66dd483564d6cc97a122a535496def72792c1756f98ddaa751",
       "executable": false
     },
     "src/core/features/notifications/ui/notifications.css": {
@@ -6766,7 +6770,7 @@
       "executable": false
     },
     "src/core/features/notifications/ui/use-inbox.ts": {
-      "sha256": "a38efcab29af8336ed7eda0b8f4820e9194f9d75e782a1143c4110528f59900a",
+      "sha256": "bb5d7abe2923149566c482a1e6f5e00c16f4a5b18bb5f441c0aa352f4b1f8518",
       "executable": false
     },
     "src/core/features/notifications/ui/use-personal-reminders.ts": {
@@ -9138,7 +9142,7 @@
       "executable": false
     },
     "tests/e2e/project-updates-runtime.mjs": {
-      "sha256": "db06156efe4e9a76997417644e8644e067f4d5f3c7ad880c2a0f4f7f491a08bd",
+      "sha256": "fa757b49e69ab6aebacd0276478cae3b41a9c5675658352934e49b7b122afed0",
       "executable": false
     },
     "tests/e2e/public-development.mjs": {
@@ -9658,7 +9662,7 @@
       "executable": false
     },
     "tests/worker/data-http.test.ts": {
-      "sha256": "d8d496424b89e99a866bb981c7a3c163135942253884e156f061b882c0bf7825",
+      "sha256": "407197897570214626ff38f5ea2abef9f54d1e3453bb3bc629341745d464d871",
       "executable": false
     },
     "tests/worker/data-import-atomic.test.ts": {
@@ -10082,7 +10086,7 @@
       "executable": false
     },
     "tests/worker/project-updates.test.ts": {
-      "sha256": "7acba995e41f458e6192ff6d5824b7ce516409711b75de158ca8299aab891ae5",
+      "sha256": "99163d53dde392622474b2aff8389f712dad973a37dfd423351862d5fee235bd",
       "executable": false
     },
     "tests/worker/recovery.test.ts": {
