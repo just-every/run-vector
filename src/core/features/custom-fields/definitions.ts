@@ -26,15 +26,18 @@ export async function createField(db: D1Database, actor: string, teamId: string,
   await activeTeam(ctx, teamId)
   await availableName(ctx, teamId, input.name)
   const id = createUlid(new Date(ctx.at))
-  const options = input.options.map((option, position) => ({ id: createUlid(new Date(ctx.at)), name: option.name, position }))
+  const options = input.type === 'single_select'
+    ? input.options.map((option, position) => ({ id: createUlid(new Date(ctx.at)), name: option.name, position }))
+    : []
+  const unit = input.type === 'number' ? input.unit ?? null : null
   await commit(ctx, [
     guard(ctx.db, fence.sql, ...fence.values),
     guard(ctx.db, 'EXISTS(SELECT 1 FROM main.teams WHERE id=? AND workspace_id=? AND archived_at IS NULL)', teamId, ctx.workspace),
-    ctx.db.prepare('INSERT INTO custom_field_definitions(id,workspace_id,team_id,name,description,type,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)')
-      .bind(id, ctx.workspace, teamId, input.name, input.description, input.type, ctx.at, ctx.at),
+    ctx.db.prepare('INSERT INTO custom_field_definitions(id,workspace_id,team_id,name,description,type,created_at,updated_at,unit) VALUES(?,?,?,?,?,?,?,?,?)')
+      .bind(id, ctx.workspace, teamId, input.name, input.description, input.type, ctx.at, ctx.at, unit),
     ...options.map(option => ctx.db.prepare(insertOption).bind(option.id, id, option.name, option.position, ctx.at, ctx.at)),
     ...audit(ctx, 'custom_field.created', id, input.name, null,
-      { teamId, name: input.name, description: input.description, type: input.type, options: options.map(({ id, name }) => ({ id, name })) }),
+      { teamId, name: input.name, description: input.description, type: input.type, unit, options: options.map(({ id, name }) => ({ id, name })) }),
   ])
   return id
 }
@@ -48,6 +51,7 @@ export async function updateField(db: D1Database, actor: string, teamId: string,
   const field = await ctx.db.prepare('SELECT id,name,description,type,version FROM custom_field_definitions WHERE id=? AND team_id=?').bind(fieldId, teamId).first<Stored>()
   if (!field) throw new SettingsError('not_found', 'Field is unavailable.', 404)
   if (field.version !== input.expectedVersion) throw new SettingsError('stale_field', 'This field changed. Reload it before saving again.', 409)
+  if (input.options && field.type !== 'single_select') throw new SettingsError('invalid_request', 'Only single-select fields have options.', 400)
   const stored = (await ctx.db.prepare('SELECT id,name,position FROM custom_field_options WHERE field_id=? ORDER BY position,id').bind(fieldId)
     .all<{ id: string; name: string; position: number }>()).results
   const options = input.options ? planOptions(stored, input.options) : { renamed: [], added: [] }

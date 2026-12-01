@@ -1,4 +1,5 @@
 import { it } from 'vitest'
+import { scalarFieldValues } from './custom-field-scalars'
 import { severityDefinitions, severityValues } from './custom-fields-journey'
 import { severityArchive, severityWriters } from './custom-fields-writers'
 import { roleWorkspace } from './role-fixture'
@@ -8,5 +9,6 @@ it('[FIELD-001 ISSUE-023 ROLE-001 ROLE-009] a team Severity field is defined by 
   const fields = await severityDefinitions(w)
   const values = await severityValues(w, fields)
   const created = await severityWriters(w, fields.severity, fields.other, values.issue, values.legacy)
-  await severityArchive(w, [values.issue.id, created.id])
+  const copied = await scalarFieldValues(w, fields.other)
+  await severityArchive(w, [values.issue.id, created.id, copied])
 }, 240_000)

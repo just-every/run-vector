@@ -5,6 +5,7 @@ import { useHydrated } from "../../../app/initial-resources";
 import type { StreamOptions } from "../../streams/ui/data";
 import { issueDetailSchema, type IssueDetailData } from "./data";
 import { IssueFieldPicker, fieldValues, withFieldValue } from "../../custom-fields/ui/issue-field-picker";
+import { IssueFieldInput } from "../../custom-fields/ui/issue-field-input";
 
 export function IssueProperties({
   issue: suppliedIssue,
@@ -29,7 +30,7 @@ export function IssueProperties({
   const [conflict, setConflict] = useState(false);
   const change = (field: string, value: string) => save({ [field]: value || null });
   async function save(body: Record<string, unknown>) {
-    if (busy || conflict) return;
+    if (busy || conflict) return false;
     setBusy(true);
     setError("");
     try {
@@ -47,6 +48,7 @@ export function IssueProperties({
       );
       setReceipt(updated);
       onRefresh(updated);
+      return true;
     } catch (e) {
       const stale = e instanceof ApiError && e.status === 409;
       setConflict(stale);
@@ -57,6 +59,7 @@ export function IssueProperties({
             ? e.message
             : "The change could not be saved.",
       );
+      return false;
     } finally {
       setBusy(false);
     }
@@ -185,15 +188,16 @@ export function IssueProperties({
       {picker("Milestone", "milestoneId", issue.milestoneId ?? "",
         options?.milestones.filter(item => item.projectId === issue.project?.id) ?? [],
         "No milestone", !issue.project)}
-      {issue.fields.map((field) => (
-        <IssueFieldPicker
-          key={field.id}
-          field={field}
-          value={values?.[field.id]}
-          disabled={!writable || !hydrated || busy || conflict || !values}
-          onChange={(optionId) => values && void save({ customFields: withFieldValue(values, field.id, optionId) })}
-        />
-      ))}
+      {issue.fields.map((field) => {
+        const props = { field, value: values?.[field.id], disabled: !writable || !hydrated || busy || conflict || !values };
+        const saveValue = (value: string | number | null) => values
+          ? save({ customFields: withFieldValue(values, field.id, value) })
+          : Promise.resolve(false);
+        const key = `${issue.identifier}:${field.id}`;
+        return field.type === "single_select"
+          ? <IssueFieldPicker key={key} {...props} onChange={value => void saveValue(value)} />
+          : <IssueFieldInput key={key} {...props} onSave={saveValue} />;
+      })}
       {error ? (
         <p role="alert">
           {error}{" "}

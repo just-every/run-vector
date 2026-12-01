@@ -1,4 +1,5 @@
 import type { StreamOptions } from "../../streams/ui/data";
+import type { CustomField } from "../../custom-fields/schema";
 
 // History rows say what changed: each stored before/after pair becomes
 // "Status: Backlog → In progress". Long text fields only say they were edited;
@@ -36,16 +37,21 @@ const FIELDS: Record<string, { label: string; show?: (value: unknown, options: S
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
-/** A typed team field (FIELD-001) whose stored values are option identities. */
-type TypedField = { id: string; name: string; options: Named[] };
-/** Each typed field that changed reads "Severity: Minor → Critical", by the
- * option's current name; any other custom-field key is only said to be edited. */
+type TypedField = Pick<CustomField, "id" | "name" | "type" | "unit" | "options">;
+function customFieldValue(field: TypedField, value: unknown) {
+  if (field.type === "single_select") return name(field.options, value, "None", "a removed option");
+  if (field.type === "text" && typeof value === "string") return `“${value}”`;
+  if (field.type === "number" && typeof value === "number") return field.unit ? `${value} ${field.unit}` : String(value);
+  return "None";
+}
+
+/** Display typed changes using field labels, current option names and units. */
 function customFieldChanges(previous: unknown, next: unknown, fields: TypedField[]): Change[] {
   const before = record(previous), after = record(next);
   const typed = fields.filter((field) => before[field.id] !== after[field.id]).map((field) => ({
     field: field.name,
-    from: name(field.options, before[field.id], "None", "a removed option"),
-    to: name(field.options, after[field.id], "None", "a removed option"),
+    from: customFieldValue(field, before[field.id]),
+    to: customFieldValue(field, after[field.id]),
   }));
   const untyped = [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .some((key) => !fields.some((field) => field.id === key) && JSON.stringify(before[key]) !== JSON.stringify(after[key]));

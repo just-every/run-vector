@@ -1,7 +1,7 @@
 import type { CreateIssueInput } from "./input";
 import { IssueMutationError } from "./errors";
 import { isMutationAccessError } from "../auth/mutation-database";
-import { currentFieldValues } from "../custom-fields/validation";
+import { currentFieldValues, type CheckedFieldValues } from "../custom-fields/validation";
 
 export function creationGuard(
   db: D1Database,
@@ -9,7 +9,7 @@ export function creationGuard(
   workspace: string,
   teamId: string,
   statusId: string,
-  input: Pick<CreateIssueInput, "projectId" | "cycleId" | "labelIds"> & { milestoneId?: string | null; fieldValues?: Record<string, string> },
+  input: Pick<CreateIssueInput, "projectId" | "cycleId" | "labelIds"> & { milestoneId?: string | null; fieldValues?: CheckedFieldValues },
   category: string,
   allocatedPrefix: string,
 ) {
@@ -51,7 +51,7 @@ export function creationGuard(
     );
     values.push(id, workspace);
   }
-  // FIELD-001: typed values admitted before the write must still be this team's options.
+  // FIELD-001: typed values admitted before the write must still fit this team's fields.
   if (input.fieldValues && Object.keys(input.fieldValues).length) {
     conditions.push(currentFieldValues("?"));
     values.push(JSON.stringify(input.fieldValues), teamId);

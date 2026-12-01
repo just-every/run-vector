@@ -1,7 +1,7 @@
 import { customFieldSchema, type CustomField } from './schema'
 
-type Row = { id: string; team_id: string; name: string; description: string; type: string; version: number; option_id: string | null; option_name: string | null }
-const columns = 'd.id,d.team_id,d.name,d.description,d.type,d.version,o.id AS option_id,o.name AS option_name'
+type Row = { id: string; team_id: string; name: string; description: string; type: CustomField['type']; unit: string | null; version: number; option_id: string | null; option_name: string | null }
+const columns = 'd.id,d.team_id,d.name,d.description,d.type,d.unit,d.version,o.id AS option_id,o.name AS option_name'
 const order = 'ORDER BY d.name COLLATE NOCASE,d.id,o.position,o.id'
 
 /** Every visible team's fields. Unqualified tables follow the reader's current
@@ -18,9 +18,9 @@ export function issueFieldsStatement(db: D1Database, issueId: string) {
 }
 
 export function fieldProjection(rows: readonly unknown[]): CustomField[] {
-  const fields = new Map<string, { id: string; teamId: string; name: string; description: string; type: string; version: number; options: { id: string; name: string }[] }>()
+  const fields = new Map<string, CustomField>()
   for (const row of rows as Row[]) {
-    const field = fields.get(row.id) ?? { id: row.id, teamId: row.team_id, name: row.name, description: row.description, type: row.type, version: row.version, options: [] }
+    const field = fields.get(row.id) ?? { id: row.id, teamId: row.team_id, name: row.name, description: row.description, type: row.type, unit: row.unit, version: row.version, options: [] }
     if (row.option_id !== null) field.options.push({ id: row.option_id, name: String(row.option_name) })
     fields.set(row.id, field)
   }

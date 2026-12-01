@@ -23,7 +23,7 @@ import {
   validateLabels,
 } from "../issues/repository";
 import { IssueMutationError } from "../issues/errors";
-import { admitFieldValues, canonical, currentFieldValues } from "../custom-fields/validation";
+import { admitFieldValues, canonical, currentFieldValues, type CheckedFieldValues } from "../custom-fields/validation";
 import type { UpdateIssueInput } from "./routes";
 
 /** Only trusted feature services supply activity context; never request JSON. */
@@ -108,7 +108,7 @@ export async function planIssueUpdate(
     previous.milestoneId = issue.milestoneId;
   }
   // FIELD-001: the shared typed boundary; retained and untyped legacy values pass unchanged.
-  let fieldValues: Record<string, string> = {};
+  let fieldValues: CheckedFieldValues = {};
   if (input.customFields !== undefined) {
     const old = JSON.parse(issue.customFieldsJson);
     const admitted = await admitFieldValues(binding, issue.teamId, old, input.customFields);

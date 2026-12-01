@@ -3,19 +3,19 @@ import { z } from 'zod'
 const id = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/)
 const name = z.string().trim().min(1).max(120)
 const description = z.string().trim().max(2000)
-/** FIELD-001 ships team single-select fields first; the other types stay targets. */
-export const fieldTypes = ['single_select'] as const
+export const fieldTypes = ['single_select', 'text', 'number'] as const
+const unit = z.string().trim().min(1).max(40)
 const distinct = (options: { name: string }[]) =>
   new Set(options.map(option => option.name.toLocaleLowerCase())).size === options.length
 const options = <T extends z.ZodType<{ name: string }>>(option: T) =>
   z.array(option).min(1).max(50).refine(distinct, 'Option names must be unique.')
 
-export const fieldCreateSchema = z.object({
-  name,
-  description: description.default(''),
-  type: z.enum(fieldTypes),
-  options: options(z.object({ name }).strict()),
-}).strict()
+const definition = { name, description: description.default('') }
+export const fieldCreateSchema = z.discriminatedUnion('type', [
+  z.strictObject({ ...definition, type: z.literal('single_select'), options: options(z.strictObject({ name })) }),
+  z.strictObject({ ...definition, type: z.literal('text') }),
+  z.strictObject({ ...definition, type: z.literal('number'), unit: unit.optional() }),
+])
 
 /** Existing options are named by id, in their current order; new options have no id and go last. */
 export const fieldUpdateSchema = z.object({
@@ -33,6 +33,7 @@ export const customFieldSchema = z.object({
   name: z.string(),
   description: z.string(),
   type: z.enum(fieldTypes),
+  unit: unit.nullable(),
   version: z.number(),
   options: z.array(fieldOptionSchema),
 })
