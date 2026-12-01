@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { submittedFormSchema } from "../../request-forms/schema";
 
 const personSchema = z.object({ id: z.string(), name: z.string() });
 const issueBriefSchema = z.object({
@@ -25,6 +26,7 @@ const evidenceSchema = z.object({
   observedAt: z.string(),
   receivedAt: z.string(),
   summary: z.string(),
+  requestForm: submittedFormSchema.nullable(),
   measurements: z.record(z.string(), z.unknown()),
   assertions: z.record(z.string(), z.unknown()),
 });

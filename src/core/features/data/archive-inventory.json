@@ -99,7 +99,8 @@
     "customer_reports_json",
     "source_id",
     "source_record_id",
-    "source_revision_id"
+    "source_revision_id",
+    "request_form_json"
   ],
   "ik_batches": [
     "job_id",
@@ -2246,6 +2247,18 @@
     "state",
     "row_count",
     "error"
+  ],
+  "team_request_forms": [
+    "id",
+    "team_id",
+    "name",
+    "help_text",
+    "description_template",
+    "fields_json",
+    "published",
+    "version",
+    "created_at",
+    "updated_at"
   ],
   "issue_templates": [
     "id",

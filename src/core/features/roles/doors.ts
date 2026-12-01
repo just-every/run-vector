@@ -245,6 +245,10 @@ export const doors: Door[] = [
   // Archiving is not a team setting: only team owners, Owners and Admins archive (TEAM-003).
   { method: 'PATCH', path: '/settings/teams/:id', row: async request => await field(request, 'archived') !== undefined ? 'teams.archive' : 'teams.settings', teams: team('id') },
   { method: 'PUT', path: '/settings/teams/:id/housekeeping', row: 'teams.settings', teams: team('id') },
+  { method: 'GET', path: '/intake/forms', row: 'intake.create' },
+  { method: 'GET', path: '/settings/teams/:teamId/request-forms', row: 'teams.settings', teams: team('teamId') },
+  { method: 'POST', path: '/settings/teams/:teamId/request-forms', row: 'teams.settings', teams: team('teamId') },
+  { method: 'PUT', path: '/settings/teams/:teamId/request-forms/:formId', row: 'teams.settings', teams: team('teamId') },
   { method: 'GET', path: '/settings/teams/:teamId/email-intake', row: 'teams.settings', teams: team('teamId') },
   { method: 'PUT', path: '/settings/teams/:teamId/email-intake', row: 'teams.settings', teams: team('teamId') },
   { method: 'PUT', path: '/settings/teams/:teamId/email-intake/event-key', row: 'teams.settings', teams: team('teamId') },

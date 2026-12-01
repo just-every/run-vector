@@ -22,6 +22,7 @@ import {addReleaseRoutes} from '../features/releases/routes';
 import {releaseAuthority} from '../features/releases/authority';
 import { addGithubRuleRoutes } from '../features/integrations/github/rule-routes';
 import { addAuditRoutes } from '../features/audit/routes';
+import { addRequestFormRoutes } from '../features/request-forms/routes';
 import { addEmailIntakeRoutes } from '../features/email-intake/routes';
 import { readAdministration } from '../features/administration/read';
 import { addIssueCopyRoutes } from "../features/issue-copy/routes";
@@ -396,6 +397,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
 
   addSearchRoutes(app);
   addEmailIntakeRoutes(app);
+  addRequestFormRoutes(app);
   addIssueReferenceRoutes(app);
 
   addNotificationRoutes(app);

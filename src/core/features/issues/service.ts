@@ -7,6 +7,7 @@ import { duplicateRelationsStatement, duplicateRelationsProjection, type Duplica
 import { importedFromStatement, importedFromProjection, type ImportedFromRow } from '../data/import/issue-source';
 import { evidenceChanges,type EvidenceChange } from '../integrations/evidence-changes';
 import { parentRelationsStatement, parentRelationsProjection, type ParentRelationRow } from "../parents/projection";
+import { submittedFormSchema } from "../request-forms/schema";
 import { evidenceMetadataStatement, type EvidenceMetadata } from "../operator-intake/repository";
 import { categoryByStatus, projectHealthForIssue } from "../projects";
 import { loadWorkspaceSnapshot, type WorkspaceSnapshot } from "../streams";
@@ -74,6 +75,9 @@ export function enrichIssueDetail(
       sourceId:meta.source_id,sourceRecordId:meta.source_record_id,sourceRevisionId:meta.source_revision_id,
       actor: meta.actor,
       link: meta.link,
+      requestForm: meta.request_form_json === null ? null : submittedFormSchema.parse(
+        parsePersistedJson(meta.request_form_json, `evidence ${row.id} request form`),
+      ),
       customerReports: parsePersistedJson(
         meta.customer_reports_json,
         `evidence ${row.id} customer reports`,

@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_request_forms.sql",
+      "sha256": "6aacc0898b4444f71b5a1b3ed11caf3c3ccec12b65a350c0bb6c5c50da640cc8",
+      "sql": "CREATE TABLE team_request_forms (\n  id TEXT PRIMARY KEY,\n  team_id TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,\n  name TEXT NOT NULL,\n  help_text TEXT NOT NULL,\n  description_template TEXT NOT NULL,\n  fields_json TEXT NOT NULL CHECK(json_valid(fields_json)),\n  published INTEGER NOT NULL CHECK(published IN (0,1)),\n  version INTEGER NOT NULL DEFAULT 1 CHECK(version>0),\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\nCREATE INDEX team_request_forms_team_idx ON team_request_forms(team_id,name,id);\n\nALTER TABLE evidence_revisions ADD COLUMN request_form_json TEXT CHECK(json_valid(request_form_json));\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

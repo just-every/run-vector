@@ -12,6 +12,9 @@ import {
 } from "../issues/repository";
 import { IssueMutationError } from "../issues/errors";
 import type { OperatorIntakeInput } from "./input";
+import { guard, SettingsError } from "../administration/transaction";
+import { currentPublishedForm } from "../request-forms/repository";
+import type { SubmittedForm } from "../request-forms/schema";
 
 /** Identifier reservations survive failed persistence. Issue, evidence and
  * activity share one guarded batch and never target an archived team. */
@@ -21,6 +24,7 @@ export async function createOperatorIntake(
   input: OperatorIntakeInput,
   now = new Date(),
   onCommit?: (db: D1Database, created: { id: string; identifier: string }) => D1PreparedStatement[],
+  requestForm?: SubmittedForm,
 ) {
   db = mutationDatabase(db, actor);
   const orm = drizzle(db);
@@ -74,8 +78,8 @@ export async function createOperatorIntake(
     .prepare(
       `INSERT INTO evidence_revisions
     (id,issue_id,source_name,origin_kind,actor_operator_id,observed_at,received_at,summary,
-     link,measurements_json,customer_reports_json,assertions_json,created_at,updated_at)
-    SELECT ?,id,'Operator report','operator',?,?,?,?,?,?,?,'{}',?,? FROM issues WHERE id=?`,
+     link,measurements_json,customer_reports_json,assertions_json,request_form_json,created_at,updated_at)
+    SELECT ?,id,'Operator report','operator',?,?,?,?,?,?,?,'{}',?,?,? FROM issues WHERE id=?`,
     )
     .bind(
       evidenceId,
@@ -86,6 +90,7 @@ export async function createOperatorIntake(
       input.link,
       JSON.stringify(input.measurements),
       JSON.stringify(input.customerReports),
+      requestForm ? JSON.stringify(requestForm) : null,
       at,
       at,
       issueId,
@@ -117,9 +122,22 @@ export async function createOperatorIntake(
     );
   const event = { id: activityId, issueId, actor, at };
   const triage = await triageCreationStatements(db,event,team.id);
+  const formVersion = requestForm && [team.id, requestForm.id, requestForm.version] as const;
+  const formGuard = formVersion ? [guard(db, `EXISTS(${currentPublishedForm})`, ...formVersion)] : [];
   let result;
-  try { result = await db.batch<{ id: string }>([creationGuard(db,actor,team.workspaceId,team.id,status.id,{projectId:null,cycleId:null,labelIds:[]},status.category,allocation.prefix),issue,evidence,activity,...triage,...followStatements(db,event,[actor]),...mentionStatements(db,event,input.description),...issueReferenceStatements(db,event,input.description),...finalizeEvent(db,event),...(onCommit?.(db,{id:issueId,identifier}) ?? [])]); }
-  catch (error) { return creationError(db,team.id,error,true); }
+  try {
+    result = await db.batch<{ id: string }>([
+      creationGuard(db, actor, team.workspaceId, team.id, status.id, { projectId: null, cycleId: null, labelIds: [] }, status.category, allocation.prefix),
+      issue, ...formGuard, evidence, activity, ...triage, ...followStatements(db, event, [actor]),
+      ...mentionStatements(db, event, input.description), ...issueReferenceStatements(db, event, input.description),
+      ...finalizeEvent(db, event), ...(onCommit?.(db, { id: issueId, identifier }) ?? []),
+    ]);
+  } catch (error) {
+    if (formVersion && /malformed JSON/.test(String(error)) &&
+        !await db.prepare(currentPublishedForm).bind(...formVersion).first())
+      throw new SettingsError('form_changed', 'This request form changed. Choose it again before submitting.', 409);
+    return creationError(db, team.id, error, true);
+  }
   // The indexed issue insert returns its own identity independently of trigger writes.
   if (result[1].results.length !== 1 || result[1].results[0].id !== issueId)
     throw new IssueMutationError(
@@ -136,12 +154,13 @@ export type EvidenceMetadata = {
   actor: string | null;
   link: string | null;
   customer_reports_json: string;
+  request_form_json: string | null;
   source_id:string|null;source_record_id:string|null;source_revision_id:string|null;
 };
 export function evidenceMetadataStatement(db: D1Database, issueId: string) {
   return db
       .prepare(
-        `SELECT e.id,e.origin_kind,e.actor_operator_id,o.name AS actor,e.link,e.customer_reports_json,e.source_id,e.source_record_id,e.source_revision_id
+        `SELECT e.id,e.origin_kind,e.actor_operator_id,o.name AS actor,e.link,e.customer_reports_json,e.request_form_json,e.source_id,e.source_record_id,e.source_revision_id
     FROM evidence_revisions e LEFT JOIN operators o ON o.id=e.actor_operator_id WHERE e.issue_id=?`,
       )
       .bind(issueId);
