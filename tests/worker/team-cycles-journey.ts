@@ -63,6 +63,13 @@ export async function teamCyclesPermissions(w: Awaited<ReturnType<typeof roleWor
     for(const actor of [w.people.owner,w.admin,w.lead,w.member,w.guest,viewer]) {
       const before=await snapshot(['teams','cycles','team_cycle_schedules','cycle_snapshots','issues','audit_records','administration_audit_details']);
       const allowed=actor!==w.guest&&actor!==viewer&&(actor!==w.member||permission==='all_members');
+      const scale=await actor.call(path,'PATCH',{estimateScale:'fibonacci'});
+      expect(scale.status).toBe(allowed?200:403);
+      if (allowed) {
+        const stored=(await scale.json() as Fixture['initial']).teams.find(t=>t.id===w.team.id);
+        expect(stored?.estimateScale).toBe('fibonacci');
+        expect((await w.call(path,'PATCH',{estimateScale:'points'})).status).toBe(200);
+      }
       const response=await actor.call(path,'PATCH',{cyclesEnabled:false});
       expect(response.status,await response.clone().text()).toBe(allowed?200:403);
       if(!allowed)expect(await snapshot(['teams','cycles','team_cycle_schedules','cycle_snapshots','issues','audit_records','administration_audit_details'])).toEqual(before);

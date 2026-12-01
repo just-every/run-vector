@@ -1036,7 +1036,8 @@
     "parent_team_id",
     "workflow_inherited",
     "permissions_inherited",
-    "hierarchy_version"
+    "hierarchy_version",
+    "estimate_scale"
   ],
   "vector_auth_operators": [
     "auth_id",

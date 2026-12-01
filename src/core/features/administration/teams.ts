@@ -1,3 +1,4 @@
+import type { EstimateScale } from "../../shared/estimate-scale";
 import { hierarchy, hierarchyAuthority, hierarchyFence, validHierarchy, type HierarchyTeam } from "../sub-teams/hierarchy";
 import { workflowRows, workflowDescendantWrites, statusFence } from "../sub-teams/workflow";
 import { z } from "zod";
@@ -23,6 +24,7 @@ type Team = {
   name: string;
   identifier_prefix: string;
   archived_at: string | null;
+  estimate_scale: EstimateScale;
   cycles_enabled: number;
   auto_cycle_started: number;
   auto_cycle_completed: number;
@@ -108,6 +110,7 @@ export async function updateTeam(
   const ctx = await administrationContext(db, actor),
     old = await ownedRow<Team>(ctx, "teams", id);
   const next = {
+    estimateScale: input.estimateScale ?? old.estimate_scale,
     cyclesEnabled: input.cyclesEnabled ?? Boolean(old.cycles_enabled),
     autoCycleStarted: input.autoCycleStarted ?? Boolean(old.auto_cycle_started),
     autoCycleCompleted: input.autoCycleCompleted ?? Boolean(old.auto_cycle_completed),
@@ -123,19 +126,19 @@ export async function updateTeam(
   await commit(ctx, [
     guard(
       ctx.db,
-      "EXISTS(SELECT 1 FROM teams WHERE id=? AND workspace_id=? AND name=? AND identifier_prefix=? AND archived_at IS ? AND auto_cycle_started=? AND auto_cycle_completed=? AND cycles_enabled=?)",
+      "EXISTS(SELECT 1 FROM teams WHERE id=? AND workspace_id=? AND name=? AND identifier_prefix=? AND archived_at IS ? AND auto_cycle_started=? AND auto_cycle_completed=? AND cycles_enabled=? AND estimate_scale=?)",
       id,
       ctx.workspace,
       old.name,
       old.identifier_prefix,
       old.archived_at,
-      old.auto_cycle_started, old.auto_cycle_completed, old.cycles_enabled,
+      old.auto_cycle_started, old.auto_cycle_completed, old.cycles_enabled, old.estimate_scale,
     ),
     ctx.db
       .prepare(
-        "UPDATE teams SET name=?,identifier_prefix=?,archived_at=?,auto_cycle_started=?,auto_cycle_completed=?,cycles_enabled=?,updated_at=? WHERE id=?",
+        "UPDATE teams SET name=?,identifier_prefix=?,archived_at=?,auto_cycle_started=?,auto_cycle_completed=?,cycles_enabled=?,estimate_scale=?,updated_at=? WHERE id=?",
       )
-      .bind(next.name, next.identifierPrefix, next.archivedAt, Number(next.autoCycleStarted), Number(next.autoCycleCompleted), Number(next.cyclesEnabled), ctx.at, id),
+      .bind(next.name, next.identifierPrefix, next.archivedAt, Number(next.autoCycleStarted), Number(next.autoCycleCompleted), Number(next.cyclesEnabled), next.estimateScale, ctx.at, id),
     ...audit(
       ctx,
       "team.updated",
@@ -145,6 +148,7 @@ export async function updateTeam(
         name: old.name,
         identifierPrefix: old.identifier_prefix,
         archivedAt: old.archived_at,
+        estimateScale: old.estimate_scale,
         cyclesEnabled: Boolean(old.cycles_enabled),
         autoCycleStarted: Boolean(old.auto_cycle_started),
         autoCycleCompleted: Boolean(old.auto_cycle_completed),

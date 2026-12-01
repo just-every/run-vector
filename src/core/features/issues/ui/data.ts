@@ -1,3 +1,4 @@
+import { estimateScales } from "../../../shared/estimate-scale";
 import { z } from "zod";
 
 const personSchema = z.object({ id: z.string(), name: z.string() });
@@ -50,6 +51,7 @@ export const issueDetailSchema = z.object({
     id: z.string(),
     name: z.string(),
     identifierPrefix: z.string(),
+    estimateScale: z.enum(estimateScales),
   }),
   assignee: personSchema.nullable(),
   project: z

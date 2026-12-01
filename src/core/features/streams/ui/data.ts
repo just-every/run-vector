@@ -1,3 +1,4 @@
+import { estimateScales } from "../../../shared/estimate-scale";
 import { z } from 'zod'
 import {
   workspaceOptionsSchema,
@@ -26,6 +27,7 @@ export const streamItemSchema = z.object({
     id: z.string(),
     name: z.string(),
     identifierPrefix: z.string(),
+    estimateScale: z.enum(estimateScales),
   }),
   primaryReason: z.string(),
   contextReasons: z.array(z.string()),

@@ -1,3 +1,4 @@
+import { TeamEstimateScale } from './team-estimate-scale';
 import type { Administration } from '../../../administration/schema';
 import { IssueTemplateSettings } from '../../../issue-templates/controls';
 import { teamAccess } from '../team-access';
@@ -15,6 +16,7 @@ export function TeamPlanning({ data, team }: { data: Administration; team: Admin
   const access = teamAccess(data, team);
   const open = !team.archivedAt;
   return <div className="team-planning">
+    <TeamEstimateScale team={team} editable={access.settings && open} />
     <TeamCyclesSwitch team={team} editable={access.settings && open} />
     {team.cyclesEnabled && <TeamSchedule data={data} team={team} editable={access.planning && open} />}
     <TeamAutoAdd team={team} editable={access.settings && open} />

@@ -251,6 +251,7 @@ export function buildIssueDetail(
       id: team.id,
       name: team.name,
       identifierPrefix: team.identifierPrefix,
+      estimateScale: team.estimateScale,
     },
     assignee: assignee && { id: assignee.id, name: assignee.name, suspended: assignee.suspendedAt !== null },
     project: project && {

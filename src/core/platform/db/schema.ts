@@ -1,3 +1,4 @@
+import { estimateScales } from '../../shared/estimate-scale'
 import {
   index,
   integer,
@@ -51,6 +52,7 @@ export const teams = sqliteTable('teams', {
   hierarchyVersion: integer('hierarchy_version').notNull().default(1),
   isPrivate: integer('is_private', { mode: 'boolean' }).notNull().default(false),
   archivedAt: text('archived_at'),
+  estimateScale: text('estimate_scale', { enum: estimateScales }).notNull().default('points'),
   cyclesEnabled: integer('cycles_enabled', { mode: 'boolean' }).notNull().default(true),
   ...timestamps,
 }, (table) => [

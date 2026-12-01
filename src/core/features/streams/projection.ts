@@ -1,3 +1,4 @@
+import type { EstimateScale } from "../../shared/estimate-scale";
 import {
   categoryByStatus,
   dateInTimezone,
@@ -44,7 +45,7 @@ export type StreamItem = {
   project: { id: string; name: string; health: string } | null;
   milestoneId: string | null;
   milestone: { id: string; name: string; projectId: string } | null;
-  team: { id: string; name: string; identifierPrefix: string };
+  team: { id: string; name: string; identifierPrefix: string; estimateScale: EstimateScale };
   primaryReason: PrimaryReason;
   contextReasons: ContextReason[];
 };
@@ -312,6 +313,7 @@ function toStreamItem(
       id: team.id,
       name: team.name,
       identifierPrefix: team.identifierPrefix,
+      estimateScale: team.estimateScale,
     },
     primaryReason,
     contextReasons: contextReasons(snapshot, issue, now).filter(

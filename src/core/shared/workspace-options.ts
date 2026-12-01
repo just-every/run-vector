@@ -1,3 +1,4 @@
+import { estimateScales } from './estimate-scale'
 import { z } from 'zod'
 import { roles } from '../features/roles/matrix'
 
@@ -13,6 +14,7 @@ export const workspaceOptionsSchema = z.object({
       id: z.string(),
       name: z.string(),
       identifierPrefix: z.string(),
+      estimateScale: z.enum(estimateScales),
       cyclesEnabled: z.boolean(),
     }),
   ),

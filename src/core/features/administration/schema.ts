@@ -1,3 +1,4 @@
+import { estimateScales } from "../../shared/estimate-scale";
 import { roles } from "../roles/matrix";
 import { projectColor, projectIcon } from "../projects/appearance";
 import {
@@ -47,7 +48,7 @@ export const teamCreateSchema = z
   .strict();
 export const teamUpdateSchema = teamCreateSchema.omit({createSlackChannel:true,isPrivate:true,parentTeamId:true})
   .partial()
-  .extend({ archived: z.boolean().optional(), cyclesEnabled: z.boolean().optional(), autoCycleStarted: z.boolean().optional(), autoCycleCompleted: z.boolean().optional() })
+  .extend({ archived: z.boolean().optional(), estimateScale: z.enum(estimateScales).optional(), cyclesEnabled: z.boolean().optional(), autoCycleStarted: z.boolean().optional(), autoCycleCompleted: z.boolean().optional() })
   .strict()
   .refine((v) => Object.keys(v).length > 0);
 export const statusCreateSchema = z
@@ -177,6 +178,7 @@ export const administrationSchema = z.object({
       workflowInherited: z.boolean(),
       permissionsInherited: z.boolean(),
       hierarchyVersion: z.number().int(),
+      estimateScale: z.enum(estimateScales),
       cyclesEnabled: z.boolean(),
       autoCycleStarted: z.boolean(),
       autoCycleCompleted: z.boolean(),
