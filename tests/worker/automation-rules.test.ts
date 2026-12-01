@@ -132,8 +132,8 @@ it('[AUTO-002 ROLE-002] rule Settings conceals private-team Slack destinations u
 it('[AUTO-002] applies a priority-only team rule once without a Slack connection or delivery intent', async () => {
   const { people: { owner }, team } = await roleWorkspace();
   const api = `/settings/teams/${team.id}/automation-rules`;
-  const labels = await json(owner.call('/settings/labels','POST',{name:'Security',color:'#992222'}));
-  const labelId = labels.labels.find((label: {name: string}) => label.name === 'Security').id;
+  const labels = await json(owner.call('/settings/labels','POST',{name:'Escalation required',color:'#992222'}));
+  const labelId = labels.labels.find((label: {name: string}) => label.name === 'Escalation required').id;
   const draft = {name:'Escalate Security',labelId,priority:'urgent',monthlyBudget:10,enabled:true};
   const issue = await json(owner.call('/issues','POST',{teamId:team.id,title:'Review access',priority:'low',labelIds:[labelId]}),201);
   const preview = await json(owner.call(api+'/dry-run','POST',draft));

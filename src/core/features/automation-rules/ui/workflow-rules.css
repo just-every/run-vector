@@ -1,0 +1,37 @@
+.workflow-rules {
+  margin-block: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.workflow-rules article {
+  border-top: 1px solid var(--app-line);
+  padding-top: 1rem;
+}
+.workflow-rules h3,
+.workflow-rules h4 {
+  margin-block: 0.5rem;
+}
+.workflow-rules p {
+  margin-block: 0.25rem;
+}
+.workflow-rules ol {
+  display: grid;
+  gap: 0.75rem;
+}
+.workflow-rule-fields {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  max-width: 30rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.workflow-rule-fields legend {
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+.workflow-rule-fields input[type='number'] {
+  width: 8rem;
+  min-height: 44px;
+  font: inherit;
+}

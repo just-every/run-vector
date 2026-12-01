@@ -36,7 +36,11 @@ export async function readRules(db: D1Database, actor: string, teamId: string | 
   await ruleAuthority(db,actor,teamId);
   // A visible team's saved rule may still point at a now-private destination.
   const visibleDestinations = new Set(destinations.map(destination => destination.id));
-  return { rules: rules.map(rule => ({ ...rule, destination_id: visibleDestinations.has(rule.destination_id) ? rule.destination_id : null })), labels, destinations };
+  const visibleRules = rules.map(rule => {
+    const unavailable = rule.destination_id !== null && !visibleDestinations.has(rule.destination_id);
+    return { ...rule, destinationUnavailable: unavailable, destination_id: unavailable ? null : rule.destination_id };
+  });
+  return { rules: visibleRules, labels, destinations };
 }
 export async function saveRule(db: D1Database, actor: string, teamId: string | null, id: string | null, input: RuleInput, expectedVersion: number) {
   const access = await ruleAuthority(db,actor,teamId), ctx = await administrationContext(db,actor);
@@ -85,5 +89,5 @@ export async function readRunLog(db: D1Database, actor: string, teamId: string |
     JOIN issues i ON i.id=run.issue_id JOIN teams t ON t.id=i.team_id
     WHERE r.id=? AND ${ownerReadsIssue.replaceAll('r.owner_operator_id','?')} ORDER BY run.created_at DESC,run.id DESC LIMIT 100`).bind(id,actor).all()).results;
   await ruleAuthority(db,actor,teamId);
-  return { runs: rows };
+  return { runs: rows.map(row => ({ ...row, changes: JSON.parse(String(row.changes_json)) })) };
 }

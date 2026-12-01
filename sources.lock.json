@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "bd7707d0bbad22a2026bcd9e89e2839831b9d0339e7e3b7775baafa3ca4b1a00",
+      "sha256": "b83e2bd9680ce7efcac85adadf3e6de13966161b2e59bccc424ee3912eaa8f4e",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "2a241a5b9bb28d1d40cc5ef9c0a8d1ab68fae2210ee1ec9016b2b0a80ac40762",
+      "sha256": "cdf7356b48a9d8f30c4e1bd8a87f0167b24508800dcdb9f743c24dd4816b135a",
       "executable": false
     },
     "DEMO.md": {
@@ -566,7 +566,7 @@
       "executable": false
     },
     "docs/AUTOMATION-RULES.md": {
-      "sha256": "d576716f1103a62148393ef012c72b06cf50ce7a5af72ec9a426234a7a0c67f6",
+      "sha256": "5d0a9e334fa1cbb8604dee7d39262d5f38f08f49096440a59007c4635cdb8e53",
       "executable": false
     },
     "docs/BASE-ADOPTION.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "ceb046d92913b18f98b82228f79dd416da39321f384a1a273b154f1968c780c5",
+      "sha256": "528c0ca6c036b06e6eef4ebb1a31ad4fc33e4b0e5226725dfb83f54226ce81af",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -2618,7 +2618,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "b32b0852a5c67f45c95dbbfc588f383fc3b91a45bdebf15d6684b719c7334cd9",
+      "sha256": "1e0773c7b5d53c5c65341e9eecee28fa8287afdad97d2584d3bee7b2afd97873",
       "executable": false
     },
     "pnpm-lock.yaml": {
@@ -4426,11 +4426,27 @@
       "executable": false
     },
     "src/core/features/automation-rules/settings.ts": {
-      "sha256": "aa71d75103108cdb956faab1801b294d03773792189a380fa1f353b029abcd12",
+      "sha256": "4b5d42b36722e3afea8ab072fe9db73e21b39f71f502e21732548e6ea9297ec0",
       "executable": false
     },
     "src/core/features/automation-rules/triggers.ts": {
       "sha256": "c1aa0b730e55d46987b0127bd77235b3d806236fe7774ae61ff89d055a7669c5",
+      "executable": false
+    },
+    "src/core/features/automation-rules/ui/data.ts": {
+      "sha256": "f2dab8f7c15b62aa1b4d4799f11bbffc906a490cd396364919a6ede8fb51de94",
+      "executable": false
+    },
+    "src/core/features/automation-rules/ui/rule-editor.tsx": {
+      "sha256": "a4088e354306eccbab5c3e1e58ded8c5620d812b9405bd9b2ddffac66e157901",
+      "executable": false
+    },
+    "src/core/features/automation-rules/ui/workflow-rules.css": {
+      "sha256": "a8ef2c5eebb50fc57cc15e6642b8df48924860e68a319c6c0e69b6b867ccb6c7",
+      "executable": false
+    },
+    "src/core/features/automation-rules/ui/workflow-rules.tsx": {
+      "sha256": "ecb814e338c7fc015ccdbabf6c49866529c44f81d8b8cf99d2c82ca582feb700",
       "executable": false
     },
     "src/core/features/bootstrap/config.ts": {
@@ -7526,7 +7542,7 @@
       "executable": false
     },
     "src/core/features/settings/ui/sections/workspace-section.tsx": {
-      "sha256": "441cb3c04aa5e3c669971d02da077507f303336b87d18374df0644aa67267b4b",
+      "sha256": "a38771e1692fa7bd2ab9cbea237717602c4484192197244ab609cb148cfca2a1",
       "executable": false
     },
     "src/core/features/settings/ui/settings-shell.css": {
@@ -7622,7 +7638,7 @@
       "executable": false
     },
     "src/core/features/settings/ui/teams/team-automation.tsx": {
-      "sha256": "3752792693cc492a1d6edd41f85b7330d8ea9ad42b261eb3c6cdc1b9c3b499be",
+      "sha256": "ddd3300115c555558787ea38e593657cc8f1f57bbc2cb9a71ff7fea669325047",
       "executable": false
     },
     "src/core/features/settings/ui/teams/team-cycles-switch.tsx": {
@@ -8503,6 +8519,10 @@
     },
     "tests/e2e/archive-audit-history.mjs": {
       "sha256": "b904aedca304ea20126669c23e0459117172ff81648f6ba20248dd73ed02c417",
+      "executable": false
+    },
+    "tests/e2e/automation-rules-journey.mjs": {
+      "sha256": "72f511f548fdec6d85c23f42e115da88c60e3ff93d4de0991fe8d99b993ef1c7",
       "executable": false
     },
     "tests/e2e/base-auth-runtime.mjs": {
@@ -9470,7 +9490,7 @@
       "executable": false
     },
     "tests/worker/automation-rules.test.ts": {
-      "sha256": "82d5518864427b53847a877f67b67aea29910811f8a8f5ce471fcb2ac6b04059",
+      "sha256": "9e9c102c5b3a27efd12bc90bb4a4e4effa03cadcc7bd3bf01fdc1d57a8ac1e3d",
       "executable": false
     },
     "tests/worker/base-auth-fixture.ts": {

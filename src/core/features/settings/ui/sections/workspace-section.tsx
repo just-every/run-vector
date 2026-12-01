@@ -1,3 +1,4 @@
+import { WorkflowRules } from '../../../automation-rules/ui/workflow-rules';
 import { fetchJson, useApiResource } from '../../../../app/api-client';
 import { useViewerTime } from '../../../../app/viewer-time';
 import { administrationSchema } from '../../../administration/schema';
@@ -53,6 +54,6 @@ function WorkspaceFields() {
 
 export function WorkspaceSection() {
   return <SectionGate section="workspace" title="Workspace">
-    <SectionPage title="Workspace"><WorkspaceFields /></SectionPage>
+    <SectionPage title="Workspace"><WorkspaceFields /><WorkflowRules /></SectionPage>
   </SectionGate>;
 }

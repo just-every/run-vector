@@ -52,7 +52,7 @@
     "test:wave-b": "node tests/e2e/wave-b-runtime.mjs",
     "artifact:delivery": "node scripts/build-delivery-artifact.mjs",
     "import:issues": "node scripts/data/import-issues.mjs",
-    "test:integrations": "node --import ./tests/e2e/integrations/register-loader.mjs tests/e2e/integration-runtime.mjs && node tests/e2e/integrations/outbound-loopback.mjs",
+    "test:integrations": "node --import ./tests/e2e/integrations/register-loader.mjs tests/e2e/integration-runtime.mjs && node tests/e2e/integrations/outbound-loopback.mjs && node tests/e2e/automation-rules-journey.mjs",
     "test:data": "node tests/e2e/data-runtime.mjs && node --import ./tests/e2e/integrations/register-loader.mjs tests/e2e/data-roundtrip.mjs",
     "test:public-site": "pnpm exec rer build --site && node tests/e2e/public-site-runtime.mjs",
     "integration:sync": "node scripts/sync-integration.mjs --write",
