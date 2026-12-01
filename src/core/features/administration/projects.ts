@@ -158,6 +158,7 @@ export async function updateProject(
     guard(ctx.db, "(SELECT count(*) || ':' || coalesce(max(id),'') FROM project_activity WHERE project_id=?)=?", id, revision),
     guard(ctx.db, "(SELECT json_group_array(label_id) FROM (SELECT label_id FROM project_labels WHERE project_id=? ORDER BY label_id))=?", id, JSON.stringify(oldLabels)),
     leadGuard(ctx, next.leadOperatorId),
+    ...(oldStatus.id === status.id ? [] : [projectStatusGuard(ctx, oldStatus)]),
     projectStatusGuard(ctx, status),
     ctx.db
       .prepare(

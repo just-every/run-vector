@@ -72,6 +72,7 @@ export async function projectStatusesJourney({ page, runtime, capture, clause })
     await draftRow.getByText('Idea', { exact: true }).waitFor();
     await overdueRow.waitFor({ state: 'detached' });
     await page.getByLabel('Category counts').getByText('Backlog: 1', { exact: true }).waitFor();
+    assert.equal(await status.locator('option:checked').textContent(), 'Idea (1)');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.getByRole('button', { name: 'Reset filters', exact: true }).click();
     await settleReads(page);
@@ -86,5 +87,21 @@ export async function projectStatusesJourney({ page, runtime, capture, clause })
       await bar.getByRole('img', { name: 'Paused', exact: true }).waitFor();
       assert.match(await bar.evaluate(element => getComputedStyle(element).backgroundImage), /^repeating-linear-gradient/);
     }
+
+    await visit('/app/settings/workspace');
+    await page.locator('summary').filter({ hasText: /^Idea$/ }).click();
+    const editStatus = page.getByRole('form', { name: 'Edit status Idea', exact: true });
+    await editStatus.getByLabel('Status name').fill('Discovery');
+    await editStatus.getByLabel('Color').fill('#0369a1');
+    const renamed = await submit('/settings/project-statuses/' + idea.id, 'PATCH', editStatus.getByRole('button', { name: 'Save status' }));
+    assert.deepEqual(renamed.projectStatuses.find(status => status.id === idea.id), {
+      ...idea, name: 'Discovery', color: '#0369a1',
+    });
+    const remove = page.getByRole('form', { name: 'Remove status Discovery', exact: true });
+    const backlog = configuration.projectStatuses.find(status => status.category === 'backlog' && status.id !== idea.id);
+    await remove.getByLabel('Move projects to').selectOption(backlog.id);
+    await submit('/settings/project-statuses/' + idea.id, 'DELETE', remove.getByRole('button', { name: 'Remove status' }));
+    await visit('/app/projects/' + draft.id);
+    await page.locator('.project-detail__badges .project-lifecycle').filter({ hasText: /^Backlog$/ }).waitFor();
   });
 }

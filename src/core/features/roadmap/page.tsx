@@ -4,7 +4,7 @@ import {Tooltip} from '../../ui/tooltip';
 import {roadmapSchema,type Placement,type RoadmapProject} from './schema';
 import {dayAt,dayNumber,roadmapGeometry,shiftDate,type Zoom} from './placement';
 import {RoadmapEditor,type PlanningChange} from './editor';
-import {projectCategoryNames} from '../projects/status';
+import {projectStatusLabel} from '../projects/status';
 import './roadmap.css';
 
 type Drag = {project:RoadmapProject;mode:'body'|'startDate'|'targetDate'|'unscheduled';grabDay:number};
@@ -59,9 +59,7 @@ export function RoadmapPage() {
     return project.startDate&&project.targetDate?project.startDate+' to '+project.targetDate:project.targetDate?'Target '+project.targetDate:project.startDate?'From '+project.startDate+' · Open end':'Unscheduled';
   }
   function label(project:RoadmapProject) {
-    const {name,category}=project.status;
-    const statusLabel=category==='paused'&&name!==projectCategoryNames.paused ? name+' (Paused)' : name;
-    return <div className="roadmap-label"><a href={'/app/projects/'+project.id}>{project.name}</a><span>{statusLabel} · {project.priority} priority</span>
+    return <div className="roadmap-label"><a href={'/app/projects/'+project.id}>{project.name}</a><span>{projectStatusLabel(project.status)} · {project.priority} priority</span>
       {project.labelIds.length>0&&<span>{project.labelIds.map(id=>data!.labels.find(l=>l.id===id)?.name).filter(Boolean).join(', ')}</span>}
       {data!.canEdit&&<button disabled={busy} onClick={()=>{setEditing(project.id);setError('');}}>Edit planning<span className="sr-only"> for {project.name}</span></button>}
     </div>;

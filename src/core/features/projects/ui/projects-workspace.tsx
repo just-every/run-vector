@@ -160,6 +160,7 @@ export function ProjectsWorkspace() {
         projects={projects}
         hasProjects={administration.data.projects.length > 0}
         filters={filters}
+        statusCounts={projectStatusCounts(projects, "id")}
         administration={administration.data}
         onChanged={changed}
         sort={preferences.sort}

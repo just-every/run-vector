@@ -23,6 +23,10 @@ export const projectStatus = projectStatusFields.extend({
 });
 export type ProjectStatus = z.infer<typeof projectStatus>;
 
+export function projectStatusLabel({ name, category }: ProjectStatus) {
+  return category === 'paused' && name !== projectCategoryNames.paused ? `${name} (Paused)` : name;
+}
+
 export const legacyLifecycles = ['planned', 'active', 'completed', 'canceled'] as const;
 type LegacyLifecycle = typeof legacyLifecycles[number];
 export function legacyLifecycle(category: ProjectCategory): LegacyLifecycle {

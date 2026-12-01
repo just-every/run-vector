@@ -2,12 +2,12 @@ import { Hono } from 'hono';
 import { createApiApp } from '../../src/core/app/api';
 import { env } from 'cloudflare:workers';
 import { expect, it } from 'vitest';
-import { setupAdministration } from './administration-fixture';
+import { setupIntegrations } from './integration-fixture';
 import { bindings, invite, request } from './base-auth-fixture';
 import type { ProjectDetail } from '../../src/core/features/projects';
 
 it('[PROJ-016] workspace roles, category behavior and atomic status replacement through native routes', async () => {
-  const f = await setupAdministration();
+  const f = await setupIntegrations();
   const member = await invite('status-member@base.test', f.cookie, 'member');
   const admin = await invite('status-admin@base.test', f.cookie, 'admin');
   const path = '/settings/project-statuses';
@@ -49,6 +49,16 @@ it('[PROJ-016] workspace roles, category behavior and atomic status replacement 
   expect(await detail(overdue.id)).toMatchObject({ health: 'at-risk', risks: [{ kind: 'target-date' }] });
   expect((await memberCall('/settings/projects/' + overdue.id, 'PATCH', { statusId: paused.id })).status).toBe(200);
   expect(await detail(overdue.id)).toMatchObject({ status: { id: paused.id, category: 'paused' }, targetDate: '2000-01-02', health: 'none', risks: [] });
+
+  const token = (await f.issueToken(['projects:read', 'projects:write', 'metadata:read'])).token;
+  const metadata = await f.api(token, '/metadata');
+  expect(metadata.status).toBe(200);
+  expect(await metadata.json()).toMatchObject({ projectStatuses: expect.arrayContaining([paused]) });
+  expect((await f.api(token, '/projects/' + overdue.id, 'PATCH', { lifecycle: 'planned', statusId: paused.id })).status).toBe(400);
+  expect(await detail(overdue.id)).toMatchObject({ status: paused, health: 'none' });
+  const apiList = await f.api(token, '/projects?category=paused&status=' + paused.id + '&limit=1');
+  expect(apiList.status).toBe(200);
+  expect(await apiList.json()).toMatchObject({ total: 1, projects: [{ id: overdue.id }], statusCounts: { [paused.id]: 1 } });
 
   const portfolio = async (query: string) => {
     const response = await f.call('/projects?' + query);

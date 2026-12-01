@@ -1,6 +1,8 @@
 import { loadWorkspaceSnapshot } from '../streams';
 import { visibilityDatabase } from '../roles/visibility-database';
-import { getProjectDetail } from '../projects/service';
+import { getProjectDetail, type ProjectDetail } from '../projects/service';
+import { projectStatusCounts } from '../projects/portfolio';
+import { projectCategories, projectCategoryNames, projectStatusLabel } from '../projects/status';
 import { recipientInitiatives } from './recipients';
 export type DigestSnapshot = Record<string,{targetDate: string|null; risks: string[]; milestones: string[]}>;
 export type DigestContent = {text: string; snapshot: DigestSnapshot};
@@ -22,12 +24,16 @@ export async function leadershipContent(db: D1Database, actor: string, workspace
     snapshot[key] = {targetDate: initiative.targetDate,risks: [],milestones: []};
     const ids = (await db.prepare('SELECT project_id id FROM initiative_projects WHERE initiative_id=? ORDER BY project_id')
       .bind(initiative.id).all<{id: string}>()).results;
-    for (const {id} of ids) {
-      const project = getProjectDetail(data,id,now);
-      if (!project) continue;
+    const projects = ids.map(({id}) => getProjectDetail(data,id,now)).filter((project): project is ProjectDetail => project !== null);
+    const counts = projectStatusCounts(projects,'category');
+    if (projects.length) lines.push('  Projects: '+projectCategories.filter(category=>counts[category])
+      .map(category=>projectCategoryNames[category]+' '+counts[category]).join(' · '));
+    for (const project of projects) {
+      const {id,status} = project;
       const projectKey = 'project:'+id, prior = previous[projectKey], url = link('/app/projects/'+id);
-      lines.push('  '+label(project.name)+' — '+project.lifecycle+' · Health: '+project.health+' · Target: '+(project.targetDate??'Not scheduled'),url);
-      if (prior?.targetDate && project.targetDate && project.targetDate>prior.targetDate && project.lifecycle!=='paused')
+      const health = project.health === 'none' ? '' : ' · Health: '+project.health;
+      lines.push('  '+label(project.name)+' — '+label(projectStatusLabel(status))+health+' · Target: '+(project.targetDate??'Not scheduled'),url);
+      if (prior?.targetDate && project.targetDate && project.targetDate>prior.targetDate && status.category!=='paused')
         lines.push('  Target slipped: '+prior.targetDate+' → '+project.targetDate+' · '+url);
       const risks = project.risks.map(risk => ({risk,key: JSON.stringify([risk.kind,[...(risk.issueIdentifiers??[])].sort(),risk.capacity??null])}));
       for (const {risk,key} of risks) if (!prior?.risks.includes(key)) {

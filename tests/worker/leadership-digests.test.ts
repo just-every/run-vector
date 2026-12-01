@@ -52,13 +52,17 @@ it('weekly leadership scheduled delivery deduplicates owners and subscribers in 
     const personMail=(id:string)=>mail.find(m=>m.personalizations[0].to[0].email===id).content[0].value as string;
     const email=await env.DB.prepare('SELECT email FROM operators WHERE id=?').bind(member).first<string>('email');
     const memberText=personMail(email!);
-    expect(memberText).toContain('synthetic-vector-4004 — planned');expect(memberText).toContain('synthetic-vector-4006 — active · Health: on-track');
+    expect(memberText).toContain('synthetic-vector-4004 — planned');
+    expect(memberText).toContain('synthetic-vector-4006 — In Progress · Health: on-track');
+    expect(memberText).toContain('Projects: Started 1');
     for(const hidden of [projects[1].id,projects[1].name,privateTeam.id,'NEVER_SEND'])expect(memberText).not.toContain(hidden);
     expect(posts().find(c=>c.body.channel==='DDIGEST2')!.body.text).not.toContain(projects[1].name);
     expect(posts().find(c=>c.body.channel==='DDIGEST1')!.body.text).toContain(projects[1].name);
     for(const entry of mail)expect(entry.content[0].value).not.toContain('NEVER_SEND');
     for(const entry of posts())expect(JSON.stringify(entry.body)).not.toContain('NEVER_SEND');
     await read('/settings/teams/'+privateTeam.id+'/members/'+member,'PUT',{role:'member'});
+    const paused=f.initial.projectStatuses.find(status=>status.category==='paused')!;
+    await read('/settings/projects/'+projects[1].id,'PATCH',{statusId:paused.id,targetDate:'2027-04-10'});
     root=await read('/initiatives/'+root.id,'PATCH',{expectedVersion:root.version,targetDate:'2027-04-09'});
     await read('/settings/projects/'+projects[0].id,'PATCH',{targetDate:'2027-04-08'});
     await f.create({projectId:projects[0].id,title:'NEVER_SEND_URGENT_TITLE',priority:'urgent',assigneeOperatorId:null});
@@ -66,20 +70,27 @@ it('weekly leadership scheduled delivery deduplicates owners and subscribers in 
     await tick('2027-03-15T13:00:00Z'); // first working hour after DST changes
     expect(mail).toHaveLength(4);expect(posts()).toHaveLength(4);
     const changed=mail.slice(2).find(m=>m.personalizations[0].to[0].email===email).content[0].value as string;
-    expect(changed).toContain(projects[1].name);
+    expect(changed).toContain(projects[1].name+' — Paused · Target: 2027-04-10');
+    expect(changed).toContain('Projects: Started 1 · Paused 1');
     expect(changed).toContain('Target slipped: 2027-04-01 → 2027-04-09');
     expect(changed).toContain('Target slipped: 2027-04-01 → 2027-04-08');
     expect(changed).toContain('New risk: Urgent work is unassigned:');
     expect(changed).toContain('Milestone completed: synthetic-vector-4008');
     expect(changed).toContain(remote.APP_ORIGIN+'/app/initiatives/'+root.id);
     expect(changed).toContain(remote.APP_ORIGIN+'/app/projects/'+projects[0].id+'#milestone-'+milestone.id);
+    await read('/settings/projects/'+projects[1].id,'PATCH',{targetDate:'2027-04-11'});
+    const ownerEmail=await env.DB.prepare('SELECT email FROM operators WHERE id=?').bind(f.owner).first<string>('email');
     let membershipWithdrawn=false;
     await tick('2027-03-22T13:00:00Z',async(receipt:any)=>{
       if(receipt.recipient_id===member&&!membershipWithdrawn){membershipWithdrawn=true;await read('/settings/teams/'+privateTeam.id+'/members/'+member,'DELETE');}
     });
     expect(mail).toHaveLength(6);expect(posts()).toHaveLength(6);
     const withdrawn=mail.slice(4).find(m=>m.personalizations[0].to[0].email===email).content[0].value as string;
+    const ownerText=mail.slice(4).find(m=>m.personalizations[0].to[0].email===ownerEmail).content[0].value as string;
+    expect(ownerText).toContain(projects[1].name+' — Paused · Target: 2027-04-11');
+    expect(ownerText).not.toContain('Target slipped: 2027-04-10 → 2027-04-11');
     expect(withdrawn).not.toContain(projects[1].id);expect(withdrawn).not.toContain(projects[1].name);
+    expect(withdrawn).toContain('Projects: Started 1');
     expect(withdrawn).not.toContain('Target slipped:');expect(withdrawn).not.toContain('New risk:');expect(withdrawn).not.toContain('Milestone completed:');
     expect(posts().filter(c=>c.body.channel==='DDIGEST2').at(-1)!.body.text).not.toContain(projects[1].name);
     await json(await call('/subscriptions/'+subscription.id,'DELETE'));

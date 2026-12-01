@@ -122,7 +122,8 @@ export const projectUpdateSchema = projectCreateSchema.omit({createSlackChannel:
   })
   .strict()
   .refine((v) => Object.keys(v).length > 0)
-  .refine((v) => !(v.statusId && v.lifecycle), "Choose either a status ID or a lifecycle.");
+  .refine((v) => !(v.statusId && v.lifecycle), "Choose either a status ID or a lifecycle.")
+  .meta({ not: { required: ["lifecycle", "statusId"] } });
 export const cycleCreateSchema = z
   .object({
     teamId: administrationId,

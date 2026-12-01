@@ -23,6 +23,7 @@ type ProjectListProps = {
   projects: ProjectSummaryData[];
   hasProjects: boolean;
   filters: PortfolioFilters;
+  statusCounts: Record<string, number>;
   administration: Administration;
   onChanged: () => void;
   sort: string;
@@ -35,6 +36,7 @@ export function ProjectList({
   projects,
   hasProjects,
   filters,
+  statusCounts,
   administration,
   onChanged,
   sort,
@@ -64,7 +66,7 @@ export function ProjectList({
             onChange={event => onFiltersChange({ ...filters, status: event.target.value })}>
             <option value="all">All statuses</option>
             {filters.status !== "all" && !statusAvailable && <option value={filters.status}>Unavailable status</option>}
-            <ProjectStatusOptions statuses={administration.projectStatuses} />
+            <ProjectStatusOptions statuses={administration.projectStatuses} counts={statusCounts} />
           </select>
         </label>
         <label>
