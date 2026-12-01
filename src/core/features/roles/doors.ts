@@ -1,5 +1,6 @@
 import {releaseNotesTeams} from '../releases/notes/authority'
 import {documentDoorRow,documentDoorTeams} from '../documents/authority'
+import {issueListFieldIds, issueListQuerySchema} from '../issues/list-schema'
 import type { RowId, SettingsPage } from './matrix'
 
 /** What a door's resolvers may read: route parameters, the parsed JSON body
@@ -91,6 +92,19 @@ const viewTeams: Resolve<string[] | null> = async request => {
   const teamId = row ? text((JSON.parse(row.query) as { team?: unknown }).team) : undefined
   // A view across every team covers every team, so only a Guest in all of them opens it.
   return teamsOf(request.db, request.actor, teamId && teamId !== 'all' ? [teamId] : row ? 'all' : [])
+}
+// The door's visibility fence rechecks the named field teams in the write transaction.
+const submittedViewFieldTeams: Resolve<string[] | null> = async request => {
+  const query = issueListQuerySchema.safeParse(await field(request, 'query'))
+  if (!query.success) return null
+  const fields = issueListFieldIds(query.data)
+  if (!fields.length) return null
+  const teams = (await request.db.prepare(`SELECT DISTINCT d.team_id FROM custom_field_definitions d
+    JOIN teams t ON t.id=d.team_id AND t.workspace_id=d.workspace_id
+    JOIN operators o ON o.workspace_id=t.workspace_id AND o.id=?
+    WHERE d.type='single_select' AND d.id IN (SELECT value FROM json_each(?))`)
+    .bind(request.actor, JSON.stringify(fields)).all<{ team_id: string }>()).results
+  return teams.length ? teams.map(team => team.team_id) : null
 }
 const restrictedRole = (role: unknown) => role === 'viewer' || role === 'guest'
 const leadership = (role: unknown) => role === 'owner' || role === 'admin'
@@ -312,8 +326,8 @@ export const doors: Door[] = [
   { method: 'PUT', path: '/settings/teams/:id/triage-rotation', row: 'teams.settings', teams: team('id') },
   { method: 'PUT', path: '/settings/teams/:id/cycle-schedule', row: 'cycles.schedule', teams: team('id') },
   // Saved views
-  { method: 'POST', path: '/views', row: async request => await field(request, 'isShared') === true ? 'views.share' : 'views.private' },
-  { method: 'PATCH', path: '/views/:id', row: async request => (await view(request))?.shared ? 'views.edit-shared' : await field(request, 'isShared') === true ? 'views.share' : 'views.private' },
+  { method: 'POST', path: '/views', row: async request => await field(request, 'isShared') === true ? 'views.share' : 'views.private', teams: submittedViewFieldTeams },
+  { method: 'PATCH', path: '/views/:id', row: async request => (await view(request))?.shared ? 'views.edit-shared' : await field(request, 'isShared') === true ? 'views.share' : 'views.private', teams: submittedViewFieldTeams },
   { method: 'DELETE', path: '/views/:id', row: async request => (await view(request))?.shared ? 'views.edit-shared' : 'views.private' },
   { method: 'POST', path: '/views/:id/duplicate', row: async request => (await view(request))?.shared ? 'views.open-shared' : 'views.private', teams: viewTeams },
   // Integrations and API

@@ -99,6 +99,12 @@ export type IssueListQuery = z.output<typeof issueListQuerySchema>;
 export function isCustomFieldGrouping(grouping: IssueListQuery["grouping"]): grouping is `field:${string}` {
   return grouping.startsWith(customFieldGroupingPrefix);
 }
+export function issueListFieldIds({ customField, grouping }: Pick<IssueListQuery, "customField" | "grouping">) {
+  const ids = new Set<string>();
+  if (customField) ids.add(customField);
+  if (isCustomFieldGrouping(grouping)) ids.add(grouping.slice(customFieldGroupingPrefix.length));
+  return [...ids];
+}
 const named = z.object({ id: z.string(), name: z.string() });
 const groupCount = z.object({
   key: z.string(),

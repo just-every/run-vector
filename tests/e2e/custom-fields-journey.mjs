@@ -163,7 +163,7 @@ export async function severityFieldJourney({ page, runtime, capture, clause, tea
     const other = teams.find((entry) => entry.id !== team.id && entry.canRead && !entry.archivedAt);
     const metadata = await api(`/settings/teams/${other.id}/custom-fields`, "POST", {
       name: "Impact", type: "single_select", options: [{ name: "High" }],
-    }, 201);
+    });
     const impact = metadata.teams.find((entry) => entry.id === other.id).customFields.find((field) => field.name === "Impact");
     const otherIssue = await api("/issues", "POST", {
       teamId: other.id, title: `${severityMarker} other team`, customFields: { [impact.id]: impact.options[0].id },

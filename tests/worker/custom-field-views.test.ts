@@ -1,7 +1,9 @@
+import { env } from 'cloudflare:workers';
 import { expect, test } from 'vitest';
 import { issueListSchema } from '../../src/core/features/issues/list-schema';
 import { savedViewSchema } from '../../src/core/features/views/schema';
-import { collaborationFixture } from './collaboration-fixture';
+import { request } from './base-auth-fixture';
+import { collaborationFixture, count } from './collaboration-fixture';
 import { json } from './custom-fields-journey';
 
 test('FIELD-002 saved Severity filters and full group counts follow option IDs after rename', async () => {
@@ -84,10 +86,33 @@ test('FIELD-002 saved Severity filters and full group counts follow option IDs a
   expect((await list(privateQuery)).allGroups).toEqual([]);
   expect((await f.any(f.bobCookie, `/views/${privateView.id}`)).status).toBe(404);
   expect((await f.any(f.bobCookie, '/views', 'POST', { name: 'Hidden field', query: privateQuery })).status).toBe(404);
-  await f.mutate(`/settings/teams/${other.id}/members/${f.bob}`, 'PUT', { role: 'member' });
+  const membership = `/settings/teams/${other.id}/members/${f.bob}`;
+  await f.mutate(membership, 'PUT', { role: 'member' });
   expect((await f.data(f.bobCookie, `/views/${privateView.id}`)).id).toBe(privateView.id);
   expect(identifiers((await list(privateQuery)).issues)).toEqual([privateIssue.identifier]);
-  await f.mutate(`/settings/teams/${other.id}/members/${f.bob}`, 'DELETE');
+  let checkedFields = false, withdrawn = false;
+  const db = new Proxy(env.DB, {
+    get(target, key) {
+      if (key === 'prepare') return (sql: string) => {
+        if (sql.includes('SELECT count(*) n FROM custom_field_definitions d')) checkedFields = true;
+        return target.prepare(sql);
+      };
+      if (key === 'batch') return async (statements: D1PreparedStatement[]) => {
+        if (checkedFields && !withdrawn) {
+          await f.mutate(membership, 'DELETE');
+          withdrawn = true;
+        }
+        return target.batch(statements);
+      };
+      const value = Reflect.get(target, key, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+  // Withdraw after the service's field check, immediately before its write batch.
+  const declined = await request('/api/views', 'POST', { name: 'Withdrawn field view', query: privateQuery }, f.bobCookie, { DB: db });
+  expect(withdrawn).toBe(true);
+  expect(declined.status).toBe(404);
+  expect(await count('saved_views', 'owner_operator_id=? AND name=?', [f.bob, 'Withdrawn field view'])).toBe(0);
   expect((await list(privateQuery)).allGroups).toEqual([]);
   expect((await f.any(f.bobCookie, `/views/${privateView.id}`)).status).toBe(404);
 }, 120_000);
