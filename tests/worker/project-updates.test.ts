@@ -40,6 +40,8 @@ it("[PROJ-010] posts an immutable update once, fans out once across the initiati
   const start = await draft();
   const input = { requestId: crypto.randomUUID(), audience: start.audience, status: "at-risk", body: "**Review vendor timing.**" };
   const post = (call = author) => call(path + "/updates", "POST", input);
+  expect((await author(path + "/updates/draft?at=invalid")).status).toBe(400);
+  expect((await author(path + "/updates?at=invalid", "POST", input)).status).toBe(400);
   expect((await post(outsider.call)).status).toBe(403);
   expect((await post(w.guest.call)).status).toBe(403);
   expect((await request("/api" + path + "/updates", "POST", input, viewerCookie)).status).toBe(403);
@@ -133,30 +135,32 @@ it("[PROJ-010 SLACK-003] sends a generic notice for newly private work and cance
     }), 201);
   };
   const edge = channelEdge();
+  const bind = (provider: "slack" | "discord") => json(owner("/settings/integrations/channels", "POST", {
+    scope: "project", objectId: project.id, provider, channelName: "project-delivery",
+    events: ["project.updated"],
+    ...(provider === "slack" ? { channelId: "CUPDATE" } : { webhookUrl: edge.webhook }),
+  }), 201);
   try {
     await json(owner("/settings/integrations/slack", "POST", { botToken: edge.token }));
-    for (const provider of ["slack", "discord"]) {
-      await json(owner("/settings/integrations/channels", "POST", {
-        scope: "project", objectId: project.id, provider, channelName: "project-delivery",
-        events: ["project.updated"],
-        ...(provider === "slack" ? { channelId: "CUPDATE" } : { webhookUrl: edge.webhook }),
-      }), 201);
-    }
+    await bind("slack");
     const removed = await post(w.member.call);
     const retained = await post(owner);
     await json(owner(`/settings/operators/${w.member.id}`, "DELETE"));
-    await json(owner(`/settings/teams/${w.team.id}`, "PATCH", { isPrivate: true }));
+    await json(owner(`/settings/teams/${w.team.id}/privacy`, "PUT", { isPrivate: true }));
     const stored = await env.DB.prepare("SELECT id FROM project_updates WHERE id IN(?,?)").bind(removed.id, retained.id).all();
     expect(stored.results).toHaveLength(2);
     await dispatchWebhooks(bindings);
     await dispatchWebhooks(bindings);
+    await bind("discord");
+    await post(owner);
+    await dispatchWebhooks(bindings);
+    await dispatchWebhooks(bindings);
     const posts = edge.calls.filter(c => c.method === "chat.postMessage" || c.method === "discord");
     expect(posts.map(c => ({ provider: c.method, message: c.body.text ?? c.body.content }))).toEqual(
-      expect.arrayContaining(["chat.postMessage", "discord"].map(provider => ({
+      ["chat.postMessage", "discord"].map(provider => ({
         provider, message: "Private work changed. Sign in to Vector to view it.",
-      }))),
+      })),
     );
-    expect(posts).toHaveLength(2);
   } finally {
     edge.restore();
   }

@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "96d8fa4af21b7b78a5489ce29282b8abbe91bf86180534fa4b39a168149eaf1b",
+      "sha256": "cdcd000c2169bd1153ccdfec066f175ad625d133686118fe0ecfc2d7637146d0",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e3cd866790fc86dcfdb31e7d14d8e3b7471089614a6cc5331d3cda22afc1c5ef",
+      "sha256": "4afbf038e28a330e998d3e54ee0f1343ca7b61bb78ec730cbf3f0b544f429f90",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "08c0589646f7ea53fe0354760072dbbe56df2822a328d1f022a4858f72504ec9",
+      "sha256": "74338ef30e448487f70abab334e24eccee6169ecbc8987878cac50fd6cc45438",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -7046,7 +7046,7 @@
       "executable": false
     },
     "src/core/features/projects/update-routes.ts": {
-      "sha256": "e94bd92a67eb3a88cf3afba9de0a9dcc5c0f964503ad649387205bcc4e149201",
+      "sha256": "fb8b6b1ed8936054d8ab72f1a1843221b6630101fb17c3349c529e02abb2d1f6",
       "executable": false
     },
     "src/core/features/projects/update-schema.ts": {
@@ -10086,7 +10086,7 @@
       "executable": false
     },
     "tests/worker/project-updates.test.ts": {
-      "sha256": "99163d53dde392622474b2aff8389f712dad973a37dfd423351862d5fee235bd",
+      "sha256": "3157178bdc3222d74f0226a4895bb5abeb7b382ca0e55796fe3ffd5881438309",
       "executable": false
     },
     "tests/worker/recovery.test.ts": {
