@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_sidebar_favorites.sql",
+      "sha256": "824e265f918b276e36acd293d3a6898d76fb53f4774249bcf33f975c6bdd94dd",
+      "sql": "CREATE TABLE favorite_folders (\n  id TEXT PRIMARY KEY,\n  operator_id TEXT NOT NULL REFERENCES operators(id) ON DELETE CASCADE,\n  name TEXT COLLATE NOCASE NOT NULL,\n  UNIQUE(operator_id, name)\n);\n\nCREATE TABLE sidebar_favorites (\n  id TEXT PRIMARY KEY,\n  operator_id TEXT NOT NULL REFERENCES operators(id) ON DELETE CASCADE,\n  folder_id TEXT REFERENCES favorite_folders(id) ON DELETE SET NULL,\n  issue_id TEXT REFERENCES issues(id) ON DELETE CASCADE,\n  project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,\n  view_id TEXT REFERENCES saved_views(id) ON DELETE CASCADE,\n  position INTEGER NOT NULL,\n  CHECK ((issue_id IS NOT NULL) + (project_id IS NOT NULL) + (view_id IS NOT NULL) = 1),\n  UNIQUE(operator_id, issue_id),\n  UNIQUE(operator_id, project_id),\n  UNIQUE(operator_id, view_id)\n);\n\nCREATE INDEX sidebar_favorites_order ON sidebar_favorites(operator_id, folder_id, position);\nCREATE INDEX sidebar_favorites_folder ON sidebar_favorites(folder_id);\nCREATE INDEX sidebar_favorites_issue ON sidebar_favorites(issue_id);\nCREATE INDEX sidebar_favorites_project ON sidebar_favorites(project_id);\nCREATE INDEX sidebar_favorites_view ON sidebar_favorites(view_id);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
