@@ -21,6 +21,8 @@ export const notificationKinds = [
   "reminder",
 ] as const;
 export type NotificationKind = (typeof notificationKinds)[number];
+export const inboxKinds = [...notificationKinds, "update_reminder"] as const;
+export type InboxKind = (typeof inboxKinds)[number];
 export type InboxItem = {
   sourceEventKind?: string | null;
   id: string;
@@ -28,9 +30,10 @@ export type InboxItem = {
   identifier: string;
   documentId?: string | null;
   projectId?: string | null;
+  updateDraftHref?: string;
   title: string;
   actor: string | null;
-  causes: NotificationKind[];
+  causes: InboxKind[];
   createdAt: string;
   readAt: string | null;
   snoozedUntil?: string | null;

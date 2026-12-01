@@ -7,6 +7,7 @@ import { runReportExports } from '../features/report-exports/scheduled';
 import { captureDailyReports } from "../features/project-report/capture";
 import { maintainCycleSchedules } from "../features/cycle-schedule/service";
 import { deliverFollowups } from '../features/notification-followups/service';
+import { sendUpdateReminders } from "../features/updates/scheduled";
 import { sendDueReminders } from "../features/due-reminders/service";
 import { closeEndedCycles } from "../features/cycle-closure/service";
 import { configureNotifications } from "../features/notifications/context";
@@ -31,6 +32,7 @@ export async function scheduled(
   await Promise.all([
     closeEndedCycles(env, now),
     sendDueReminders(env, now),
+    sendUpdateReminders(env, now),
     advanceSlas(env, now),
     deliverFollowups(env, now),
     processFileRemovals(env),

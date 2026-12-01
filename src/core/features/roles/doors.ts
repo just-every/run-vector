@@ -155,6 +155,10 @@ export const doors: Door[] = [
   {method:'POST',path:'/settings/integrations/slack/app/members',row:'integrations.manage'},
   {method:'DELETE',path:'/settings/integrations/slack/app/members/:operatorId',row:'integrations.manage'},
   ...(['/settings/integrations/slack/app','/settings/integrations/slack/app/create','/settings/integrations/slack/app/install'] as const).map((path):Door=>({method:'POST',path,row:'integrations.manage'})),
+  ...(['projects','initiatives'] as const).flatMap(resource => [
+    {method:'POST',path:`/${resource}/:id/updates`,row:'updates.write'},
+    {method:'PUT',path:`/${resource}/:id/updates/schedule`,row:'updates.write'},
+  ] as const),
   {method:'POST',path:'/initiatives',row:'initiatives.write'},
   {method:'PATCH',path:'/initiatives/:id',row:'initiatives.write'},
   {method:'PUT',path:'/initiatives/:id/projects',row:'initiatives.write'},

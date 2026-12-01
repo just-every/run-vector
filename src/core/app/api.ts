@@ -15,6 +15,7 @@ import { addInsightRoutes } from "../features/insights/routes";
 import { addIssueReferenceRoutes } from '../features/issue-references/routes';
 import {initiativeAuthority} from '../features/initiatives/authority';
 import {addDocumentRoutes} from '../features/documents/routes';
+import {addUpdateRoutes} from '../features/updates/routes';
 import {addInitiativeRoutes} from '../features/initiatives/routes';
 import {addSubscriptionRoutes} from '../features/subscriptions/routes';
 import {addGithubIssueProjection} from '../features/integrations/github/issue-projection';
@@ -256,6 +257,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
   addOAuthRoutes(app);
   addSubscriptionRoutes(app);
   addInitiativeRoutes(app);
+  addUpdateRoutes(app);
   addDocumentRoutes(app);
   addReleaseRoutes(app);
   addGithubIssueProjection(app);

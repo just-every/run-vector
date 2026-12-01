@@ -1,3 +1,4 @@
+import { inboxUpdateVisible } from "../updates/subjects";
 import { mutationDatabase } from "../auth/mutation-database";
 import { requireIssueAccess } from "../issues/access";
 import { SettingsError, settingsActor } from "../settings/repository";
@@ -16,6 +17,9 @@ export async function markRead(db: D1Database, actor: string, id?: string) {
     db.prepare(`UPDATE project_notifications SET read_at=COALESCE(read_at,?)
       WHERE recipient_id=? AND project_id IN(SELECT id FROM projects)
         AND related_project_id IN(SELECT id FROM projects) ${id ? 'AND id=?' : ''}`)
+      .bind(at,actor,...(id?[id]:[])),
+    db.prepare(`UPDATE update_reminders SET read_at=COALESCE(read_at,?)
+      WHERE recipient_id=? AND ${inboxUpdateVisible('update_reminders')} ${id ? 'AND id=?' : ''}`)
       .bind(at,actor,...(id?[id]:[])),
   ]);
   if (id && result.every(row=>row.meta.changes === 0))

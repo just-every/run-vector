@@ -2470,5 +2470,36 @@
     "digest",
     "invite",
     "erasure_id"
+  ],
+  "update_schedules": [
+    "workspace_id",
+    "subject_kind",
+    "subject_id",
+    "cadence",
+    "weekday",
+    "starts_on",
+    "revision"
+  ],
+  "status_updates": [
+    "id",
+    "workspace_id",
+    "subject_kind",
+    "subject_id",
+    "author_id",
+    "status",
+    "body",
+    "created_at",
+    "schedule_revision",
+    "period_on"
+  ],
+  "update_reminders": [
+    "id",
+    "workspace_id",
+    "subject_kind",
+    "subject_id",
+    "period_on",
+    "recipient_id",
+    "created_at",
+    "read_at"
   ]
 }

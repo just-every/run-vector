@@ -182,6 +182,10 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
   const newDependencyState=await call(owner,'/settings/projects','POST',{name:'synthetic-vector-31502',leadOperatorId:owner.id});
   const newDependencyBlocker=newDependencyState.projects.find((row:any)=>row.name==='synthetic-vector-31502');
   await call(owner,'/projects/'+project.id+'/dependencies/'+dependencyBlocker.id,'PUT');
+  for(const [resource,id] of [['projects',project.id],['initiatives',initiative.id]] as const) {
+   native('POST','/'+resource+'/:id/updates',{status:'on-track',body:'Ready for review.'},{id});
+   native('PUT','/'+resource+'/:id/updates/schedule',{cadence:'weekly',weekday:5},{id});
+  }
   both('PUT','/projects/:id/dependencies/:blockingId','/projects/:id/dependencies/:blockingId',undefined,{id:project.id,blockingId:newDependencyBlocker.id});
   both('DELETE','/projects/:id/dependencies/:blockingId','/projects/:id/dependencies/:blockingId',undefined,{id:project.id,blockingId:dependencyBlocker.id});
 

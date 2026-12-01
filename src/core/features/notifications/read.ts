@@ -1,3 +1,4 @@
+import { updateDraftHref } from "../updates/schema";
 import {inboxSubjects} from './subjects';
 import { settingsActor } from "../settings/repository";
 import { requireIssueAccess } from "../issues/access";
@@ -6,6 +7,7 @@ import type {
   InboxPage,
   IssueSubscription,
   NotificationPreferences,
+  InboxKind,
   NotificationKind,
 } from "./schema";
 export async function unreadCount(db: D1Database, actor: string) {
@@ -14,7 +16,7 @@ export async function unreadCount(db: D1Database, actor: string) {
     .prepare(
       `SELECT count(*) n FROM (${inboxSubjects}) WHERE readAt IS NULL AND snoozed=0`,
     )
-    .bind(actor,actor,actor)
+    .bind(actor,actor,actor,actor,actor)
     .first<number>("n"))!;
 }
 export async function inbox(
@@ -28,27 +30,30 @@ export async function inbox(
   const rows = (
     await db
       .prepare(
-        `SELECT id,eventId,identifier,title,documentId,projectId,actor,sourceEventKind,causesJson,createdAt,readAt,snoozedUntil,snoozeOnChange,visibleAt
+        `SELECT id,eventId,identifier,title,documentId,projectId,initiativeId,actor,sourceEventKind,causesJson,createdAt,readAt,snoozedUntil,snoozeOnChange,visibleAt
      FROM (${inboxSubjects}) WHERE snoozed=${snoozed ? 1 : 0}
      ${cursor ? "AND (visibleAt<? OR (visibleAt=? AND id<?))" : ""}
      ORDER BY visibleAt DESC,id DESC LIMIT ?`,
       )
       .bind(
-        actor,actor,actor,
+        actor,actor,actor,actor,actor,
         ...(cursor ? [cursor.at, cursor.at, cursor.id] : []),
         limit + 1,
       )
-      .all<Omit<InboxItem, "causes"> & { causesJson: string }>()
+      .all<Omit<InboxItem, "causes"> & { causesJson: string; initiativeId: string | null }>()
   ).results;
   const more = rows.length > limit,
     page = rows.slice(0, limit),
     last = page.at(-1);
   const result = {
-    items: page.map(({ causesJson, sourceEventKind, ...row }) => ({
+    items: page.map(({ causesJson, sourceEventKind, initiativeId, ...row }) => ({
       ...(sourceEventKind==="issue.created"&&(JSON.parse(causesJson) as string[]).includes("status")?{sourceEventKind}:{}),
+      ...(initiativeId ? { updateDraftHref: updateDraftHref("initiative", initiativeId) }
+        : row.projectId && causesJson === '["update_reminder"]'
+          ? { updateDraftHref: updateDraftHref("project", row.projectId) } : {}),
       ...row,
       snoozeOnChange: !!row.snoozeOnChange,
-      causes: JSON.parse(causesJson) as NotificationKind[],
+      causes: JSON.parse(causesJson) as InboxKind[],
     })),
     unreadCount: await unreadCount(db, actor),
     nextCursor:

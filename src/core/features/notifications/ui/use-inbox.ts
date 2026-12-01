@@ -93,6 +93,7 @@ export function useInbox(snoozed: boolean) {
     identifier?: string;
     documentId?: string | null;
     projectId?: string | null;
+    updateDraftHref?: string;
   }) {
     if (mutation.current) return false;
     mutation.current = true;
@@ -119,7 +120,8 @@ export function useInbox(snoozed: boolean) {
       setCursor(null);
       setState({ data: null, error: null, loading: true });
       setRevision((value) => value + 1);
-      if (command.projectId) await navigate({to:"/app/projects/$projectId",params:{projectId:command.projectId}});
+      if (command.updateDraftHref) await navigate({ href: command.updateDraftHref });
+      else if (command.projectId) await navigate({to:"/app/projects/$projectId",params:{projectId:command.projectId}});
       else if (command.documentId) await navigate({to:"/app/documents/$documentId",params:{documentId:command.documentId}});
       else if (command.identifier)
         await navigate({
@@ -213,7 +215,7 @@ export function useInbox(snoozed: boolean) {
       setRevision((value) => value + 1);
       notifications.refresh();
     },
-    read(id?: string, identifier?: string, documentId?: string | null, projectId?: string | null) {
+    read(id?: string, identifier?: string, documentId?: string | null, projectId?: string | null, updateDraftHref?: string) {
       return mutate({
         key: id ?? "all",
         url: id
@@ -221,7 +223,7 @@ export function useInbox(snoozed: boolean) {
           : "/api/notifications/read-all",
         label: "Opening…",
         failure: "Unable to mark notifications read.",
-        identifier,documentId,projectId,
+        identifier,documentId,projectId,updateDraftHref,
       });
     },
     snooze(id: string, body: SnoozeChoice) {

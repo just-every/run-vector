@@ -1,3 +1,4 @@
+import {missedUpdates} from '../updates/progress';
 import {initiativeEvent,initiativeChange} from './events';
 import {createUlid} from '../../shared/ids';
 import {settingsActor} from '../settings/repository';
@@ -70,13 +71,15 @@ export async function replaceInitiativeProjects(db:D1Database,actor:string,id:st
  return readInitiative(db,actor,id);
 }
 export async function readInitiative(db:D1Database,actor:string,id:string){
- const root=await record(db,actor,id),all=(await listInitiatives(db,actor)).initiatives,nodes=[];
+ const root=await record(db,actor,id);
+ const [{initiatives:all},missed]=await Promise.all([listInitiatives(db,actor),missedUpdates(db,root.workspaceId,new Date())]);
+ const nodes=[];
  let level=[root],depth=1;
  while(level.length&&depth<=3){
   for(const node of level){
    const projects=(await db.prepare('SELECT p.id,p.name,(SELECT count(*) FROM issues visible_issue WHERE visible_issue.project_id=p.id) AS issueCount FROM initiative_projects link JOIN projects p ON p.id=link.project_id WHERE link.initiative_id=? ORDER BY p.name,p.id').bind(node.id).all<{id:string;name:string;issueCount:number}>()).results;
-   const enriched=await Promise.all(projects.map(async p=>({...p,teams:(await db.prepare('SELECT DISTINCT t.name FROM issues i JOIN teams t ON t.id=i.team_id WHERE i.project_id=? ORDER BY t.name').bind(p.id).all<{name:string}>()).results.map(t=>t.name)})));
-   nodes.push({...node,depth,projects:enriched});
+   const enriched=await Promise.all(projects.map(async p=>({...p,missedUpdateSince:missed.get('project:'+p.id)??null,teams:(await db.prepare('SELECT DISTINCT t.name FROM issues i JOIN teams t ON t.id=i.team_id WHERE i.project_id=? ORDER BY t.name').bind(p.id).all<{name:string}>()).results.map(t=>t.name)})));
+   nodes.push({...node,depth,missedUpdateSince:missed.get('initiative:'+node.id)??null,projects:enriched});
   }
   const parents=new Set(level.map(n=>n.id));level=all.filter(n=>n.parentId&&parents.has(n.parentId));depth++;
  }
