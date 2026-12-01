@@ -3,6 +3,7 @@ import { ApiError, fetchJson } from '../../../app/api-client';
 import { privateReads } from '../../../app/read-lifecycle';
 import { isEditableTarget } from '../../search/ui/command-helpers';
 import { bulkFailuresSchema, bulkReceiptSchema } from '../../issues/ui/issue-keyboard-actions';
+import { projectUndoEvent } from '../../project-deletion/ui/event';
 import { undoReceiptSchema, type UndoReceipt } from './receipt';
 
 export function useIssueUndo() {
@@ -55,10 +56,12 @@ export function useIssueUndo() {
     };
     window.addEventListener('vector:issue-undo-available', receive);
     window.addEventListener('vector:auth-lost', clear);
+    window.addEventListener(projectUndoEvent, clear);
     window.addEventListener('keydown', keydown, true);
     return () => {
       window.removeEventListener('vector:issue-undo-available', receive);
       window.removeEventListener('vector:auth-lost', clear);
+      window.removeEventListener(projectUndoEvent, clear);
       window.removeEventListener('keydown', keydown, true);
     };
   }, [undo]);

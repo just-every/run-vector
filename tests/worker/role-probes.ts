@@ -183,10 +183,31 @@ export function probes(w: Workspace): Record<RowId, Probe> {
     "projects.status": {
       session: async (_who, actor) => { const id = await project(); return () => actor.call(`/settings/projects/${id}`, "PATCH", { lifecycle: "active" }); },
       api: async (_who, actor) => { const id = await project(); return () => actor.api(`/projects/${id}`, "PATCH", { lifecycle: "active" }); } },
-    // Leading the project grants no deletion privilege until recoverable deletion ships.
     "projects.delete": {
       session: async (_who, actor) => { const id = await project(w.people.lead.id); return () => actor.call(`/settings/projects/${id}`, "DELETE"); },
       api: async (_who, actor) => { const id = await project(w.people.lead.id); return () => actor.api(`/projects/${id}`, "DELETE"); } },
+    "projects.deleted.read": { session: async (_who, actor) => () => actor.call("/settings/project-deletions") },
+    "projects.restore": {
+      session: async (_who, actor) => {
+        const id = await project(w.people.lead.id);
+        const receipt = await w.lead.call(`/settings/projects/${id}`, "DELETE");
+        expect(receipt.status, await receipt.clone().text()).toBe(200);
+        const { undo } = await receipt.json() as { undo: { deletionId: string } };
+        return () => actor.call(`/settings/project-deletions/${id}/restore`, "POST", { deletionId: undo.deletionId });
+      },
+    },
+    "projects.purge": {
+      session: async (_who, actor) => {
+        const id = await project(w.people.lead.id);
+        const receipt = await w.lead.call(`/settings/projects/${id}`, "DELETE");
+        expect(receipt.status, await receipt.clone().text()).toBe(200);
+        const { undo } = await receipt.json() as { undo: { deletionId: string } };
+        return () => actor.call(`/settings/project-deletions/${id}/purge`, "POST", { deletionId: undo.deletionId });
+      },
+    },
+    "projects.retention": {
+      session: async (_who, actor) => () => actor.call("/settings/project-deletions/retention", "PUT", { days: 30 }),
+    },
     "milestones.write": {
       session: async (_who, actor) => { const id = await project(); return () => actor.call(`/settings/projects/${id}/milestones`, "POST", { name: `Milestone ${unique()}` }); },
       api: async (_who, actor) => { const id = await project(); return () => actor.api(`/projects/${id}/milestones`, "POST", { name: `Milestone ${unique()}` }); } },

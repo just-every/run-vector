@@ -5,7 +5,7 @@ import {exerciseReleases} from './releases-scenario';
 import { expect, it } from 'vitest';
 import { roleWorkspace, snapshot } from './role-fixture';
 
-it('[PROJ-003 ROLE-001 RELEASE-001 INIT-001 NOTIFY-009] only Owners and Admins delete a project; removal, archive and deletion preserve its issues', async () => {
+it('[PROJ-003 ROLE-001 RELEASE-001 INIT-001 NOTIFY-009] removal, archive and deletion preserve project issues', async () => {
   const f = await roleWorkspace();
   for (const surface of ['session', 'api'] as const) {
     const name = `Payment reliability ${surface}`;
@@ -25,13 +25,13 @@ it('[PROJ-003 ROLE-001 RELEASE-001 INIT-001 NOTIFY-009] only Owners and Admins d
     expect((await read(second.identifier)).project.id).toBe(project.id);
     const before = await read(second.identifier);
     const path = surface === 'session' ? '/settings/projects/' + project.id : '/projects/' + project.id;
-    for (const actor of [f.lead, f.member, f.guest]) {
+    for (const actor of [f.member, f.guest]) {
       const unchanged = await snapshot(['projects', 'issues', 'issue_activity', 'project_activity', 'audit_records']);
       const response = await (surface === 'session' ? actor.call : actor.api)(path, 'DELETE');
       expect(response.status, `${surface} refuses ${actor.id}`).toBe(403);
       expect(await snapshot(['projects', 'issues', 'issue_activity', 'project_activity', 'audit_records'])).toEqual(unchanged);
     }
-    const deletion = await (surface === 'session' ? f.call : f.admin.api)(path, 'DELETE');
+    const deletion = await (surface === 'session' ? f.lead.call : f.admin.api)(path, 'DELETE');
     expect(deletion.status, await deletion.clone().text()).toBe(200);
     for (const original of [first, second]) {
       const issue = await read(original.identifier);

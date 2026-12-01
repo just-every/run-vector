@@ -12,6 +12,7 @@ import {
 import { administrationSchema } from "../../administration/schema";
 import { decide } from "../../roles/policy";
 import { ProjectCreate } from "./project-administration";
+import { RecentlyDeletedProjects } from "../../project-deletion/ui/recently-deleted";
 import { ProjectList } from "./project-list";
 
 export function ProjectsWorkspace() {
@@ -87,7 +88,9 @@ export function ProjectsWorkspace() {
         </button>
       </main>
     );
-  const canCreate = decide({role:administration.data.viewer.role, memberInvites:false,teams:new Map()}, {row:"projects.write"}) === "allow";
+  const authority = { role: administration.data.viewer.role, memberInvites: false, teams: new Map() };
+  const canCreate = decide(authority, { row: "projects.write" }) === "allow";
+  const canReadDeleted = decide(authority, { row: "projects.deleted.read" }) === "allow";
   const projects = filterProjects(portfolio.data.projects, filters, preferences.sort);
   const metrics = portfolioMetrics(projects);
   const lifecycleOptions = [
@@ -133,6 +136,8 @@ export function ProjectsWorkspace() {
           />
         </section>
       )}
+      {canReadDeleted &&
+        <RecentlyDeletedProjects role={administration.data.viewer.role} onChanged={changed} />}
       <label className="projects-archived-filter">
         <input
           type="checkbox"

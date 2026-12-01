@@ -1,40 +1,48 @@
+import { localTimeToInstant } from '../administration/calendar';
+import { reminderCalendar } from '../due-reminders/calendar';
+import { shiftDay } from '../project-report/chronology';
 import { createUlid } from '../../shared/ids';
-import { projectActivity } from '../administration/project-fields';
+import { projectActivity, projectFieldRevision } from '../administration/project-fields';
 import { administrationContext, commit, guard, ownedRow, SettingsError } from '../administration/transaction';
 import { undoSessionHash } from '../issue-undo/context';
 import { settingsActor } from '../settings/repository';
 import { deletedProjectsSchema, projectUndoLifetime } from './schema';
 
-const dayMs = 86_400_000;
 const missing = () => new SettingsError('not_found', 'Project is unavailable.', 404);
 const conflict = () => new SettingsError('stale_project_deletion', 'This deletion has changed or expired. Refresh Recently deleted.', 409);
 const forbidden = () => new SettingsError('forbidden', 'Your workspace role does not allow this action.', 403);
 
 async function retention(db: D1Database, workspace: string) {
-  const days = await db.prepare('SELECT project_retention_days FROM workspace_settings WHERE id=?')
-    .bind(workspace).first<number>('project_retention_days');
-  if (days === null) throw missing();
-  return days;
+  const settings = await db.prepare('SELECT project_retention_days AS days,timezone FROM workspace_settings WHERE id=?')
+    .bind(workspace).first<{ days: number; timezone: string }>();
+  if (!settings) throw missing();
+  return settings;
 }
 
 export async function deleteProject(source: D1Database, actor: string, id: string) {
   const ctx = await administrationContext(source, actor);
   await ownedRow(ctx, 'projects', id);
   const {db, workspace, at} = ctx;
-  const [days, session] = await Promise.all([retention(db, workspace), undoSessionHash(source)]);
+  const [{days, timezone}, session, revision] = await Promise.all([
+    retention(db, workspace), undoSessionHash(source), projectFieldRevision(db, id),
+  ]);
   const now = new Date(at);
   const deletionId = createUlid(now);
-  const purgeAt = new Date(now.getTime() + days * dayMs).toISOString();
+  const local = reminderCalendar(now, timezone);
+  const deadline = localTimeToInstant(shiftDay(local.date, days) + 'T' + local.time, timezone, "schedule");
+  const purgeAt = new Date(Date.parse(deadline) + now.getUTCSeconds() * 1000 + now.getUTCMilliseconds()).toISOString();
   await commit(ctx, [
-    guard(db, 'EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=?) AND (SELECT project_retention_days FROM workspace_settings WHERE id=?)=?',
-      id, workspace, workspace, days),
+    guard(db, `EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=?)
+      AND EXISTS(SELECT 1 FROM workspace_settings WHERE id=? AND project_retention_days=? AND timezone=?)
+      AND (SELECT count(*) || ':' || coalesce(max(id),'') FROM project_activity WHERE project_id=?)=?`,
+      id, workspace, workspace, days, timezone, id, revision),
     db.prepare('INSERT INTO project_deletions(project_id,deletion_id,actor_id,session_hash,deleted_at,purge_at) VALUES(?,?,?,?,?,?)')
       .bind(id, deletionId, actor, session, at, purgeAt),
     db.prepare('INSERT INTO project_deleted_memberships(issue_id,project_id,milestone_id) SELECT id,project_id,milestone_id FROM main.issues WHERE project_id=?')
       .bind(id),
     db.prepare(`INSERT INTO issue_activity(id,issue_id,actor_operator_id,kind,previous_value_json,next_value_json,created_at,updated_at)
       SELECT substr(?,1,10)||upper(hex(randomblob(8))),id,?,'project.removed',
-        json_object('projectId',project_id,'milestoneId',milestone_id),json_object('projectId',NULL,'milestoneId',NULL),?,?
+        'null',json_object('projectId',NULL,'milestoneId',NULL),?,?
       FROM main.issues WHERE project_id=?`).bind(deletionId, actor, at, at, id),
     db.prepare('UPDATE issues SET project_id=NULL,milestone_id=NULL,version=version+1,updated_at=? WHERE project_id=?').bind(at, id),
     projectActivity(ctx, id, 'project.deleted', null, null),
@@ -47,7 +55,7 @@ export async function deleteProject(source: D1Database, actor: string, id: strin
 export async function listDeletedProjects(db: D1Database, actor: string) {
   const access = await settingsActor(db, actor);
   if (!['owner', 'admin', 'member'].includes(access.role)) throw forbidden();
-  const [days, {results: projects}] = await Promise.all([
+  const [{days}, {results: projects}] = await Promise.all([
     retention(db, access.workspace_id),
     db.prepare(`SELECT p.id,p.name,d.deletion_id AS deletionId,o.name AS deletedBy,d.deleted_at AS deletedAt,d.purge_at AS purgeAt
       FROM project_deletions d JOIN main.projects p ON p.id=d.project_id LEFT JOIN operators o ON o.id=d.actor_id
@@ -64,7 +72,6 @@ export async function saveProjectRetention(db: D1Database, actor: string, days: 
   await commit(ctx, [
     ctx.db.prepare('UPDATE workspace_settings SET project_retention_days=? WHERE id=?').bind(days, ctx.workspace),
   ]);
-  return { days };
 }
 
 type Deletion = { deletion_id: string; actor_id: string; session_hash: string | null; deleted_at: string; purge_at: string; lead_operator_id: string };

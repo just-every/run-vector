@@ -164,7 +164,7 @@ not expand an old token. New routes are:
 | GET /api/v1/comments/ID | comments:read | A live comment on an issue this operator can read |
 | PATCH /api/v1/comments/ID | comments:edit | Strict `{body, expectedVersion}` input, native author-only editing |
 | DELETE /api/v1/comments/ID | comments:delete | Strict `{expectedVersion}` input, native author/Owner/Admin deletion policy; deleted comments disappear |
-| DELETE /api/v1/projects/ID | projects:delete | Deletes populated projects, preserves their issues and clears the issues’ project assignment |
+| DELETE /api/v1/projects/ID | projects:delete | Moves projects to Recently deleted and detaches their issues. Owners, Admins and Member project leads may use this route. |
 | GET /api/v1/projects/ID/milestones | milestones:read | Cursor list, optional `completed=true` or `false` filter |
 | GET /api/v1/projects/ID/milestones/MILESTONE_ID | milestones:read | Full native milestone projection, including progress and slip |
 | POST /api/v1/projects/ID/milestones | milestones:write | Native creation: `name`, optional `description`, `targetDate` |
@@ -176,6 +176,10 @@ not expand an old token. New routes are:
 | GET /api/v1/cycles | cycles:read | Cursor list with optional `team` and `closed=true` or `false` filters |
 | GET /api/v1/cycles/ID | cycles:read | Native cycle detail, progress, report and closure snapshot |
 | POST /api/v1/cycles | cycles:write | `teamId`, `name`, `startsLocal`, `endsLocal`, optional `capacity`; native timezone and overlap guards |
+
+In the browser, open Projects → Recently deleted to recover a project deleted
+through the API. The retention period defaults to 30 days. Owners can set 7–90
+days for new deletions.
 
 Issue creation and update accept the inherited `milestoneId` field. An issue
 must belong to that milestone's project. Project moves and milestone deletion

@@ -1,4 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
+import { projectUndoReceiptSchema } from "../../project-deletion/schema";
+import { projectUndoEvent } from "../../project-deletion/ui/event";
 import { fetchJson } from "../../../app/api-client";
 import { administrationSchema } from "../../administration/schema";
 import { CreateSlackChannel } from "./project-slack-choice";
@@ -84,11 +86,26 @@ export function ProjectAdministration({
   onDeleted,
 }: Props & { project: Administration["projects"][number]; viewer: Administration["viewer"]; onDeleted: () => void }) {
   const action = useAdministrationAction(onChanged);
-  const deletion = useAdministrationAction(onDeleted);
+  const [deleting, setDeleting] = useState(false);
+  const [deletionError, setDeletionError] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const hydrated = useHydrated();
-  const deletes = decide({ role: viewer.role, memberInvites: false, teams: new Map() },
-    { row: "projects.delete" }) === "allow";
+  const deletes = decide({ role: viewer.role, memberInvites: false, teams: new Map(),
+    leads: viewer.id === project.leadOperatorId ? new Set([project.id]) : new Set() },
+    { row: "projects.delete", project: project.id }) === "allow";
+  async function remove() {
+    setDeleting(true);
+    setDeletionError("");
+    try {
+      const { undo } = await fetchJson(`/api/settings/projects/${project.id}`, administrationSchema.extend({
+        undo: projectUndoReceiptSchema,
+      }), { method: "DELETE" });
+      window.dispatchEvent(new CustomEvent(projectUndoEvent, { detail: undo }));
+      onDeleted();
+    } catch (cause) {
+      setDeletionError(cause instanceof Error ? cause.message : "The project could not be deleted.");
+    } finally { setDeleting(false); }
+  }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await action.run(`/api/settings/projects/${project.id}`, "PATCH", {
@@ -132,17 +149,17 @@ export function ProjectAdministration({
       <SaveProjectTemplate project={project} />
       {confirmingDelete && deletes ? (
         <div role="group" aria-label="Confirm project deletion">
-          <p>Delete {project.name}? Its issues will stay in Vector without a project. This cannot be undone.</p>
-          <button type="button" disabled={deletion.pending || !hydrated}
-            onClick={() => void deletion.run(`/api/settings/projects/${project.id}`, "DELETE")}>
+          <p>Delete {project.name}? Its issues will stay in Vector. You can restore the project from Recently deleted.</p>
+          <button type="button" disabled={deleting || !hydrated}
+            onClick={() => void remove()}>
             Delete project and keep issues
           </button>
-          <button type="button" disabled={deletion.pending} onClick={() => setConfirmingDelete(false)}>Cancel deletion</button>
-          <AdministrationFeedback action={deletion} />
+          <button type="button" disabled={deleting} onClick={() => setConfirmingDelete(false)}>Cancel deletion</button>
+          {deletionError && <p role="alert">{deletionError}</p>}
         </div>
       ) : (
         <>
-          {!deletes && <p>Only Owners and Admins can delete projects.</p>}
+          {!deletes && <p>Only the project lead, Owners and Admins can delete this project.</p>}
           <button type="button" disabled={action.pending || !hydrated || !deletes} onClick={() => setConfirmingDelete(true)}>Delete project</button>
         </>
       )}

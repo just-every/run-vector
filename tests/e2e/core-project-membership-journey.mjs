@@ -1,3 +1,4 @@
+import { projectDeletionJourney } from './core-project-deletion-journey.mjs';
 import {roadmapJourney} from './roadmap-journey.mjs';
 import { projectDependenciesJourney } from './core-project-dependencies-journey.mjs';
 import { withOperatorClient } from './operator-request.mjs';
@@ -32,11 +33,6 @@ export async function projectMembershipJourney(page, context, base, capture = as
     await memberPage.waitForURL(base + '/app');
     const member = await (await memberContext.request.get(base + '/api/session')).json();
     assert.equal(member.role, 'member');
-    const minted = await memberContext.request.post(base + '/api/settings/integrations/tokens', {
-      headers: { Origin: base }, data: { name: `synthetic-vector-${Date.now()}`, scopes: ['projects:delete'] },
-    });
-    assert.equal(minted.status(), 201);
-    const { token } = await minted.json();
     await contributingTeamsJourney({page, memberPage, memberContext, base, api, navigate, capture, memberId:member.operatorId});
     await projectDependenciesJourney({page,memberPage,memberContext,base,api,capture,memberId:member.operatorId,team});
     await roadmapJourney({page,memberPage,memberContext,base,api,capture,memberId:member.operatorId,team});
@@ -48,19 +44,6 @@ export async function projectMembershipJourney(page, context, base, capture = as
       const project = created.projects.find(p => p.name === name);
       const first = await api('/issues', 'POST', { title: 'Handle delayed payment confirmations', teamId: team.id, projectId: project.id });
       const second = await api('/issues', 'POST', { title: 'Explain settlement retries', teamId: team.id, projectId: project.id, description: 'Keep the settlement evidence.' });
-      await beforePrivateNavigation(memberPage, base + '/app/projects/' + project.id);
-      await memberPage.goto(base + '/app/projects/' + project.id);
-      await memberPage.getByText('Manage ' + name, { exact: true }).click();
-      assert(await memberPage.getByRole('button', { name: 'Delete project', exact: true }).isDisabled());
-      await capture('PROJ-003', `member-project-deletion-disabled-${width}`, memberPage);
-      for (const [path, headers] of [
-        ['/api/settings/projects/', { Origin: base }],
-        ['/api/v1/projects/', { Authorization: 'Bearer ' + token }],
-      ]) {
-        const denied = await memberContext.request.delete(base + path + project.id, { headers });
-        assert.equal(denied.status(), 403, 'a Member lead cannot delete a project');
-      }
-      assert.equal((await api('/issues/' + second.identifier)).project.id, project.id);
       await beforePrivateNavigation(memberPage, base + '/app/issues/' + second.identifier);
       const memberSession = memberPage.waitForResponse(r => new URL(r.url()).pathname === '/api/session' && r.status() === 200);
       await memberPage.goto(base + '/app/issues/' + second.identifier);
@@ -100,6 +83,7 @@ export async function projectMembershipJourney(page, context, base, capture = as
       await page.getByText('Keep the settlement evidence.', { exact: true }).filter({visible:true}).first().waitFor();
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await capture('PROJ-003', `retained-issue-${width}`, page);
+      await projectDeletionJourney({page, base, api, navigate, team, leadId: member.operatorId, width, capture});
     }
     // These independent journeys open their own pages. Park the completed
     // project pages so their native refreshes do not compete with active readers.
