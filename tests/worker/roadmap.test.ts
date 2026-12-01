@@ -110,3 +110,67 @@ it('roadmap places visible projects and initiatives and fences every planning ch
     expect(await snapshot(['projects','project_activity','project_labels'])).toEqual(removedState);
   } finally {vi.useRealTimers();}
 },120_000);
+
+it('projects each visible dependency kind once and recalculates conflicts from actual planning dates',async()=>{
+  vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date('2027-02-09T12:00:00Z'));
+  try {
+    const f=await roleWorkspace();
+    const createProject=async(name:string,dates:Record<string,string>)=>{
+      const {projects}=await f.mutate('/settings/projects','POST',{name,leadOperatorId:f.lead.id,...dates});
+      return projects.find(p=>p.name===name)!;
+    };
+    const blocker=await createProject('Roadmap blocker',{targetDate:'2027-02-15'});
+    const blocked=await createProject('Roadmap dependent',{startDate:'2027-02-15',targetDate:'2027-02-20'});
+    const other=await createProject('Roadmap other',{startDate:'2027-02-01'});
+    const createIssue=(projectId:string,teamId=f.team.id)=>f.create({projectId,teamId});
+    const publicBlocker=await createIssue(blocker.id),publicBlocked=await createIssue(blocked.id);
+    const secondBlocker=await createIssue(blocker.id),secondBlocked=await createIssue(blocked.id);
+    await resetLimits();
+    const link=async(from:{identifier:string},to:{identifier:string})=>{
+      const readVersion=async(id:string)=>(await (await f.call('/issues/'+id)).json() as {version:number}).version;
+      const response=await f.call('/issues/'+from.identifier+'/dependencies','POST',{
+        direction:'blocks',relatedIdentifier:to.identifier,expectedVersion:await readVersion(from.identifier),relatedVersion:await readVersion(to.identifier),
+      });
+      expect(response.status,await response.clone().text()).toBe(200);
+    };
+    expect((await f.call(`/projects/${blocked.id}/dependencies/${blocker.id}`,'PUT')).status).toBe(200);
+    await link(publicBlocker,publicBlocked);
+    await link(secondBlocker,secondBlocked);
+    await link(publicBlocker,secondBlocker);
+    const pair={blockingProjectId:blocker.id,blockedProjectId:blocked.id};
+    const dependencies=(dateConflict:boolean)=>[
+      {...pair,kind:'derived',dateConflict},{...pair,kind:'direct',dateConflict},
+    ];
+    const read=async(who=f.member)=>{
+      const response=await who.call('/roadmap');
+      expect(response.status,await response.clone().text()).toBe(200);
+      return await response.json() as RoadmapData;
+    };
+    const moveStart=async(startDate:string|null)=>{
+      const {projects}=await read();
+      const response=await f.member.call('/roadmap/projects/'+blocked.id,'PATCH',{
+        expectedVersion:projects.find(p=>p.id===blocked.id)!.version,startDate,
+      });
+      expect(response.status,await response.clone().text()).toBe(200);
+      return (await response.json() as RoadmapData).dependencies;
+    };
+    expect((await read()).dependencies).toEqual(dependencies(false));
+    expect(await moveStart('2027-02-14')).toEqual(dependencies(true));
+    expect(await moveStart(null)).toEqual(dependencies(false));
+
+    await resetLimits();
+    const {teams}=await f.mutate('/settings/teams','POST',{name:'Private dependencies',identifierPrefix:'PRIVDEPS',isPrivate:true});
+    const privateTeam=teams.find(t=>t.identifierPrefix==='PRIVDEPS')!;
+    const privateBlocker=await createIssue(blocker.id,privateTeam.id);
+    const otherIssue=await createIssue(other.id);
+    await link(privateBlocker,otherIssue);
+    expect((await read()).dependencies).toEqual(dependencies(false));
+    expect((await f.call('/settings/teams/'+privateTeam.id+'/members/'+f.member.id,'PUT',{role:'member'})).status).toBe(200);
+    const privateEdge={blockingProjectId:blocker.id,blockedProjectId:other.id,kind:'derived',dateConflict:true};
+    expect((await read()).dependencies).toEqual(expect.arrayContaining([...dependencies(false),privateEdge]));
+    expect((await f.call('/settings/teams/'+privateTeam.id+'/members/'+f.member.id,'DELETE')).status).toBe(200);
+    expect((await read()).dependencies).toEqual(dependencies(false));
+    await f.mutate('/settings/projects/'+blocked.id,'PATCH',{archived:true});
+    expect((await read()).dependencies).toEqual([]);
+  } finally {vi.useRealTimers();}
+},120_000);

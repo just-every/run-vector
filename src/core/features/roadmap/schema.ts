@@ -12,11 +12,17 @@ export const roadmapProjectSchema = z.object({
   labelIds:z.array(z.string()),version:z.string(),placement:placementSchema,
   milestones:z.array(z.object({id:z.string(),name:z.string(),targetDate:z.string().nullable(),completed:z.boolean()})),
 });
+const roadmapDependencySchema = z.object({
+  blockingProjectId:z.string(),blockedProjectId:z.string(),
+  kind:z.enum(['direct','derived']),dateConflict:z.boolean(),
+});
 export const roadmapSchema = z.object({
   today:z.string(),timezone:z.string(),canEdit:z.boolean(),projects:z.array(roadmapProjectSchema),
+  dependencies:z.array(roadmapDependencySchema),
   labels:z.array(z.object({id:z.string(),name:z.string()})),
   initiatives:z.array(z.object({id:z.string(),name:z.string(),projectIds:z.array(z.string()),placement:placementSchema})),
 });
 export type RoadmapData = z.infer<typeof roadmapSchema>;
 export type RoadmapProject = z.infer<typeof roadmapProjectSchema>;
+export type RoadmapDependency = z.infer<typeof roadmapDependencySchema>;
 export type Placement = z.infer<typeof placementSchema>;

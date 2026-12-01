@@ -10,7 +10,13 @@ export async function roadmapJourney({page,memberPage,memberContext,base,api,cap
   const day=(date,delta)=>new Date(Date.parse(date+'T00:00:00Z')+delta*86400000).toISOString().slice(0,10);
   const today=(await api('/roadmap')).today;
   const read=id=>api('/projects/'+id);
-  const named=[];
+  const named=[],issues=new Map();
+  async function linkIssues(blocker,blocked){
+    const from=await api('/issues/'+blocker.identifier),to=await api('/issues/'+blocked.identifier);
+    await api('/issues/'+from.identifier+'/dependencies','POST',{
+      expectedVersion:from.version,relatedIdentifier:to.identifier,relatedVersion:to.version,direction:'blocks',
+    });
+  }
   for(const [suffix,dates] of [
     ['Both dates',{startDate:day(today,-10),targetDate:day(today,20)}],
     ['Target only',{targetDate:day(today,15)}],
@@ -20,7 +26,7 @@ export async function roadmapJourney({page,memberPage,memberContext,base,api,cap
     const name='synthetic-vector-2040 '+suffix;
     const state=await api('/settings/projects','POST',{name,leadOperatorId:memberId,...dates});
     const project=state.projects.find(p=>p.name===name);assert(project);named.push(project);
-    await api('/issues','POST',{teamId:team.id,projectId:project.id,title:'synthetic-vector-2041 '+suffix});
+    issues.set(project.id,await api('/issues','POST',{teamId:team.id,projectId:project.id,title:'synthetic-vector-2041 '+suffix}));
   }
   const [both,target,start,none,oneDay,undatedMilestone]=named;
   await api('/settings/projects/'+undatedMilestone.id+'/milestones','POST',{name:'synthetic-vector-2049',targetDate:day(today,9)});
@@ -142,25 +148,62 @@ export async function roadmapJourney({page,memberPage,memberContext,base,api,cap
   await memberPage.getByRole('alert').filter({hasText:'Your edit was not saved'}).waitFor();
   assert.deepEqual((await read(both.id)).activity,raced.activity);assert.equal((await read(both.id)).targetDate,raced.targetDate);
   await go();
+
+  const dependentName='synthetic-vector-2050 Dependent';
+  const dependentState=await api('/settings/projects','POST',{name:dependentName,leadOperatorId:memberId,startDate:day(today,40),targetDate:day(today,55)});
+  const dependent=dependentState.projects.find(p=>p.name===dependentName);assert(dependent);
+  const dependentIssue=await api('/issues','POST',{teamId:team.id,projectId:dependent.id,title:'synthetic-vector-2051'});
+  await api('/projects/'+dependent.id+'/dependencies/'+both.id,'PUT');
+  await linkIssues(issues.get(target.id),dependentIssue);
+  await go();
+  const connector=(kind,blocker,blocked)=>memberPage.getByRole('img',{
+    name:`${kind==='direct'?'Direct':'Issue-derived'} project dependency: ${blocker.name} blocks ${blocked.name}`,exact:true,
+  });
+  const direct=connector('direct',both,dependent),derived=connector('derived',target,dependent);
+  for(const [line,dashed] of [[direct,false],[derived,true]]){
+    await line.waitFor();
+    assert.equal(await line.evaluate(element=>getComputedStyle(element).strokeDasharray!=='none'),dashed);
+    assert(await line.evaluate(element=>element.getTotalLength()>0));
+  }
+  for(const project of [both,target,dependent])assert.equal(await row(project.id).locator('.roadmap-conflict').count(),0);
+  const beforePath=await direct.getAttribute('d');
+  await dragTo(row(dependent.id).getByRole('button',{name:'Drag start date for '+dependent.name,exact:true}),row(dependent.id).locator('.roadmap-track'),day(today,10));
+  assert.equal((await read(dependent.id)).startDate,day(today,10));
+  assert.notEqual(await direct.getAttribute('d'),beforePath);
+  for(const project of [both,target,dependent])await row(project.id).getByText('Schedule conflict',{exact:true}).waitFor();
+  await capture('PROJ-015','roadmap-dependency-conflicts-1440',memberPage);
+
   const visible=await (await memberContext.request.get(base+'/api/roadmap')).json();
   const span=visible.initiatives.find(n=>n.id===initiative.id).placement;
   const hiddenTeamState=await api('/settings/teams','POST',{name:'synthetic-vector-2046',identifierPrefix:'SYNROADUI',isPrivate:true});
   const privateTeam=hiddenTeamState.teams.find(t=>t.name==='synthetic-vector-2046');
   const privateProjectState=await api('/settings/projects','POST',{name:'synthetic-vector-2047',leadOperatorId:memberId,startDate:day(today,-100),targetDate:day(today,100)});
   const hidden=privateProjectState.projects.find(p=>p.name==='synthetic-vector-2047');
-  await api('/issues','POST',{teamId:privateTeam.id,projectId:hidden.id,title:'synthetic-vector-2048'});
+  const hiddenIssue=await api('/issues','POST',{teamId:privateTeam.id,projectId:hidden.id,title:'synthetic-vector-2048'});
+  const hiddenInVisible=await api('/issues','POST',{teamId:privateTeam.id,projectId:target.id,title:'synthetic-vector-2052'});
+  await api('/projects/'+start.id+'/dependencies/'+hidden.id,'PUT');
+  await linkIssues(hiddenIssue,issues.get(start.id));
+  await linkIssues(hiddenInVisible,issues.get(oneDay.id));
   const node=await api('/initiatives/'+initiative.id);
   await api('/initiatives/'+initiative.id+'/projects','PUT',{expectedVersion:node.version,projectIds:[...named.map(p=>p.id),hidden.id]});
   async function hiddenProjection(){
     const projection=await (await memberContext.request.get(base+'/api/roadmap')).json();
     assert(!JSON.stringify(projection).includes(hidden.id));assert(!JSON.stringify(projection).includes(hidden.name));
     assert.deepEqual(projection.initiatives.find(n=>n.id===initiative.id).placement,span);
+    assert.deepEqual(projection.dependencies,visible.dependencies);
+    assert.equal(await connector('derived',target,oneDay).count(),0);
+    assert.equal(await row(start.id).locator('.roadmap-conflict').count(),0);
+    assert.equal(await row(oneDay.id).locator('.roadmap-conflict').count(),0);
     const html=await (await memberContext.request.get(base+'/app/roadmap')).text();
     assert(!html.includes(hidden.id));assert(!html.includes(hidden.name));
   }
-  await hiddenProjection();
+  await go();await hiddenProjection();
   await api('/settings/teams/'+privateTeam.id+'/members/'+memberId,'PUT',{role:'member'});
   await go();assert((await (await memberContext.request.get(base+'/api/roadmap')).json()).projects.some(p=>p.id===hidden.id));
+  await connector('direct',hidden,start).waitFor();
+  await connector('derived',hidden,start).waitFor();
+  await connector('derived',target,oneDay).waitFor();
+  await row(start.id).getByText('Schedule conflict',{exact:true}).waitFor();
   await api('/settings/teams/'+privateTeam.id+'/members/'+memberId,'DELETE');await go();await hiddenProjection();
   console.log('Roadmap keyboard and fields accepted; stale edit refused');
   for(const theme of ['light','dark']){
@@ -169,11 +212,16 @@ export async function roadmapJourney({page,memberPage,memberContext,base,api,cap
     assert.deepEqual(await contrastFailures(memberPage),[],theme+' roadmap AA contrast');
     const marks=await memberPage.evaluate(()=>{
       const {parse,behind,ratio}=window.__nonText;
-      return [...document.querySelectorAll('.roadmap-mark,.roadmap-span,.roadmap-today,.roadmap-milestone')].map(element=>{
+      const shapes=[...document.querySelectorAll('.roadmap-mark,.roadmap-span,.roadmap-today,.roadmap-milestone')].map(element=>{
         const style=getComputedStyle(element),isText=element.matches('.roadmap-mark--diamond,.roadmap-span--diamond,.roadmap-milestone');
         const ink=isText?style.color:element.matches('.roadmap-today')?style.backgroundColor:style.borderTopColor;
         return {mark:element.className,contrast:ratio(parse(ink),behind(element.parentElement))};
-      }).filter(mark=>mark.contrast<3);
+      });
+      for(const element of document.querySelectorAll('.roadmap-dependency-line')){
+        const track=document.querySelector('[data-roadmap-project] .roadmap-track');
+        shapes.push({mark:element.getAttribute('class'),contrast:ratio(parse(getComputedStyle(element).stroke),behind(track))});
+      }
+      return shapes.filter(mark=>mark.contrast<3);
     });
     assert.deepEqual(marks,[],theme+' roadmap marks meet 3:1');
     const accessibility=await memberPage.evaluate(async()=> (await window.axe.run(document)).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})));
@@ -186,6 +234,10 @@ export async function roadmapJourney({page,memberPage,memberContext,base,api,cap
   await memberPage.setViewportSize({width:390,height:844});await go();
   const list=memberPage.getByRole('region',{name:'Roadmap list equivalent',exact:true});assert(await list.isVisible());
   for(const project of named){const item=list.locator('[data-roadmap-list-project="'+project.id+'"]');assert(await item.isVisible());assert.match(await item.textContent(),new RegExp(project.name));}
+  const dependentItem=list.locator('[data-roadmap-list-project="'+dependent.id+'"]');
+  await dependentItem.getByText('Schedule conflict',{exact:true}).waitFor();
+  await dependentItem.locator('summary').click();
+  for(const blocker of [both,target])await dependentItem.getByRole('link',{name:blocker.name,exact:true}).waitFor();
   assert.equal(await memberPage.getByRole('region',{name:'Project timeline',exact:true}).isVisible(),false);
   assert(await memberPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await capture('INIT-003','roadmap-list-390',memberPage);
@@ -204,5 +256,6 @@ export async function roadmapJourney({page,memberPage,memberContext,base,api,cap
   }
   memberPage.off('pageerror',onError);memberPage.off('console',onConsole);
   assert.deepEqual(runtimeErrors,[],'roadmap hydrates without runtime errors');
+  console.log('PROJ-015 roadmap dependencies PASS: solid and dashed connectors, date conflicts on both ends, private projects and issues, mobile details');
   console.log('INIT-003 roadmapJourney PASS: placements, spans, milestones, diamond and Unscheduled drag, body and ends, keyboard, planning fields, stale refusal, roles, phone, themes and AA');
 }
