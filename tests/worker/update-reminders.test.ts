@@ -1,12 +1,15 @@
 import { expect, it, vi } from "vitest";
 import { env } from "cloudflare:workers";
+import { Hono } from "hono";
 import { contractWith } from "../contract-tags";
+import { createApiApp } from "../../src/core/app/api";
+import type { AppEnvironment } from "../../src/core/app/bindings";
 import type { InboxPage } from "../../src/core/features/notifications/schema";
 import type { initiativeDetail } from "../../src/core/features/initiatives/schema";
 import type { UpdatesPanelData } from "../../src/core/features/updates/schema";
 import type { z } from "zod";
 import { setupAdministration } from "./administration-fixture";
-import { actor, invite, request } from "./base-auth-fixture";
+import { actor, bindings, invite, request } from "./base-auth-fixture";
 import { tick } from "./due-reminders-fixture";
 
 async function json<T>(response: Response, status = 200): Promise<T> {
@@ -162,14 +165,35 @@ contractWith(it, "AUTO-005 PROJ-010 ROLE-002 ROLE-003",
     expect((await readerCall(initiativePath)).status).toBe(403);
 
     await json(await f.call("/settings/operators/" + reader + "/role", "PATCH", { role: "member" }));
-    await env.DB.batch([
-      env.DB.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) VALUES('update-foreign','Other','UTC','now','now')"),
-      env.DB.prepare("UPDATE operators SET workspace_id='update-foreign' WHERE id=?").bind(reader),
-    ]);
     for (const path of [projectPath, initiativePath]) {
-      expect((await readerCall(path)).status).toBe(404);
-      expect((await readerCall(path, "POST", update)).status).toBe(404);
-      expect((await readerCall(path + "/schedule", "PUT", schedule)).status).toBe(404);
       expect(await json(await f.call(path))).toMatchObject({ schedule: null, updates: [update] });
     }
+    const foreignProject = "01K00000000000000000000521";
+    const foreignInitiative = "01K00000000000000000000522";
+    const foreignOwner = "01K00000000000000000000523";
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) VALUES('update-foreign','Other','UTC','now','now')"),
+      env.DB.prepare("INSERT INTO operators(id,workspace_id,name,email,role,created_at,updated_at) VALUES(?,'update-foreign','Other owner','update-foreign@vector.test','owner','now','now')").bind(foreignOwner),
+      env.DB.prepare("INSERT INTO projects(id,workspace_id,name,lead_operator_id,lifecycle,created_at,updated_at) VALUES(?,'update-foreign','Other project',?,'planned','now','now')").bind(foreignProject, foreignOwner),
+      env.DB.prepare("INSERT INTO initiatives(id,workspace_id,name,owner_operator_id,status,created_at,updated_at) VALUES(?,'update-foreign','Other initiative',?,'planned','now','now')").bind(foreignInitiative, foreignOwner),
+    ]);
+    // The configured-owner bootstrap admits single-workspace databases only.
+    // Retain the real signed-in API boundary in the synthetic two-workspace fixture.
+    const app = new Hono<AppEnvironment>();
+    app.route("/api", createApiApp());
+    const callWithForeignData = (path: string, method = "GET", body?: unknown) =>
+      app.request(bindings.APP_ORIGIN + "/api" + path, {
+        method, headers: {
+          origin: bindings.APP_ORIGIN, host: new URL(bindings.APP_ORIGIN).host,
+          cookie: f.cookie, "content-type": "application/json",
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      }, bindings);
+    for (const path of ["/projects/" + foreignProject + "/updates", "/initiatives/" + foreignInitiative + "/updates"]) {
+      await json(await callWithForeignData(path), 404);
+      await json(await callWithForeignData(path, "POST", update), 404);
+      await json(await callWithForeignData(path + "/schedule", "PUT", schedule), 404);
+    }
+    expect((await env.DB.prepare("SELECT count(*) n FROM status_updates WHERE workspace_id='update-foreign'").first())?.n).toBe(0);
+    expect((await env.DB.prepare("SELECT count(*) n FROM update_schedules WHERE workspace_id='update-foreign'").first())?.n).toBe(0);
   });

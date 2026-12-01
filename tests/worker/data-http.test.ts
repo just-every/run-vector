@@ -1,5 +1,4 @@
 import { sendLeadershipDigests } from '../../src/core/features/leadership-digests/scheduled';
-import { sendUpdateReminders } from '../../src/core/features/updates/scheduled';
 import {advanceSlas} from '../../src/core/features/slas/service';
 import {mentionToken} from '../../src/core/features/notifications/mention-token';
 import { auditSchema } from '../../src/core/features/audit/schema';
@@ -22,21 +21,6 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  // Create a real scheduled leadership intent before exporting an interrupted source.
  const leadershipRootResponse=await f.call('/initiatives','POST',{name:'synthetic-vector-4030',ownerOperatorId:f.owner});
  expect(leadershipRootResponse.status).toBe(201);
- const {id: updateInitiative}=await leadershipRootResponse.json() as {id:string};
- const updatePath='/initiatives/'+updateInitiative+'/updates';
- const savedUpdate={status:'at-risk',body:'Portable update with **formatting**.'};
- expect((await f.call(updatePath+'/schedule','PUT',{cadence:'weekly',weekday:1})).status).toBe(200);
- expect((await f.call(updatePath,'POST',savedUpdate)).status).toBe(201);
- const afterDays=(days:number)=>new Date(Date.now()+days*86_400_000);
- await sendUpdateReminders({DB:env.DB},afterDays(21));
- const updateReceipt=await env.DB.prepare('SELECT id FROM update_reminders WHERE subject_id=?').bind(updateInitiative).first<string>('id');
- expect(updateReceipt).toBeTruthy();
- expect((await f.call('/notifications/'+updateReceipt+'/read','POST')).status).toBe(200);
- const reminderRows=(db:D1Database)=>Promise.all(['update_schedules','status_updates','update_reminders'].map(async table=>
-  (await db.prepare('SELECT * FROM '+table+' ORDER BY 1,2').all()).results,
- ));
- const updateBefore=await reminderRows(env.DB);
- expect(updateBefore.map(rows=>rows.length)).toEqual([1,1,1]);
  expect((await f.call('/settings/notifications/leadership-digest','PUT',{email:true,slack:false})).status).toBe(200);
  expect((await f.call('/settings/personal-time','PATCH',{timezone:'UTC',workingHoursStart:'09:00',workingHoursEnd:'17:00',workingDays:[1,2,3,4,5]})).status).toBe(200);
  const leadershipAt=new Date('2027-01-04T09:00:00Z');
@@ -299,13 +283,6 @@ it('[AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA
  expect(restoredProject.status).toBe(200);
  const restoredProjectBody=await restoredProject.json();
  expect(restoredProjectBody).toMatchObject({directDependencies:directGraphBefore});
- await sendUpdateReminders({DB:destination.ARCHIVE_TARGET_DB},afterDays(35));
- expect(await reminderRows(destination.ARCHIVE_TARGET_DB)).toEqual(updateBefore);
- const restoredUpdates=await targetCall('/api'+updatePath,'GET',undefined,historical);
- expect(restoredUpdates.status).toBe(200);
- expect(await restoredUpdates.json()).toMatchObject({
-  schedule:{cadence:'weekly',weekday:1},updates:[savedUpdate],
- });
  expect(await Promise.all(['project_dependencies','project_notifications'].map(async table=>(await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM '+table+' ORDER BY id').all()).results))).toEqual(graphReceiptsBefore);
  const graphReplay=await targetCall('/api'+graphPath,'PUT',undefined,historical);
  expect(graphReplay.status,await graphReplay.clone().text()).toBe(200);
