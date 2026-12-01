@@ -9174,7 +9174,7 @@
       "executable": false
     },
     "tests/e2e/role-reader-support.mjs": {
-      "sha256": "a80ae12053af82f33afc61c55a07acbfd08880645c9414a3b03f25949edfefbe",
+      "sha256": "5b51104bb715ccd9b0d0211787c7d758656fbf0cc4f96d64fa88d9a710e52c09",
       "executable": false
     },
     "tests/e2e/role-ui-support.mjs": {
