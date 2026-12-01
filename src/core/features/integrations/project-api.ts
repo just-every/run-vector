@@ -4,7 +4,8 @@ import type { Hono } from 'hono';
 import type { AppEnvironment } from '../../app/bindings';
 import { readRequestJson } from '../../app/input';
 import { administrationId,projectCreateSchema,projectUpdateSchema } from '../administration/schema';
-import { createProject,updateProject,removeProject } from '../administration/projects';
+import { createProject,updateProject } from '../administration/projects';
+import { deleteProject } from '../project-deletion/service';
 import { projectPortfolioQuery } from '../projects/portfolio';
 import { projectPortfolio,projectDetail } from '../projects/read';
 import { IntegrationError } from './errors';
@@ -23,7 +24,7 @@ export function addProjectApi(app:Hono<AppEnvironment>) {
     return c.json({...value,projects:page.items,total:page.total,nextCursor:page.nextCursor});
   });
   app.delete('/projects/:id',async c=>{
-    await removeProject(c.env.DB,c.get('operatorId'),parse(administrationId,c.req.param('id')));
+    await deleteProject(c.env.DB,c.get('operatorId'),parse(administrationId,c.req.param('id')));
     return c.json({deleted:true});
   });
   app.get('/projects/:id',async c=>{

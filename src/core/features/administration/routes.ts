@@ -22,7 +22,10 @@ import {
   removeStatus,
 } from "./teams";
 import { createLabel, updateLabel, removeLabel, setLabelCreation, mergeLabel } from "./labels";
-import { createProject, updateProject, removeProject } from "./projects";
+import { createProject, updateProject } from "./projects";
+import { deleteProject, listDeletedProjects, restoreProject, saveProjectRetention } from "../project-deletion/service";
+import { permanentlyDeleteProject } from "../project-deletion/purge";
+import { projectDeletionVersion, projectRetentionSchema } from "../project-deletion/schema";
 import { createCycle } from "./cycles";
 import { projectDetail } from "../projects/read";
 import {
@@ -172,10 +175,23 @@ export function addAdministrationRoutes(app: Hono<AppEnvironment>) {
   app.delete(
     "/settings/projects/:id",
     handle(async (c) => {
-      await removeProject(c.env.DB, c.get("operatorId"), c.req.param("id")!);
-      return read(c);
+      const undo = await deleteProject(c.env.DB, c.get("operatorId"), c.req.param("id")!);
+      return c.json({ ...await readAdministration(c.env.DB, c.get("operatorId")), undo });
     }),
   );
+  app.get("/settings/project-deletions", handle(async (c) =>
+    c.json(await listDeletedProjects(c.env.DB, c.get("operatorId")))));
+  app.put("/settings/project-deletions/retention", mutation(projectRetentionSchema,
+    (c, body) => saveProjectRetention(c.env.DB, c.get("operatorId"), body.days),
+    async (c) => c.json(await listDeletedProjects(c.env.DB, c.get("operatorId")))));
+  for (const action of ["undo", "restore", "purge"] as const) {
+    app.post(`/settings/project-deletions/:id/${action}`, handle(async (c) => {
+      const parsed = projectDeletionVersion.safeParse(await readRequestJson(c.req.raw));
+      if (!parsed.success) return c.json({ error: "invalid_request", message: "Choose a current project deletion." }, 400);
+      const args = [c.env.DB, c.get("operatorId"), c.req.param("id")!, parsed.data.deletionId] as const;
+      return c.json(action === "purge" ? await permanentlyDeleteProject(...args) : await restoreProject(...args, action === "undo"));
+    }));
+  }
   app.post(
     "/settings/projects/:id/milestones",
     mutation(schema.projectMilestoneCreateSchema, (c, body) =>

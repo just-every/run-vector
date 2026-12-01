@@ -15,6 +15,7 @@ export async function captureDailyReports(env: { DB: D1Database }, now = new Dat
     const dayOf = workspaceDays(workspace.timezone), date = shiftDay(dayOf(at), -1);
     const projects = (await db.prepare(`SELECT p.id,p.created_at AS createdAt,(SELECT max(day) FROM project_report_days WHERE project_id=p.id) AS lastDay FROM projects p
       WHERE p.workspace_id=? AND p.lifecycle NOT IN ('completed','canceled') AND p.archived_at IS NULL
+      AND p.id NOT IN(SELECT project_id FROM project_deletions)
       AND NOT EXISTS(SELECT 1 FROM project_report_days d WHERE d.project_id=p.id AND d.day=?)`)
       .bind(workspace.id, date).all<{ id: string; createdAt: string; lastDay: string | null }>()).results;
     for (const project of projects) {
@@ -25,7 +26,8 @@ export async function captureDailyReports(env: { DB: D1Database }, now = new Dat
       for (let captureDate = project.lastDay ? shiftDay(project.lastDay,1) : date; captureDate <= date; captureDate = shiftDay(captureDate,1)) {
       const counts = countReportDay(facts, captureDate);
       await db.prepare(`INSERT OR IGNORE INTO project_report_days(project_id,day,timezone,scope,completed,completions,recorded_at)
-        SELECT id,?,?,?,?,?,? FROM projects WHERE id=? AND lifecycle NOT IN ('completed','canceled') AND archived_at IS NULL`)
+        SELECT id,?,?,?,?,?,? FROM projects WHERE id=? AND lifecycle NOT IN ('completed','canceled') AND archived_at IS NULL
+        AND id NOT IN(SELECT project_id FROM project_deletions)`)
         .bind(captureDate, workspace.timezone, counts.scope, counts.completed, counts.completions, at, project.id).run();
       }
     }

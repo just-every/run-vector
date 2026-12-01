@@ -815,6 +815,19 @@
     "suspended_at",
     "suspended_by"
   ],
+  "project_deleted_memberships": [
+    "issue_id",
+    "project_id",
+    "milestone_id"
+  ],
+  "project_deletions": [
+    "project_id",
+    "deletion_id",
+    "actor_id",
+    "session_hash",
+    "deleted_at",
+    "purge_at"
+  ],
   "project_activity": [
     "id",
     "project_id",
@@ -1233,7 +1246,8 @@
     "reminder_time",
     "member_invites",
     "member_label_creation",
-    "member_team_creation"
+    "member_team_creation",
+    "project_retention_days"
   ],
   "issue_duplicates": [
     "issue_id",

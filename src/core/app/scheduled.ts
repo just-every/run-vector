@@ -4,6 +4,7 @@ import {evaluateRules} from '../features/automation-rules/evaluation';
 import {advanceSlas} from '../features/slas/service';
 import {processSubscriptionQueue} from '../features/subscriptions/process';
 import { runReportExports } from '../features/report-exports/scheduled';
+import { purgeExpiredProjects } from "../features/project-deletion/purge";
 import { captureDailyReports } from "../features/project-report/capture";
 import { maintainCycleSchedules } from "../features/cycle-schedule/service";
 import { deliverFollowups } from '../features/notification-followups/service';
@@ -36,6 +37,7 @@ export async function scheduled(
     processFileRemovals(env),
     returnDueIntake(env, now),
     runHousekeeping(env, now),
+    purgeExpiredProjects(env.DB, now),
     settleInterruptedEmailIntake(env, now),
   ]);
   await evaluateRules(env,now);
