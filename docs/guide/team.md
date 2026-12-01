@@ -2,9 +2,21 @@
 
 ## Invite people
 
-Open **Settings → People** and invite people using their email addresses. Each invitation names a role: **Owner**, **Admin** or **Member** (the default). Owners and Admins invite and remove Members; only Owners invite, promote or remove Owners and Admins, and an Owner or Admin can let Members invite other Members. Members create and change work in every team, and change a team's settings where they own the team or where its owners let every member manage them. A changed role applies from their next click, without signing them out.
+Open **Settings → People → Invite**, enter the person's name and email, then choose a role:
 
-On a local install, no invitation email is sent. The invited person opens the Sign-in page (`/signin`) in the same browser on this computer and chooses their own name to accept the invitation and sign in. On a hosted installation, they receive an invitation by email and sign in with its single-use link.
+| Role | Access |
+| --- | --- |
+| Member | Creates and changes work in visible teams. Team settings depend on team ownership and permissions. This is the default. |
+| Guest | Reads and contributes in explicitly selected teams. Choose at least one team. Other teams are hidden, including public teams. |
+| Viewer | Reads work in every public team and in any private teams you select. Viewers cannot create issues, comment, or change work. Leave private teams unselected for public-only review. |
+| Admin | Administers the workspace, including people, teams, and connections. |
+| Owner | Also manages Owner and Admin roles and reviews restored installations. |
+
+Owners and Admins can invite Members, Guests and Viewers. Only Owners can invite, promote or remove Owners and Admins. An Owner or Admin can let Members invite other Members. To change a role, open that person's record from **People**. Current access applies to their next request.
+
+In local development with the default mail setting, the invitation is ready in the sign-in chooser. Open **Sign in** from the invitation receipt in the browser already admitted through the private development entry and select the invitee. To keep the owner and invitee sessions open side by side, admit a second browser profile or private window through the private entry on the same computer, then visit `/signin` and select the invitee there. `rer dev --as teammate` opens a built-in test Member with a different identity. On a hosted installation, the invitee uses the single-use email link.
+
+Check a narrower account by opening an allowed issue, looking for a known issue from an excluded team in Search, and attempting to open its direct link. A Viewer can read the allowed issue and cannot change its status or add a comment. A Guest can add a comment in their assigned team, and work in other teams stays hidden.
 
 Removing someone signs them out everywhere, cancels their unused links and invitations, and keeps their past work in the history. The person who installed Vector stays an Owner, and the last Owner can't be demoted or removed.
 

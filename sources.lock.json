@@ -634,7 +634,7 @@
       "executable": false
     },
     "docs/guide/team.md": {
-      "sha256": "4282938e1fe2aeeb4ea5e41b06b34cad7f1a81379ed39426344b50257e9c2c16",
+      "sha256": "c2521c573a94972530d93565fbc9e492055b2f397c2c0553c70ef89808deb971",
       "executable": false
     },
     "docs/guide/triage.md": {
@@ -7422,7 +7422,7 @@
       "executable": false
     },
     "src/core/features/settings/ui/people/invite-form.tsx": {
-      "sha256": "e200f24edb7d6388b69611a2da76fe77ac7a57d679f61b0f5788694c80420ea6",
+      "sha256": "698d67a932651865a714715b5e0d0cb1d8b0aaca17289732f6298b1ab5d05263",
       "executable": false
     },
     "src/core/features/settings/ui/people/people-access.ts": {
@@ -7486,7 +7486,7 @@
       "executable": false
     },
     "src/core/features/settings/ui/sections/people-section.tsx": {
-      "sha256": "97f9aab9192cd5ecbf412458fb0432c5e9790745f0ca66cb7da7bb2deb40ede2",
+      "sha256": "5ef5c111f865ca579f5fa40906fac27ea207ff5549bbe1d418787807dbbfb9a4",
       "executable": false
     },
     "src/core/features/settings/ui/sections/profile-section.tsx": {

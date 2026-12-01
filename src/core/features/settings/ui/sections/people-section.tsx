@@ -31,14 +31,19 @@ function Directory() {
   const data = shell.data!;
   const roles = memberControls(data).inviteRoles;
   const [inviting, setInviting] = useState(false);
-  const [sent, setSent] = useState<AssignableRole | null>(null);
+  const [sent, setSent] = useState<{ role: AssignableRole; delivery: 'local' | 'email' } | null>(null);
   useRestoreListScroll('people');
   // Coming back from the confirmation link continues the invitation that was being written.
   useEffect(() => { if (roles.length && readInviteDraft()) setInviting(true); }, [roles.length]);
   const opener = roles.length && !inviting
     ? <button type="button" className="button-quiet" onClick={() => { setSent(null); setInviting(true); }}>Invite</button> : undefined;
   return <SectionPage title="People" action={opener}>
-    {sent && <p className="people-notice" role="status">Invitation submitted for delivery. The new {roleLabels[sent]} appears here after accepting it.</p>}
+    {sent && <p className="people-notice" role="status">
+      {sent.delivery === 'local'
+        ? <>Local invitation ready. Open <a href="/signin">Sign in</a> in this browser and choose the invitee’s name. </>
+        : 'Invitation submitted for email delivery. '}
+      The new {roleLabels[sent.role]} appears here after accepting it.
+    </p>}
     {inviting && <InviteForm roles={roles} teams={data.teams} onClose={() => setInviting(false)} onSent={setSent} />}
     <PeopleList data={data} />
   </SectionPage>;

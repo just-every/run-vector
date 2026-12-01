@@ -16,7 +16,8 @@ const post = (path: string, body: unknown) => fetchJson(path, accepted, { method
  * step-up (a one-use link to your own email) when it wants one, otherwise one confirm line.
  */
 export function InviteForm({ roles, teams, onClose, onSent }: {
-  roles: AssignableRole[]; teams: { id: string; name: string }[]; onClose: () => void; onSent: (role: AssignableRole) => void;
+  roles: AssignableRole[]; teams: { id: string; name: string }[]; onClose: () => void;
+  onSent: (receipt: { role: AssignableRole; delivery: 'local' | 'email' }) => void;
 }) {
   const id = useId();
   const [name, setName] = useState('');
@@ -44,9 +45,9 @@ export function InviteForm({ roles, teams, onClose, onSent }: {
   async function send() {
     setFailed(false); setMessage('');
     try {
-      await post('/api/settings/operators/invite', { email, displayName: name, role, ...(role === 'guest' || role === 'viewer' ? { teamIds } : {}) });
+      const { delivery } = await post('/api/settings/operators/invite', { email, displayName: name, role, ...(role === 'guest' || role === 'viewer' ? { teamIds } : {}) });
       saveInviteDraft(null);
-      onSent(role);
+      onSent({ role, delivery });
       onClose();
     } catch (error) {
       setAsk(null);
