@@ -85,7 +85,13 @@ test('README literal clone, own frozen install, optional setup and dev automatic
   const hiddenIssue=await write('/issues',{teamId:privateTeam.id,title:'Review shop inspection'});
   assert.equal(hiddenIssue.status(),201);
   const hiddenIdentifier=(await hiddenIssue.json()).identifier;
-  await page.goto(settings.APP_ORIGIN+'/app/settings/people');
+  // The server renders Invite before the cold Vite client attaches its handler.
+  const settingsRefresh=page.waitForResponse(response=>{
+   const url=new URL(response.url());
+   return url.pathname==='/api/refresh'&&url.searchParams.getAll('read').includes('/api/settings')&&response.ok();
+  },{timeout:60000});
+  await page.goto(origin+'/app/settings/people');
+  await (await settingsRefresh).finished();
   await page.getByRole('button',{name:'Invite',exact:true}).click();
   const invitation=page.getByRole('form',{name:'Invite someone'});
   await invitation.getByLabel('Name',{exact:true}).fill('Dispatch reviewer');
@@ -99,6 +105,9 @@ test('README literal clone, own frozen install, optional setup and dev automatic
   const reviewer=await page.request.get(settings.APP_ORIGIN+'/api/session');
   assert.equal(reviewer.status(),200);
   assert.notEqual((await reviewer.json()).operatorId,owner.operatorId);
+  const metadata=await page.request.get(origin+'/api/metadata');
+  assert.equal(metadata.status(),200);
+  assert.equal((await metadata.json()).viewer.role,'viewer');
   await page.goto(origin+'/app/issues/'+identifier);
   await page.getByRole('heading',{name:'README archive',exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Add comment',exact:true}).count(),0);
