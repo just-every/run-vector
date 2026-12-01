@@ -1,8 +1,10 @@
 // Buyer-owned product configuration. Change these values to personalise the deployment.
+// The product name is the one `rer setup` saves in src/branding.json, which sign-in also reads.
 import type { ProductConfig } from '../core/shared/product-config'
+import branding from '../branding.json'
 
 export const productConfig = {
-  productName: 'Vector',
+  productName: branding.name,
   showPoweredByCredit: true,
   theme: {
     light: {

@@ -17,7 +17,7 @@ export async function poll(read, check, label) {
   }
   assert.fail("Persistence did not settle: " + label);
 }
-export function createAdminRuntime(width, sourceFiles = [], { port = 15944, inspectorPort = 15945 } = {}) {
+export function createAdminRuntime(width, sourceFiles = [], { port = 15944, inspectorPort = 15945, server = "dist/server/wrangler.json" } = {}) {
   const exceptions = createWorkerExceptionDiagnostics(sourceFiles);
   const base = "http://127.0.0.1:" + port;
   const state = resolve(
@@ -93,7 +93,7 @@ export function createAdminRuntime(width, sourceFiles = [], { port = 15944, insp
         [
           resolve("tests/e2e/worker-serve.mjs"),
           "--config",
-          "dist/server/wrangler.json",
+          server,
           "--local",
           "--ip",
           "127.0.0.1",

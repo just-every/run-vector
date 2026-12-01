@@ -1,11 +1,11 @@
 {
-  "version": "0.5.1",
-  "date": "2026-11-30",
-  "previousVersion": "0.5.0",
+  "version": "0.5.2",
+  "date": "2026-12-02",
+  "previousVersion": "0.5.1",
   "contractChanges": {},
   "extensionPointChanges": [],
   "migrations": [],
   "breaking": false,
-  "agentUpdateInstructions": "Pull v0.5.1 and pnpm install --frozen-lockfile; there are no new migrations and the pinned @runeditrun/rer stays 0.2.134. To deploy with Run Edit Run's relay, give rer deploy mail.sender's MAIL_PROVIDER=rer, MAIL_FROM, MAIL_RELAY_URL and MAIL_API_KEY unchanged; no edit to the checkout is needed. A checkout that already holds a mail key keeps that provider: a deploy naming another one, none included, is refused, and DEPLOY.md gives the change steps. Keep .rer/deploy (secrets.env, mail-provider.json, declaration.json) with the checkout.",
-  "publicReleaseNotes": "Vector 0.5.1 deploys with Run Edit Run's relay mail as mail.sender gives it: MAIL_PROVIDER=rer, MAIL_FROM, MAIL_RELAY_URL and MAIL_API_KEY reach the Worker with no edit, so the owner's sign-in link is sent through the relay. Each deploy writes the mail provider and relay URL, so a deploy turns mail on after a mail-off install, and a deploy cannot switch an installation to a provider other than the one whose key it holds. No migrations."
+  "agentUpdateInstructions": "Pull v0.5.2 and pnpm install --frozen-lockfile; there are no new migrations, and the pinned @runeditrun/rer moves from 0.2.134 to 0.2.160. Set the company's name with rer setup (it writes src/branding.json); do not edit the shell or src/ext/config.ts for it. Deploy with rer deploy and the same environment and custody files as before.",
+  "publicReleaseNotes": "Vector 0.5.2 shows the company's own name across the signed-in app. The sidebar and narrow-bar wordmarks, the browser titles, the Business link and the sign-in page read the name rer setup saves in src/branding.json, so a company set up with its own name no longer sees Vector on every screen; a long name wraps and fits at 390 px. The agent connection refuses a Business token until a signed policy binds the Business. The pinned rer moves to 0.2.160. There are no new migrations."
 }

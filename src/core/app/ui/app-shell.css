@@ -33,6 +33,16 @@
   height: 0.73em;
   flex: none;
 }
+/* The setup name can be long: it wraps (three lines in the sidebar, two in the narrow bar) and never widens the page. */
+.app-brand .vector-mark { max-width: 100%; line-height: 1.1; }
+.vector-mark [data-rer-name] {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 .app-nav {
   display: grid;
   gap: 0.25rem;
@@ -245,7 +255,9 @@
     letter-spacing: -0.02em;
     white-space: nowrap;
   }
-  .app-mobile-brand .vector-mark { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .app-settings-mobile .app-mobile-brand { min-width: 0; flex: 0 1 auto; white-space: normal; line-height: 1.15; }
+  .app-mobile-brand .vector-mark { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
+  .app-mobile-brand .vector-mark [data-rer-name] { -webkit-line-clamp: 2; }
   .app-mobile-brand .vector-mark svg { width: 0.811em; height: 0.73em; flex: none; }
   .app-mobile-account { position: relative; min-width: 0; margin-left: auto; }
   .app-mobile-views { position: static; }
