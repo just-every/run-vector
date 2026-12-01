@@ -2038,7 +2038,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "b9edcc1215a6c75d06c7b1b68a81b13a64ff172a04bb589e929d5bb2339c817b",
+      "sha256": "551bd5e26636f5b64a88bce41e793a3e48a93bf572b2540bbdb67035e34cfdf5",
       "executable": false
     },
     "migrations/core/0001_data_spine.sql": {
