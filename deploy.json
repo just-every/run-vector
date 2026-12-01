@@ -27,6 +27,11 @@
       "binding": "RESTORE_COORDINATOR",
       "className": "VectorRestoreCoordinator",
       "storage": "sqlite"
+    },
+    {
+      "binding": "ISSUE_SYNC",
+      "className": "VectorIssueSync",
+      "storage": "sqlite"
     }
   ],
   "crons": [

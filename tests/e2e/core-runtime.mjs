@@ -63,11 +63,11 @@ const port = await freePort();
 const root = process.cwd(),
   base = `http://127.0.0.1:${port}`,
   state = `.wrangler/vector-e2e/runs/${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`,
-  evidence = resolve(verificationDirectory, process.argv[2] === 'projects' ? 'project-runtime' : '');
+  evidence = resolve(verificationDirectory, process.argv[2] === 'projects' ? 'project-runtime' : process.argv[2] === 'live-sync' ? 'live-sync' : '');
 // CI partitions the independent invited-operator journeys; the public command
 // keeps the complete serial proof. Both partitions retain the shared doors.
 const journeyGroup = process.argv[2] ?? 'all';
-assert.ok(['all', 'current', 'planning', 'projects', 'agent-role-parity', 'agent-events'].includes(journeyGroup), 'Unknown runtime journey partition');
+assert.ok(['all', 'current', 'planning', 'projects', 'agent-role-parity', 'agent-events', 'live-sync'].includes(journeyGroup), 'Unknown runtime journey partition');
 const ids = {
   sarah: "01J00000000000000000000002",
   flow: "01J00000000000000000000010",
@@ -716,7 +716,9 @@ try {
     .waitFor();
   // Leaving Current unmounts the inspector; let its reads finish first.
   await settleReads(page);
-  if (journeyGroup === 'agent-events') {
+  if (journeyGroup === 'live-sync') {
+    await currentJourney(page, context, base, ids.flow, evidence, record, { state, sql });
+  } else if (journeyGroup === 'agent-events') {
     await withInvitedOperator(page, context, base, state, () =>
       agentEventsJourney({page, context, base, evidence, record, restart:async()=>{await stop();start();await ready();}}), 'synthetic-vector-3700');
   } else if (journeyGroup === 'agent-role-parity') {
@@ -740,7 +742,7 @@ try {
     await currentPage.screenshot({ path: evidence + '/' + name + '.png', fullPage: true });
     record(id, name);
   }), 'synthetic-vector-1904');
-  await currentJourney(page, context, base, ids.flow, evidence, record);
+  await currentJourney(page, context, base, ids.flow, evidence, record, { state, sql });
   expectedBulkConflictUrl = `${base}/api/issues/bulk`;
   // Independent keyboard, board and stream fixtures retain their assertions
   // under real invited Owners, each with the ordinary operator request budget.

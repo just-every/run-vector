@@ -5,6 +5,7 @@ import { scheduled } from '../../src/core/app/scheduled'
 import { VectorRestoreCoordinator } from '../../src/core/features/data/restore-coordinator'
 import type { WorkerBindings } from '../../src/core/app/bindings'
 export { VectorRestoreCoordinator }
+export { VectorIssueSync } from '../../src/core/app/issue-sync.server'
 /** A real second namespace with isolated destination D1/R2, matching the
  * ordinary target server bindings used by the HTTP archive journey. */
 export class ArchiveTargetCoordinator extends VectorRestoreCoordinator {

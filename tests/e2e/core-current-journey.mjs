@@ -1,45 +1,152 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
-import { beforePrivateNavigation } from './collaboration-navigation.mjs';
+import { beforePrivateNavigation, settleReads } from './collaboration-navigation.mjs';
+import { boardApi } from './core-board-support.mjs';
+import { publicRequest, withOperatorClient } from './operator-request.mjs';
+import { inviteReader } from './role-reader-support.mjs';
 
-export async function currentJourney(page, context, base, teamId, evidence, record) {
-  const created = await context.request.post(base + '/api/intake', {
-    headers: { Origin: base }, data: { title: `Live Current decision ${Date.now()}`, teamId },
+const socketPath = '/api/issue-sync';
+const row = (page, issue) => page.locator('#issue-row-' + issue.identifier);
+
+async function observeSocket(page) {
+  let server;
+  let disconnected = false;
+  let connected;
+  const ready = new Promise(resolve => { connected = resolve; });
+  const frames = [];
+  await page.routeWebSocket(url => url.pathname === socketPath, client => {
+    if (disconnected) return client.close({ code: 1012, reason: 'Transport offline' });
+    server = client.connectToServer();
+    server.onMessage(frame => {
+      frames.push(frame);
+      client.send(frame);
+      connected();
+    });
   });
-  assert.equal(created.status(), 201);
-  const issue = await created.json();
-  // Keep the native inspector explicitly selected when its Current row leaves.
-  // The list's automatic first-row selection would dispose that issue's reads.
-  const currentUrl = base + `/app/current/${issue.identifier}`;
-  await beforePrivateNavigation(page, currentUrl);
-  await page.goto(currentUrl);
-  const row = page.locator(`#issue-row-${issue.identifier}`);
-  await row.waitFor();
-  await page.getByRole('heading', { name: issue.title, exact: true }).waitFor();
-  const subscriptionOwner = await page.getByRole('group', { name: 'Your issue notifications', exact: true }).elementHandle();
-  assert.ok(subscriptionOwner);
-  const currentDocument = await page.evaluate(() => performance.timeOrigin);
-  const successfulPoll = await page.waitForResponse(response => response.url() === base + '/api/current' && response.status() === 200);
-  await successfulPoll.finished();
-  const pollCompletedAt = Date.now();
-  // Mutate through a separate real authenticated request immediately after a poll.
-  const requestStartedAt = Date.now();
-  const response = await context.request.post(base + `/api/issues/${issue.identifier}/defer`, {
-    headers: { Origin: base }, data: { expectedVersion: issue.version, returnAt: new Date(Date.now() + 600000).toISOString(), reason: 'Decision from another request' },
-  });
-  const decisionRespondedAt = Date.now();
-  assert.equal(response.status(), 200);
-  await row.waitFor({ state: 'detached', timeout: 6500 });
-  const visibleAt = Date.now();
-  assert.equal(page.url(), currentUrl);
-  assert.ok(await subscriptionOwner.evaluate(node => node.isConnected), 'Selected inspector retains its subscription owner after its Current row leaves');
-  await page.getByRole('heading', { name: issue.title, exact: true }).waitFor();
-  const proof = { identifier: issue.identifier, pollCompletedAt, requestStartedAt, decisionRespondedAt, visibleAt,
-    fromDecisionResponseMs: visibleAt - decisionRespondedAt, fromRequestStartMs: visibleAt - requestStartedAt,
-    alignmentMs: requestStartedAt - pollCompletedAt, documentUnchanged: currentDocument === await page.evaluate(() => performance.timeOrigin) };
-  await writeFile(evidence + '/current-freshness.json', JSON.stringify(proof, null, 2));
-  console.info('[Current freshness] ' + JSON.stringify(proof));
-  assert.ok(proof.documentUnchanged);
-  assert.ok(proof.fromDecisionResponseMs <= 5000, 'Already-open Current reflects decision within five seconds of the response');
-  record('CURR-008', 'Already-open Current observes a genuine separate-request intake decision after worst-phase successful poll, without navigation, reload or synthetic refresh; exact request/response/visible timestamps recorded.');
+  return {
+    frames,
+    ready,
+    async disconnect() {
+      disconnected = true;
+      await server.close({ code: 1012, reason: 'Transport offline' });
+    },
+  };
+}
+
+async function observeTitle(page, issue, title) {
+  return page.evaluateHandle(({ id, title }) => ({
+    visible: new Promise((resolve, reject) => {
+      const observer = new MutationObserver(() => {
+        const element = document.getElementById(id);
+        if (!element?.textContent.includes(title) || !element.getClientRects().length) return;
+        observer.disconnect();
+        window.clearTimeout(deadline);
+        resolve(Date.now());
+      });
+      const deadline = window.setTimeout(() => {
+        observer.disconnect();
+        reject(new Error('Issue title did not update: ' + title));
+      }, 6000);
+      observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+    }),
+  }), { id: 'issue-row-' + issue.identifier, title });
+}
+
+export async function currentJourney(owner, context, base, teamId, evidence, record, runtime) {
+  const api = boardApi(context, base);
+  const suffix = Date.now().toString(36).toUpperCase();
+  const marker = 'Live Current ' + suffix;
+  const upgrade = { Upgrade: 'websocket', Origin: base };
+  assert.equal((await publicRequest(base + socketPath, { headers: upgrade })).status, 401);
+  assert.equal(await withOperatorClient(context, async client =>
+    (await client.get(base + socketPath, { headers: { ...upgrade, Origin: 'https://other.vector.test' } })).status), 403);
+
+  const member = await inviteReader({ owner, browser: context.browser(), runtime: { base, ...runtime },
+    name: marker + ' Member', email: 'live-sync-' + suffix.toLowerCase() + '@vector.test', role: 'member' });
+  try {
+    const privateTeam = (await api('/settings/teams', 'POST', {
+      name: marker + ' Private', identifierPrefix: 'LS' + suffix.slice(-6), isPrivate: true,
+    })).teams.find(team => team.name === marker + ' Private');
+    assert.ok(privateTeam);
+    const hidden = await api('/intake', 'POST', { title: marker + ' secret', teamId: privateTeam.id });
+    let issue = await api('/intake', 'POST', { title: marker + ' visible', teamId });
+    const current = member.page;
+    const currentUrl = base + '/app/current/' + issue.identifier;
+    const surfaces = [
+      ['Current', current, currentUrl],
+      ['Issues', await member.context.newPage(), base + '/app/issues?q=' + encodeURIComponent(marker)],
+      ['Board', await member.context.newPage(), base + '/app/board?team=' + teamId + '&q=' + issue.identifier],
+    ];
+    await beforePrivateNavigation(current, currentUrl);
+    const views = await Promise.all(surfaces.map(async ([name, page, url]) => {
+      const socket = await observeSocket(page);
+      await page.goto(url);
+      await row(page, issue).waitFor();
+      await Promise.race([socket.ready, page.waitForEvent('close', { timeout: 10000 })]);
+      await settleReads(page);
+      return { name, page, socket, document: await page.evaluate(() => performance.timeOrigin) };
+    }));
+    const subscriptionOwner = await current.getByRole('group', { name: 'Your issue notifications', exact: true }).elementHandle();
+    assert.ok(subscriptionOwner);
+    const poll = () => current.waitForResponse(response => response.url() === base + '/api/current' && response.status() === 200);
+    const update = (updated, title) => api('/issues/' + updated.identifier, 'PATCH', { expectedVersion: updated.version, title });
+
+    await current.bringToFront();
+    const baseline = views.map(({ socket }) => socket.frames.length);
+    await update(hidden, marker + ' private mutation');
+    await (await poll()).finished();
+    assert.deepEqual(views.map(({ socket }) => socket.frames.length), baseline, 'No socket signals a private-team edit to a nonmember');
+    for (const { page } of views) assert.equal(await row(page, hidden).count(), 0);
+    await member.api('/issues/' + hidden.identifier, 'GET', undefined, 404);
+
+    const samples = [];
+    for (let n = 0; n < 20; n++) {
+      const title = marker + ' update ' + String(n).padStart(2, '0');
+      const watchers = await Promise.all(views.map(({ page }) => observeTitle(page, issue, title)));
+      const frameCounts = views.map(({ socket }) => socket.frames.length);
+      const started = Date.now();
+      issue = await update(issue, title);
+      const visibleAt = await Promise.all(watchers.map(watcher => watcher.evaluate(state => state.visible)));
+      await Promise.all(watchers.map(watcher => watcher.dispose()));
+      samples.push(visibleAt.map(at => at - started));
+      for (const [index, { socket }] of views.entries())
+        assert.equal(socket.frames.length, frameCounts[index] + 1, 'The live frame reaches each open surface');
+    }
+    const p95 = Object.fromEntries(views.map(({ name }, index) => {
+      const ordered = samples.map(sample => sample[index]).sort((a, b) => a - b);
+      return [name, ordered[Math.ceil(ordered.length * 0.95) - 1]];
+    }));
+
+    // Force an actual reverse transport close and keep the reconnect offline.
+    // Commit immediately after a successful Current poll for the longest wait.
+    await views[0].socket.disconnect();
+    await (await poll()).finished();
+    const pollCompletedAt = Date.now();
+    const requestStartedAt = Date.now();
+    await api('/issues/' + issue.identifier + '/defer', 'POST', {
+      expectedVersion: issue.version, returnAt: new Date(Date.now() + 600000).toISOString(), reason: 'Decision after socket disconnect',
+    });
+    const decisionRespondedAt = Date.now();
+    await row(current, issue).waitFor({ state: 'detached', timeout: 5000 });
+    const visibleAt = Date.now();
+    assert.equal(current.url(), currentUrl);
+    assert.ok(await subscriptionOwner.evaluate(node => node.isConnected), 'Selected inspector retains its subscription after its Current row leaves');
+    await current.getByRole('heading', { name: issue.title, exact: true }).waitFor();
+    const proof = { identifier: issue.identifier, p95, samples, pollCompletedAt, requestStartedAt, decisionRespondedAt, visibleAt,
+      fromDecisionResponseMs: visibleAt - decisionRespondedAt, fromRequestStartMs: visibleAt - requestStartedAt,
+      alignmentMs: requestStartedAt - pollCompletedAt };
+    await writeFile(evidence + '/current-freshness.json', JSON.stringify(proof, null, 2));
+    console.info('[Current freshness] ' + JSON.stringify(proof));
+    for (const { page, socket, document } of views) {
+      assert.equal(await page.evaluate(() => performance.timeOrigin), document, 'The live view never reloads');
+      assert.ok(socket.frames.every(frame => frame === 'refresh'), 'The socket carries no issue fields or identifiers');
+    }
+    for (const [view, ms] of Object.entries(p95)) assert.ok(ms < 1000, `${view} p95 was ${ms}ms`);
+    assert.ok(proof.fromRequestStartMs <= 5000, 'Already-open Current polls the issue change within five seconds while disconnected');
+    assert.deepEqual(member.errors, []);
+    record('SYNC-001', 'Two native sessions measure 20 socket-driven updates in Current, Issues and Board, reject unauthorized upgrades, and conceal private-team changes from the Member.');
+    record('CURR-008', 'After a real socket disconnect, already-open Current observes a separate-session intake decision within five seconds, without navigation or reload.');
+  } finally {
+    await member.context.close();
+  }
 }

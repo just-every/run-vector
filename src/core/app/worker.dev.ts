@@ -3,7 +3,7 @@
 // Dev labels rewrite HTML, so they must receive the uncompressed document.
 // Production applies its compression only after its document decorators finish.
 import { documentWorker } from './worker'
-export { VectorRestoreCoordinator } from './worker'
+export { VectorIssueSync, VectorRestoreCoordinator } from './worker'
 import { withDevIdentity } from '../../../vendor/base/operator-auth/dev/index.mjs'
 import { authConfig } from '../features/auth/base.server'
 import { devPersonas } from '../features/auth/dev-personas'

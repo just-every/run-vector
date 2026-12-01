@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_issue_sync.sql",
+      "sha256": "b187cb0124f8f90922d3de23dca892ad52d4c0352166ba7ab0814ebce678e3e3",
+      "sql": "-- Advance the affected teams' revisions in the issue transaction. A move\n-- changes both lists, including for members who can only see the source.\nCREATE TABLE issue_sync_revisions (\n team_id TEXT PRIMARY KEY REFERENCES teams(id) ON DELETE CASCADE,\n revision INTEGER NOT NULL\n);\n\nCREATE TRIGGER issue_sync_insert AFTER INSERT ON issues BEGIN\n INSERT INTO issue_sync_revisions VALUES (NEW.team_id,1)\n ON CONFLICT(team_id) DO UPDATE SET revision=revision+1;\nEND;\n\nCREATE TRIGGER issue_sync_update AFTER UPDATE ON issues BEGIN\n INSERT INTO issue_sync_revisions VALUES (NEW.team_id,1)\n ON CONFLICT(team_id) DO UPDATE SET revision=revision+1;\n INSERT INTO issue_sync_revisions SELECT OLD.team_id,1 WHERE OLD.team_id<>NEW.team_id\n ON CONFLICT(team_id) DO UPDATE SET revision=revision+1;\nEND;\n\nCREATE TRIGGER issue_sync_delete AFTER DELETE ON issues BEGIN\n INSERT INTO issue_sync_revisions VALUES (OLD.team_id,1)\n ON CONFLICT(team_id) DO UPDATE SET revision=revision+1;\nEND;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
@@ -866,6 +872,10 @@
     {
       "binding": "RESTORE_COORDINATOR",
       "className": "VectorRestoreCoordinator"
+    },
+    {
+      "binding": "ISSUE_SYNC",
+      "className": "VectorIssueSync"
     }
   ],
   "durableObjectMigrations": [
@@ -873,6 +883,12 @@
       "tag": "vector-http-restore-v1",
       "newSqliteClasses": [
         "VectorRestoreCoordinator"
+      ]
+    },
+    {
+      "tag": "vector-issue-sync-v1",
+      "newSqliteClasses": [
+        "VectorIssueSync"
       ]
     }
   ],

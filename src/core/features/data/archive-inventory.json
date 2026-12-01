@@ -570,6 +570,10 @@
     "id",
     "revision"
   ],
+  "issue_sync_revisions": [
+    "team_id",
+    "revision"
+  ],
   "issue_mentions": [
     "issue_id",
     "body_key",

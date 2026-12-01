@@ -7,6 +7,10 @@
       {
         "name": "RESTORE_COORDINATOR",
         "class_name": "VectorRestoreCoordinator"
+      },
+      {
+        "name": "ISSUE_SYNC",
+        "class_name": "VectorIssueSync"
       }
     ]
   },
@@ -15,6 +19,12 @@
       "tag": "vector-http-restore-v1",
       "new_sqlite_classes": [
         "VectorRestoreCoordinator"
+      ]
+    },
+    {
+      "tag": "vector-issue-sync-v1",
+      "new_sqlite_classes": [
+        "VectorIssueSync"
       ]
     }
   ],

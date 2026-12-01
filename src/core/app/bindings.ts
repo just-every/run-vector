@@ -2,6 +2,7 @@ import type { BootstrapEnvironment } from '../features/bootstrap/config'
 
 export type WorkerBindings = Pick<VectorBindings, 'DB' | 'FILES' | 'APP_ORIGIN'> & BootstrapEnvironment & {
   RESTORE_COORDINATOR?: VectorBindings['RESTORE_COORDINATOR']
+  ISSUE_SYNC?: VectorBindings['ISSUE_SYNC']
   ASSETS: {
     fetch(request: Request): Promise<Response>
   }

@@ -1,8 +1,8 @@
 // Test-only transport around the real emitted Worker. No response or SQL result
 // is fabricated: HTTPS configuration and final-read revocation exercise D1.
 import worker from './index.js';
-// The emitted config binds the restore coordinator to this entry's export.
-export { VectorRestoreCoordinator } from './index.js';
+// The emitted config binds Durable Objects to this entry's exports.
+export { VectorIssueSync, VectorRestoreCoordinator } from './index.js';
 // Match the final actor/session classifier, independently of its SELECT fields.
 // Earlier session admission and resource projections must finish before revocation.
 const finalAdmission = sql => /\bFROM operators actor WHERE actor\.id=\? AND actor\.removed_at IS NULL\s*$/.test(sql)

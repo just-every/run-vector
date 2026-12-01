@@ -5,6 +5,7 @@ import { resourceKey, useInitialResource } from './initial-resources';
 import { receiveUndoReceipt } from '../features/issue-undo/ui/receipt';
 import { isSecondaryRead, onSecondaryRefresh } from './secondary-refresh';
 import { createRefreshBatch, refreshBatchSchema } from './refresh-batch';
+import { onIssueSync } from './issue-sync';
 
 const backgroundBatch = createRefreshBatch(url => fetchJson(url, refreshBatchSchema));
 export async function fetchBackgroundJson<S extends z.ZodType>(url: string, schema: S, signal?: AbortSignal): Promise<z.output<S>> {
@@ -246,6 +247,10 @@ export function useApiResource<S extends z.ZodType>(
       return () => { dispose(); stop(); };
     }
     if (!pollMs) return dispose;
+    const path = new URL(url, window.location.origin).pathname;
+    const stopSync = path === '/api/current' || path === '/api/issues'
+      ? onIssueSync(() => { void controller.refreshAfterMutation(); })
+      : undefined;
     const interval = window.setInterval(() => {
       if (document.visibilityState === "visible")
         void controller.refresh({ skipIfPending: true });
@@ -257,6 +262,7 @@ export function useApiResource<S extends z.ZodType>(
     document.addEventListener("visibilitychange", visible);
     return () => {
       dispose();
+      stopSync?.();
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", visible);
     };

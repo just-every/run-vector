@@ -9,6 +9,8 @@ import { withDemo } from '../../../vendor/base/demo/index.mjs';
 import { seedDemo } from '../../demo';
 import { isDependencyPath } from '../features/auth/dependencies.server';
 import { scheduled } from './scheduled';
+import { openIssueSync, signalIssueSync } from './issue-sync.server';
+export { VectorIssueSync } from './issue-sync.server';
 export { VectorRestoreCoordinator } from '../features/data/restore-coordinator';
 import { editorDocument } from '../editor/config.server';
 import { operatorProjectionAdmitted } from '../features/auth/projection-admission';
@@ -30,6 +32,20 @@ export async function handleRequest(
   const url = new URL(request.url);
   if (env.APP_ORIGIN && url.host !== new URL(env.APP_ORIGIN).host)
     return new Response("Not found", { status: 404 });
+  if (url.pathname === '/api/issue-sync') return openIssueSync(request, env);
+  const mutation = !['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
+    (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/') ||
+      url.pathname.startsWith('/_serverFn/') || url.pathname === '/mcp');
+  const response = await routeRequest(request, url, env, execution);
+  if (mutation && response.status < 400) {
+    const signal = signalIssueSync(env);
+    if (execution) execution.waitUntil(signal);
+    else await signal;
+  }
+  return response;
+}
+
+async function routeRequest(request: Request, url: URL, env: WorkerBindings, execution?: ExecutionContext) {
   const agent = await agentResponse(env, request);
   if (agent) return agent;
   const asset = await staticAssetResponse(request, env);
@@ -149,11 +165,17 @@ export async function handleRequest(
 }
 export const documentWorker = withDemo({
   fetch: handleRequest,
-  scheduled,
+  async scheduled(event: ScheduledController, env: WorkerBindings) {
+    try { await scheduled(event, env); }
+    finally { await signalIssueSync(env); }
+  },
 }, { seed: seedDemo });
 export default {
   ...documentWorker,
-  email: receiveIntakeMail,
+  async email(message: Parameters<typeof receiveIntakeMail>[0], env: WorkerBindings) {
+    try { await receiveIntakeMail(message, env); }
+    finally { await signalIssueSync(env); }
+  },
   async fetch(...args: Parameters<typeof documentWorker.fetch>) {
     return encodePrivateDocument(args[0], await documentWorker.fetch(...args));
   },

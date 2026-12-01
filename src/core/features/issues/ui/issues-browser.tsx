@@ -156,7 +156,7 @@ export function IssueBrowserSurface({
   const resource = useApiResource(
     issueListApiUrl(shownQuery),
     issueListSchema,
-    5000,
+    4000,
     { abortPendingOnDispose: false },
   );
   useEffect(() => {
