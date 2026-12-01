@@ -1,3 +1,4 @@
+import { FavoriteAction } from "../../favorites/ui/favorite-action";
 import {SlaCountdown} from '../../slas/countdown';
 import {DocumentsSection} from '../../documents/ui/list';
 import {IssueSpecification,documentIssueDetailSchema,type DocumentIssueDetailData} from '../../documents/ui/specification';
@@ -215,6 +216,7 @@ function IssueInspector({
             </p>
           )}
           <div className="issue-header-actions">
+            <FavoriteAction key={issue.id} kind="issue" subjectId={issue.id} />
             {writable && <IssueCopyAction key={`copy:${issue.identifier}`} identifier={issue.identifier} onRefresh={onRefresh} />}
             {writable && <IssueEditor
               key={`issue-editor:${issue.identifier}`}

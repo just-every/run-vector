@@ -1,3 +1,4 @@
+import { FavoriteAction } from "../../favorites/ui/favorite-action";
 import {DocumentsSection} from '../../documents/ui/list';
 import { useDateFormat } from "../../../shared/date-format";
 import {SubjectSubscribe} from '../../subscriptions/ui/subscriptions';
@@ -127,6 +128,7 @@ function ProjectDetailContent({
           </SafeMarkdown>
         </div>
         <div className="project-detail__badges">
+          <FavoriteAction key={project.id} kind="project" subjectId={project.id} />
           <SubjectSubscribe subjectType="project" subjectId={project.id}/>
           <span className="project-lifecycle">
             {lifecycleLabel(project.lifecycle)}

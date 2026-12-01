@@ -43,6 +43,7 @@ import { ImportError } from '../features/data/import/types';
 import { requireIssueSourceAccess } from '../features/data/import/issue-source';
 import { PaginationInvalidated } from "../features/issues/list-revision";
 import { addNotificationRoutes } from '../features/notifications/routes';
+import { addFavoriteRoutes } from '../features/favorites/routes';
 import { addViewRoutes } from '../features/views/routes';
 import { addPreferenceRoutes } from '../features/views/preferences-routes';
 import { addBulkIssueRoutes } from '../features/bulk-edit/routes';
@@ -400,6 +401,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
 
   addNotificationRoutes(app);
   addViewRoutes(app);
+  addFavoriteRoutes(app);
   addPreferenceRoutes(app);
   addAdministrationRoutes(app);
   addCustomFieldRoutes(app);

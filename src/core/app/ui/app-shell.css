@@ -249,7 +249,7 @@
   .app-mobile-brand .vector-mark svg { width: 0.811em; height: 0.73em; flex: none; }
   .app-mobile-account { position: relative; min-width: 0; margin-left: auto; }
   .app-mobile-views { position: static; }
-  .app-mobile-account-trigger, .app-mobile-views summary {
+  .app-mobile-account-trigger, .app-mobile-views > summary {
     display: flex;
     align-items: center;
     gap: 0.35rem;
@@ -263,7 +263,7 @@
     font-weight: 500;
   }
   .app-mobile-account-trigger > span:first-child { min-width: 0; max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .app-mobile-account-menu, .app-mobile-views .saved-view-navigation {
+  .app-mobile-account-menu, .app-mobile-views-menu {
     position: absolute;
     z-index: 40;
     top: 100%;
@@ -276,7 +276,8 @@
     background: var(--app-field);
     box-shadow: 0 4px 12px rgb(var(--app-shadow-rgb) / 12%);
   }
-  .app-mobile-views .saved-view-navigation { left: 1rem; right: 1rem; width: auto; }
+  .app-mobile-views-menu { left: 1rem; right: 1rem; width: auto; max-height: 65vh; overflow: auto; }
+  .app-mobile-views-menu .favorites-navigation { margin-top: 0; }
   .app-mobile-account-menu { width: 12rem; }
   .app-mobile-account-menu :is(a, button) {
     display: flex;

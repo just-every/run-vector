@@ -56,6 +56,8 @@ export async function erasePerson(db: D1Database, files: R2Bucket, actor: Import
     AND (lower(email) IN (SELECT value FROM json_each(?)) OR lower(trim(name)) IN (SELECT value FROM json_each(?)))`;
   const matchingValues = [actor.workspace, JSON.stringify(values), JSON.stringify(values)];
   product.statements.push(
+    {sql:`DELETE FROM sidebar_favorites WHERE operator_id IN(${matchingRemoved})`,params:matchingValues},
+    {sql:`DELETE FROM favorite_folders WHERE operator_id IN(${matchingRemoved})`,params:matchingValues},
     // Native title events kept the member's name during suspension. Explicit
     // erasure restores the existing event redaction before any agent admission.
     {sql:`UPDATE agent_door_events SET event=json_set(event,'$.actor.person.name','Removed operator')

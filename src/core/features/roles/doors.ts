@@ -225,6 +225,7 @@ export const doors: Door[] = [
   ...([['PATCH', '/settings/appearance'], ['PATCH', '/settings/personal-time'], ['PATCH', '/settings/notifications'], ['GET', '/settings/appearance'], ['GET', '/settings/personal-time'], ['GET', '/settings/notifications'],
     ['POST', '/notifications/:id/read'], ['POST', '/notifications/read-all'], ['POST', '/notifications/:id/snooze'], ['POST', '/notifications/:id/unsnooze'],
     ['PATCH', '/issues/:identifier/subscription'], ['POST', '/issues/:identifier/reminders'], ['DELETE', '/issues/:identifier/reminders/:id'],
+    ['GET', '/favorites'], ['POST', '/favorites'],
     ['PUT', '/preferences/:surface'], ['DELETE', '/preferences/:surface'], ['PUT', '/workload']] as const)
     .map(([method, path]): Door => ({ method, path, row: null, page: 'account', ...(/^(?:\/issues\/|\/workload)/.test(path) ? {workMutation:true} : {}) })),
   { method: 'POST', path: '/settings/notifications/slack/lookup', row: 'identity.personal' },

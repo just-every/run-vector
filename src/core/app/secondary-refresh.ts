@@ -23,6 +23,6 @@ export function onSecondaryRefresh(refresh: () => void) {
 export function isSecondaryRead(url: string) {
   const { pathname } = new URL(url, 'http://vector.invalid');
   return pathname === '/api/triage-responsibility' || pathname === '/api/notifications/count' || pathname === '/api/mentions/options' ||
-    pathname === '/api/notifications' ||
+    pathname === '/api/notifications' || pathname === '/api/favorites' ||
     /^\/api\/issues\/[A-Z][A-Z0-9_]{0,99}-[1-9][0-9]*(?:\/(?:subscription|reminders|references|discussion|reactions|email-intake))?$/.test(pathname);
 }

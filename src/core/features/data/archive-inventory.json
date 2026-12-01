@@ -2466,6 +2466,20 @@
     "digest",
     "marker"
   ],
+  "favorite_folders": [
+    "id",
+    "operator_id",
+    "name"
+  ],
+  "sidebar_favorites": [
+    "id",
+    "operator_id",
+    "folder_id",
+    "issue_id",
+    "project_id",
+    "view_id",
+    "position"
+  ],
   "bs_retired": [
     "digest",
     "invite",

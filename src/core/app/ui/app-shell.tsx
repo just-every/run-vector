@@ -22,6 +22,8 @@ import {
   NotificationProvider,
   InboxCount,
 } from '../../features/notifications/ui/notification-context'
+import { FavoritesProvider } from '../../features/favorites/ui/favorites-context'
+import { FavoritesNavigation } from '../../features/favorites/ui/favorites-navigation'
 import { SavedViewNavigation } from '../../features/views/ui/saved-views'
 import { SavedViewReceiptProvider } from '../../features/views/ui/saved-view-resource'
 import { VectorMark } from './vector-mark'
@@ -67,11 +69,13 @@ const navigation: NavigationItem[] = [
 export function AppShell({ children }: AppShellProps) {
   const { operator } = useRouteContext({ from: '/app' })
   return (
-    <SavedViewReceiptProvider key={operator.id}>
-      <NotificationProvider>
-        <TriageProvider><StreamPlanningProvider><AppShellContent>{children}</AppShellContent></StreamPlanningProvider></TriageProvider>
-      </NotificationProvider>
-    </SavedViewReceiptProvider>
+    <FavoritesProvider key={operator.id}>
+      <SavedViewReceiptProvider>
+        <NotificationProvider>
+          <TriageProvider><StreamPlanningProvider><AppShellContent>{children}</AppShellContent></StreamPlanningProvider></TriageProvider>
+        </NotificationProvider>
+      </SavedViewReceiptProvider>
+    </FavoritesProvider>
   )
 }
 
@@ -232,6 +236,7 @@ function AppShellContent({ children }: AppShellProps) {
             <NavLink key={item.to} item={item} pathname={location.pathname} />
           ))}
         </nav>
+        <FavoritesNavigation />
         <SavedViewNavigation />
         <div className="app-nav-actions">
           <Link
@@ -283,7 +288,7 @@ function AppShellContent({ children }: AppShellProps) {
             <VectorMark label={productConfig.productName} />
           </Link>
           <details ref={mobileViews} className="app-mobile-views" onClick={event => {
-            if (event.target instanceof Element && event.target.closest('.saved-view-navigation a')) event.currentTarget.open = false
+            if (event.target instanceof Element && event.target.closest('.app-mobile-views-menu a')) event.currentTarget.open = false
           }} onKeyDown={event => {
             if (event.key === 'Escape') {
               event.preventDefault()
@@ -291,8 +296,11 @@ function AppShellContent({ children }: AppShellProps) {
               event.currentTarget.querySelector('summary')?.focus()
             }
           }}>
-            <summary>Saved views</summary>
-            <SavedViewNavigation />
+            <summary>Views &amp; favorites</summary>
+            <div className="app-mobile-views-menu">
+              <FavoritesNavigation />
+              <SavedViewNavigation />
+            </div>
           </details>
           <MobileAccount name={operator.name} pathname={location.pathname} signingOut={signingOut}
             onSignOut={() => void signOut()} />
