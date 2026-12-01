@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_blocker_eta_followups.sql",
+      "sha256": "fa0523835cb8a95f42d4889c80cd74c95376695852a712382ea7fa934e2a2cb6",
+      "sql": "CREATE TABLE blocker_eta_followups (\n  id TEXT PRIMARY KEY REFERENCES notifications(id) ON DELETE CASCADE,\n  blocked_issue_id TEXT NOT NULL,\n  blocking_issue_id TEXT NOT NULL,\n  requester_id TEXT NOT NULL REFERENCES operators(id) ON DELETE CASCADE,\n  recipient_id TEXT NOT NULL REFERENCES operators(id) ON DELETE CASCADE,\n  promised_date TEXT,\n  settled_at TEXT,\n  CHECK (settled_at IS NULL OR promised_date IS NOT NULL),\n  UNIQUE (blocked_issue_id, blocking_issue_id),\n  FOREIGN KEY (blocked_issue_id, blocking_issue_id)\n    REFERENCES issue_dependencies(blocked_issue_id, blocking_issue_id) ON DELETE CASCADE\n);\nCREATE INDEX blocker_eta_blocking_issue ON blocker_eta_followups(blocking_issue_id);\nCREATE INDEX blocker_eta_due ON blocker_eta_followups(promised_date)\n  WHERE settled_at IS NULL AND promised_date IS NOT NULL;\n\n-- Closing or reassigning either issue ends the current request, even if the\n-- issue is subsequently reopened or reassigned before the next scheduler run.\nCREATE TRIGGER blocker_eta_issue_changed\nAFTER UPDATE OF status_id, archived_at, assignee_operator_id ON issues\nWHEN NEW.assignee_operator_id IS NOT OLD.assignee_operator_id\n  OR NEW.archived_at IS NOT NULL\n  OR EXISTS (SELECT 1 FROM workflow_statuses WHERE id=NEW.status_id\n    AND category IN ('completed', 'canceled', 'duplicate'))\nBEGIN\n  DELETE FROM blocker_eta_followups WHERE blocked_issue_id=NEW.id OR blocking_issue_id=NEW.id;\nEND;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
