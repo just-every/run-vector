@@ -1,4 +1,6 @@
 import { administrationContext, audit, commit, guard, SettingsError } from '../administration/transaction';
+import { loadAuthority } from '../roles/authority';
+import { decide } from '../roles/policy';
 import { settingsActor } from '../settings/repository';
 import { activeRoutingTeam, eligibleRoutingAssignee } from './eligibility';
 import type { RoutingRule, RoutingView } from './schema';
@@ -16,7 +18,7 @@ async function requireTeam(db: D1Database, workspace: string, team: string | nul
 export async function readRoutingSettings(db: D1Database, actor: string, team: string | null): Promise<RoutingView> {
   const { workspace_id: workspace } = await settingsActor(db, actor);
   await requireTeam(db, workspace, team);
-  const [config, teams, assignees] = await Promise.all([
+  const [config, teams, assignees, sources] = await Promise.all([
     db.prepare('SELECT version,rules_json FROM triage_routing_settings WHERE workspace_id=? AND id=?')
       .bind(workspace, team ?? workspace).first<{ version: number; rules_json: string }>(),
     db.prepare(`SELECT t.id,t.name FROM teams t WHERE ${destination} ORDER BY t.name,t.id`)
@@ -24,11 +26,23 @@ export async function readRoutingSettings(db: D1Database, actor: string, team: s
     db.prepare(`SELECT o.id,o.name FROM operators o WHERE EXISTS(
       SELECT 1 FROM teams t WHERE ${destination} AND ${eligibleRoutingAssignee}
     ) ORDER BY o.name,o.id`).bind(workspace, team).all<{ id: string; name: string }>(),
+    db.prepare(`SELECT s.source_id AS id,s.name,t.name AS team FROM vector_integration_sources s
+      JOIN teams t ON t.id=s.team_id AND t.workspace_id=s.workspace_id
+      WHERE s.workspace_id=?1 AND s.enabled=1 AND s.revoked_at IS NULL AND t.archived_at IS NULL
+        AND ((?2 IS NULL AND t.is_private=0) OR t.id=?2) ORDER BY s.name,t.name,s.source_id`)
+      .bind(workspace, team).all<RoutingView['sources'][number]>(),
   ]);
+  await requireTeam(db, workspace, team);
+  const teamsInScope = team ? [team] : [];
+  const authority = await loadAuthority(db, actor, teamsInScope);
+  const row = team ? 'triage-routing.team' : 'triage-routing.workspace';
+  if (!authority || authority.workspace !== workspace || decide(authority, { row, teams: teamsInScope }) !== 'allow') {
+    throw new SettingsError('forbidden', 'Your current role cannot manage these rules.', 403);
+  }
   const stored: (RoutingRule & { needle: string })[] = config ? JSON.parse(config.rules_json) : [];
   return {
     version: config?.version ?? 0, rules: stored.map(({ needle, ...rule }) => rule),
-    teams: teams.results, assignees: assignees.results,
+    teams: teams.results, assignees: assignees.results, sources: sources.results,
   };
 }
 

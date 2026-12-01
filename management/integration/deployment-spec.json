@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_triage_routing.sql",
+      "sha256": "ad8a3b03d061eab2fe79b7080121983d9fa0e3957d3b9e841a91a9e8603b3914",
+      "sql": "CREATE TABLE triage_routing_settings (\n  id TEXT NOT NULL,\n  workspace_id TEXT NOT NULL REFERENCES workspace_settings(id),\n  team_id TEXT REFERENCES teams(id),\n  version INTEGER NOT NULL CHECK (version > 0),\n  rules_json TEXT NOT NULL CHECK (json_valid(rules_json) AND json_type(rules_json) = 'array'),\n  updated_at TEXT NOT NULL,\n  CHECK (id = COALESCE(team_id, workspace_id)),\n  PRIMARY KEY (workspace_id, id)\n);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

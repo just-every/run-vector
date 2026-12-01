@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const routingPriorities = ['none', 'urgent', 'high', 'medium', 'low'] as const;
 export const routingRuleLimit = 50;
 const nativeId = z.string().regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/);
+export const routingScope = z.union([z.literal('workspace'), nativeId]);
 const sourceId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/);
 const rule = z.object({
   id: z.uuid(),
@@ -23,6 +24,7 @@ const option = z.object({ id: nativeId, name: z.string() });
 export const routingView = routingUpdate.extend({
   teams: z.array(option),
   assignees: z.array(option),
+  sources: z.array(z.object({ id: sourceId, name: z.string(), team: z.string() })),
 });
 export type RoutingRule = z.infer<typeof rule>;
 export type RoutingView = z.infer<typeof routingView>;

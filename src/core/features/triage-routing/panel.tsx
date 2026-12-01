@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { ApiError, fetchJson, useApiResource } from '../../app/api-client';
 import { useHydrated } from '../../app/initial-resources';
 import { Skeleton } from '../settings/ui/shell/section-page';
@@ -29,6 +29,7 @@ function RuleEditor({ path, data, reload, publish }: {
   path: string; data: RoutingView; reload: () => void; publish: (receipt: RuleList) => void;
 }) {
   const hydrated = useHydrated();
+  const sourceList = useId();
   const [draft, setDraft] = useState<RuleList | null>(null);
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -65,11 +66,14 @@ function RuleEditor({ path, data, reload, publish }: {
   }
 
   return <form aria-label="Triage routing rules" onSubmit={save}>
+    <datalist id={sourceList}>
+      {data.sources.map(source => <option key={source.id} value={source.id}>{source.name} · {source.team}</option>)}
+    </datalist>
     <fieldset className="routing-editor" disabled={pending || !hydrated}>
       {!rules.length && <p className="field-hint">No routing rules yet.</p>}
       {rules.map((rule, index) => <fieldset className="routing-rule" key={rule.id}>
         <legend>{rule.name.trim() || 'New rule'}</legend>
-        <RuleFields rule={rule} data={data} change={patch =>
+        <RuleFields rule={rule} data={data} sourceList={sourceList} change={patch =>
           edit(rules.map(item => item.id === rule.id ? { ...item, ...patch } : item))} />
         <div className="confirm-actions">
           <button type="button" className="button-quiet" disabled={index === 0} onClick={() => move(index, -1)}>Move up</button>
@@ -83,7 +87,7 @@ function RuleEditor({ path, data, reload, publish }: {
             id: crypto.randomUUID(), name: '', match: 'source', value: '', teamId: data.teams.length === 1 ? data.teams[0]!.id : '',
             assigneeId: null, priority: 'none',
           }])}>Add rule</button>
-        <button type="submit" className="button-quiet" disabled={!draft}>Save routing rules</button>
+        {draft && <button type="submit" className="button-quiet">Save routing rules</button>}
       </div>
     </fieldset>
     {saved && <p role="status" className="field-hint">Routing rules saved.</p>}
@@ -96,8 +100,8 @@ function RuleEditor({ path, data, reload, publish }: {
   </form>;
 }
 
-function RuleFields({ rule, data, change }: {
-  rule: RoutingRule; data: RoutingView; change: (patch: Partial<RoutingRule>) => void;
+function RuleFields({ rule, data, sourceList, change }: {
+  rule: RoutingRule; data: RoutingView; sourceList: string; change: (patch: Partial<RoutingRule>) => void;
 }) {
   return <>
     <label className="field">Rule name
@@ -110,6 +114,7 @@ function RuleFields({ rule, data, change }: {
     </label>
     <label className="field">{rule.match === 'source' ? 'Source ID' : 'Text in title, description or summary'}
       <input type="text" required maxLength={rule.match === 'source' ? 100 : 200}
+        list={rule.match === 'source' ? sourceList : undefined}
         pattern={rule.match === 'source' ? '[A-Za-z0-9][A-Za-z0-9._\\-]*' : undefined}
         value={rule.value} onChange={event => change({ value: event.target.value })} />
     </label>

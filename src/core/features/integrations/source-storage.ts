@@ -1,6 +1,6 @@
 import {triageCreationStatements} from '../triage-responsibility/repository';
 import { sourceRouting } from '../triage-routing/selection';
-import {finalizeEvent} from '../notifications/events';
+import {assignmentStatements, finalizeEvent} from '../notifications/events';
 import { erasedSourceIdentity } from './source-identity';
 import { sourcePredicate,requireSourceAdmission } from './source-admission';
 import { createUlid } from '../../shared/ids';
@@ -41,11 +41,14 @@ export async function publishSource(env:WorkerBindings,admission:SourceAdmission
   if (route.rule) {
    statements.push(db.prepare(`INSERT INTO issue_activity(id,issue_id,actor_operator_id,actor_name,kind,previous_value_json,next_value_json,created_at,updated_at)
     VALUES(?,?,NULL,?,'triage.routed',NULL,?,?,?)`).bind(
-     createUlid(new Date(at)), issueId, source.name, JSON.stringify({ ruleId: route.rule.id, ruleName: route.rule.name }), at, at,
+     createUlid(new Date(at)), issueId, source.name, JSON.stringify({
+      ruleId: route.rule.id, ruleName: route.rule.name, routingTeamId: route.teamId, routingSourceId: source.id,
+     }), at, at,
     ));
   }
   const event={id:activityId,issueId,actor:null,actorName:source.name,at};
-  statements.push(...await triageCreationStatements(db,event,route.teamId),...finalizeEvent(db,event));
+  statements.push(...assignmentStatements(db,event,route.rule?.assigneeId??null),
+   ...await triageCreationStatements(db,event,route.teamId),...finalizeEvent(db,event));
  }
  try{await db.batch(statements);}catch{await requireSourceAdmission(db,admission);const committed=await storedSourceResult(db,source,input,hash);if(committed){await requireSourceAdmission(db,admission);return committed;}await requireSourceAdmission(db,admission);const deleted=await db.prepare('SELECT 1 FROM vector_source_records r WHERE r.source_id=? AND ((r.erased=0 AND r.record_id=?) OR (r.erased=1 AND r.record_id=?)) AND NOT EXISTS(SELECT 1 FROM issues i WHERE i.id=r.issue_id)').bind(source.id,input.sourceRecordId,await erasedSourceIdentity(input.sourceRecordId)).first();if(deleted)throw new IntegrationError(410,'source_issue_deleted');throw new IntegrationError(503,'source_durability_unavailable');}
  const result=await storedSourceResult(db,source,input,hash);if(!result)throw new IntegrationError(503,'source_durability_unavailable');await requireSourceAdmission(db,admission);return {...result,reused:false};

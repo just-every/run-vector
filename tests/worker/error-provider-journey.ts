@@ -16,6 +16,12 @@ export async function exerciseErrorProviders(f:Awaited<ReturnType<typeof setupIn
  });
  try{
  const connection=await read(await f.call('/settings/integrations/errors','POST',{provider:'sentry',teamId:team.id,regressionRule:'reopen',token,secret}),201);
+ const destination=(await f.mutate('/settings/teams','POST',{name:'Error routing destination',identifierPrefix:'ERRORS'})).teams.find(row=>row.identifierPrefix==='ERRORS')!;
+ const routing='/settings/triage-routing/workspace',settings=await read(await f.call(routing));
+ const sentrySource=settings.sources.find((row:{name:string})=>row.name==='Sentry');
+ expect(sentrySource).toBeDefined();
+ const route={id:crypto.randomUUID(),name:'Route provider errors',match:'source',value:sentrySource.id,teamId:destination.id,assigneeId:f.owner,priority:'high'};
+ await read(await f.call(routing,'PUT',{version:settings.version,rules:[route]}));
  const payload=(action='created',substatus='ongoing')=>({action,data:{issue:{id:'8101',title:'Checkout error',permalink:'https://sentry.io/organizations/synthetic-vector/issues/8101/',count:'17',userCount:4,lastSeen:'2026-10-28T00:00:00Z',substatus,metadata:{value:'Checkout stack trace'}}}});
  const send=async(value:unknown,delivery:string,tamper=false)=>{
   const body=JSON.stringify(value),key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']),signature=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(body))),byte=>byte.toString(16).padStart(2,'0')).join('');
@@ -25,11 +31,11 @@ export async function exerciseErrorProviders(f:Awaited<ReturnType<typeof setupIn
  expect((await send(payload(),'synthetic-vector-8104',true)).status).toBe(401);expect((await env.DB.prepare('SELECT * FROM issues ORDER BY id').all()).results).toEqual(beforeForged);
  const created=await read(await send(payload(),'synthetic-vector-8104'));
  const path='/issues/'+created.identifier,detail=()=>f.call(path).then(r=>read(r));
- let issue=await detail();expect(issue.title).toBe('Checkout error');expect(issue.description).toBe('Checkout stack trace');expect(issue.evidence[0]).toMatchObject({link:payload().data.issue.permalink,measurements:{frequency:17,affectedUsers:4,release:'synthetic-vector-8103'}});
+ let issue=await detail();expect(issue.team.id).toBe(destination.id);expect(issue.title).toBe('Checkout error');expect(issue.description).toBe('Checkout stack trace');expect(issue.evidence[0]).toMatchObject({link:payload().data.issue.permalink,measurements:{frequency:17,affectedUsers:4,release:'synthetic-vector-8103'}});
  expect((await f.call('/settings/integrations/errors/'+connection.id+'/resolve','POST',{identifier:created.identifier,recordId:'8101'})).status).toBe(409);
- const active=team.statuses.find(row=>row.category==='unstarted')!;
+ const active=destination.statuses.find(row=>row.category==='unstarted')!;
  issue=await read(await f.call(path+'/accept','POST',{expectedVersion:issue.version,statusId:active.id,assigneeOperatorId:f.owner,priority:'medium'}));
- const done=team.statuses.find(row=>row.category==='completed')!;
+ const done=destination.statuses.find(row=>row.category==='completed')!;
  issue=await read(await f.call(path,'PATCH',{expectedVersion:issue.version,statusId:done.id}));
  await read(await f.call('/settings/integrations/errors/'+connection.id+'/resolve','POST',{identifier:created.identifier,recordId:'8101'}));
  expect((await request('/api/settings/integrations/errors/'+connection.id+'/resolve','POST',{identifier:created.identifier,recordId:'8101'})).status).toBe(401);
