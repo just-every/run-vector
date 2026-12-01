@@ -62,6 +62,7 @@ export const matrix = {
   'comments.delete-others': row('Delete another member\'s comment (ISSUE-008)', 'yes', 'yes', 'team-owner', 'no'),
   'issues.delete-permanent': row('Permanently delete an issue before retention ends (ISSUE-010)', 'yes', 'yes', 'no', 'no'),
   'labels.create': row('Create and apply labels (ISSUE-014)', 'yes', 'yes', 'yes', 'no'),
+  'labels.team.create': row('Create a team label (ISSUE-014)', 'yes', 'yes', 'team-setting', 'no'),
   'labels.manage': row('Rename, recolor, merge or delete a workspace label (ISSUE-014)', 'yes', 'yes', 'no', 'no'),
   'custom-fields.team': row("Define or change a team's custom fields (FIELD-001)", 'yes', 'yes', 'team-setting', 'no'),
   'intake.create': row('Create an intake item by hand or submit a request form (INTAKE-001, TRIAGE-004)', 'yes', 'yes', 'yes', 'invited-teams'),

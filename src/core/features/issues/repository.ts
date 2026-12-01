@@ -339,7 +339,7 @@ async function validateIssueOptions(db: Database, workspaceId: string, teamId: s
     validateProject(db, input.projectId, workspaceId),
     validateMilestone(db, input.milestoneId, input.projectId, workspaceId),
     validateCycle(db, input.cycleId, teamId),
-    validateLabels(db, input.labelIds, workspaceId),
+    validateLabels(db, input.labelIds, workspaceId, teamId),
   ])
 }
 
@@ -373,12 +373,15 @@ export async function validateCycle(db: Database, cycleId: string | null, teamId
   }
 }
 
-export async function validateLabels(db: Database, labelIds: string[], workspaceId: string) {
+export async function validateLabels(db: Database, labelIds: string[], workspaceId: string, teamId: string) {
   if (labelIds.length > seed.limits.labelsPerIssue || new Set(labelIds).size !== labelIds.length) throw new IssueMutationError('invalid_option', `Choose at most ${seed.limits.labelsPerIssue} distinct labels.`)
   if (labelIds.length === 0) return
-  const found = await db.select({ id: labels.id, workspaceId: labels.workspaceId }).from(labels).where(inArray(labels.id, labelIds))
-  if (found.length !== labelIds.length || found.some((label) => label.workspaceId !== workspaceId)) {
-    throw new IssueMutationError('invalid_option', 'Every label must exist in this workspace.')
+  const found = await db.select({ id: labels.id }).from(labels).where(and(
+    inArray(labels.id, labelIds), eq(labels.workspaceId, workspaceId),
+    sql`(${labels.teamId} IS NULL OR ${labels.teamId}=${teamId})`,
+  ))
+  if (found.length !== labelIds.length) {
+    throw new IssueMutationError('invalid_option', 'Every label must be available for this team.')
   }
 }
 

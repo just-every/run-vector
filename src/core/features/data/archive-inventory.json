@@ -627,7 +627,8 @@
     "color",
     "created_at",
     "updated_at",
-    "projects_enabled"
+    "projects_enabled",
+    "team_id"
   ],
   "list_preferences": [
     "id",

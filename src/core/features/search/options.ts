@@ -1,4 +1,4 @@
-import { visibleDirectoryPerson } from '../roles/visibility-sql';
+import { visibleDirectoryPerson, visibleTeam } from '../roles/visibility-sql';
 import seed from "../../../../seed.json";
 import type { WorkspaceOptions } from "../../shared/workspace-options";
 import { searchAdmission, SearchAccessError, type SearchFence } from "./access";
@@ -14,14 +14,23 @@ export async function getSearchOptions(
   const row = await db
     .prepare(
       `SELECT w.id,w.name,actor.role,w.member_label_creation AS memberLabelCreation,
-    (SELECT json_group_array(json_object('id',id,'name',name,'identifierPrefix',identifier_prefix,'cyclesEnabled',json(CASE WHEN cycles_enabled=1 THEN 'true' ELSE 'false' END))) FROM (
-      SELECT id,name,identifier_prefix,cycles_enabled FROM teams WHERE workspace_id=actor.workspace_id AND archived_at IS NULL ORDER BY name,id LIMIT ${seed.limits.teams}
+    (SELECT json_group_array(json_object('id',id,'name',name,'identifierPrefix',identifier_prefix,'cyclesEnabled',json(CASE WHEN cycles_enabled=1 THEN 'true' ELSE 'false' END),'canCreateLabels',json(CASE WHEN canCreateLabels THEN 'true' ELSE 'false' END))) FROM (
+      SELECT t.id,t.name,t.identifier_prefix,t.cycles_enabled,
+        actor.role IN ('owner','admin') OR actor.role='member' AND EXISTS(
+          SELECT 1 FROM main.team_members m WHERE m.team_id=t.id AND m.operator_id=actor.id
+            AND (m.role='owner' OR t.settings_permission='all_members')
+        ) AS canCreateLabels
+      FROM teams t WHERE t.workspace_id=actor.workspace_id AND t.archived_at IS NULL AND ${visibleTeam('actor','t.id')}
+      ORDER BY t.name,t.id LIMIT ${seed.limits.teams}
     )) AS teams,
     (SELECT json_group_array(json_object('id',id,'name',name,'role',role)) FROM (
       SELECT directory.id,directory.name,directory.role FROM operators directory WHERE directory.workspace_id=actor.workspace_id AND directory.removed_at IS NULL AND ${visibleDirectoryPerson('directory','actor.id')} ORDER BY name,id LIMIT ${seed.limits.operators}
     )) AS operators,
-    (SELECT json_group_array(json_object('id',id,'name',name,'color',color)) FROM (
-      SELECT id,name,color FROM labels WHERE workspace_id=actor.workspace_id ORDER BY name,id LIMIT ${seed.limits.labels}
+    (SELECT json_group_array(json_object('id',id,'name',name,'color',color,'teamId',team_id)) FROM (
+      SELECT l.id,l.name,l.color,l.team_id FROM (SELECT legacy.*, NULL AS team_id FROM labels legacy) l
+      WHERE l.workspace_id=actor.workspace_id AND (l.team_id IS NULL OR EXISTS(
+        SELECT 1 FROM main.teams t WHERE t.id=l.team_id AND t.archived_at IS NULL AND ${visibleTeam('actor','t.id')}
+      )) ORDER BY l.name,l.id LIMIT ${seed.limits.labels}
     )) AS labels,
     (SELECT json_group_array(json_object('id',id,'name',name,'lifecycle',lifecycle)) FROM (
       SELECT id,name,lifecycle FROM projects WHERE workspace_id=actor.workspace_id AND archived_at IS NULL ORDER BY name,id LIMIT ${seed.limits.projects}

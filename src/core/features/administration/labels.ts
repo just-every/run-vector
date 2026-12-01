@@ -1,7 +1,9 @@
 import {labelMergedStatements} from '../automation-rules/triggers';
 import { z } from "zod";
+import { authorityFence, loadAuthority } from "../roles/authority";
+import { decide, decisionInputs, type Question } from "../roles/policy";
 import { createUlid } from "../../shared/ids";
-import { labelCreateSchema, labelUpdateSchema } from "./schema";
+import { labelCreateSchema, labelUpdateSchema, teamLabelCreateSchema } from "./schema";
 import {
   administrationContext,
   ownedRow,
@@ -9,6 +11,7 @@ import {
   commit,
   audit,
   SettingsError,
+  type AdministrationContext,
 } from "./transaction";
 
 type Label = { id: string; name: string; color: string; projects_enabled: number };
@@ -17,20 +20,50 @@ export async function createLabel(
   actor: string,
   input: z.infer<typeof labelCreateSchema>,
 ) {
-  const ctx = await administrationContext(db, actor),
-    id = createUlid(new Date(ctx.at));
+  const ctx = await administrationContext(db, actor);
   const allowed = `EXISTS(SELECT 1 FROM operators o JOIN workspace_settings w ON w.id=o.workspace_id
     WHERE o.id=? AND o.removed_at IS NULL AND (o.role IN ('owner','admin') OR o.role='member' AND w.member_label_creation=1))`;
   if (!await ctx.db.prepare(`SELECT 1 WHERE ${allowed}`).bind(actor).first())
     throw new SettingsError("label_creation_forbidden", "Only Owners and Admins may create labels with the current workspace permission.", 403);
+  // Preserve the workspace-only write shape for installations upgrading from older releases.
+  return insertLabel(ctx, input, guard(ctx.db, allowed, actor));
+}
+
+export async function createTeamLabel(
+  db: D1Database,
+  actor: string,
+  teamId: string,
+  input: z.infer<typeof teamLabelCreateSchema>,
+) {
+  const ctx = await administrationContext(db, actor);
+  const authority = await loadAuthority(ctx.db, actor, [teamId]);
+  const question: Question = { row: "labels.team.create", teams: [teamId] };
+  if (!authority || decide(authority, question) !== "allow")
+    throw new SettingsError("forbidden", "Your current role cannot create labels for this team.", 403);
+  const available = "EXISTS(SELECT 1 FROM teams WHERE id=? AND workspace_id=? AND archived_at IS NULL)";
+  if (!await ctx.db.prepare(`SELECT 1 WHERE ${available}`).bind(teamId, ctx.workspace).first())
+    throw new SettingsError("not_found", "The selected team is unavailable.", 404);
+  const fence = authorityFence(actor, authority, decisionInputs(authority, question));
+  return insertLabel(ctx, { ...input, projectsEnabled: false }, guard(
+    ctx.db, `(${available}) AND (${fence.sql})`, teamId, ctx.workspace, ...fence.values,
+  ), teamId);
+}
+
+async function insertLabel(
+  ctx: AdministrationContext,
+  input: z.infer<typeof labelCreateSchema>,
+  admission: D1PreparedStatement,
+  teamId?: string,
+) {
+  const id = createUlid(new Date(ctx.at));
+  const values = [id, ctx.workspace, input.name, input.color, Number(input.projectsEnabled), ctx.at, ctx.at];
+  const insert = teamId
+    ? ctx.db.prepare("INSERT INTO labels(id,workspace_id,name,color,projects_enabled,created_at,updated_at,team_id) VALUES(?,?,?,?,?,?,?,?)").bind(...values, teamId)
+    : ctx.db.prepare("INSERT INTO labels(id,workspace_id,name,color,projects_enabled,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").bind(...values);
   await commit(ctx, [
-    guard(ctx.db, allowed, actor),
-    ctx.db
-      .prepare(
-        "INSERT INTO labels(id,workspace_id,name,color,projects_enabled,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
-      )
-      .bind(id, ctx.workspace, input.name, input.color, Number(input.projectsEnabled), ctx.at, ctx.at),
-    ...audit(ctx, "label.created", id, input.name, null, input),
+    admission,
+    insert,
+    ...audit(ctx, "label.created", id, input.name, null, teamId ? { ...input, teamId } : input),
   ]);
   return id;
 }

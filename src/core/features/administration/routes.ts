@@ -21,7 +21,7 @@ import {
   reorderStatuses,
   removeStatus,
 } from "./teams";
-import { createLabel, updateLabel, removeLabel, setLabelCreation, mergeLabel } from "./labels";
+import { createLabel, createTeamLabel, updateLabel, removeLabel, setLabelCreation, mergeLabel } from "./labels";
 import { createProject, updateProject, removeProject } from "./projects";
 import { createCycle } from "./cycles";
 import { projectDetail } from "../projects/read";
@@ -136,6 +136,13 @@ export function addAdministrationRoutes(app: Hono<AppEnvironment>) {
       ),
     ),
   );
+  app.post("/settings/teams/:id/labels", handle(async (c) => {
+    const input = schema.teamLabelCreateSchema.safeParse(await readRequestJson(c.req.raw));
+    if (!input.success) return c.json({ error: "invalid_request", issues: input.error.issues }, 400);
+    const teamId = c.req.param("id")!;
+    const id = await createTeamLabel(c.env.DB, c.get("operatorId"), teamId, input.data);
+    return c.json({ id, teamId, ...input.data }, 201);
+  }));
   app.post("/settings/labels/:id/merge", mutation(schema.labelMergeSchema, (c,b) => mergeLabel(c.env.DB,c.get("operatorId"),c.req.param("id")!,b.destinationLabelId)));
   app.put("/settings/labels/creation", mutation(schema.labelCreationPermissionSchema, (c,b) => setLabelCreation(c.env.DB,c.get("operatorId"),b.membersMayCreate)));
   app.post(

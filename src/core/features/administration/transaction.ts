@@ -101,8 +101,11 @@ export async function ownedRow<T>(
   table: "teams" | "projects" | "labels",
   id: string,
 ) {
+  const source = table === "labels"
+    ? "(SELECT legacy.*, NULL AS team_id FROM labels legacy) WHERE team_id IS NULL AND"
+    : `${table} WHERE`;
   const row = await ctx.db
-    .prepare(`SELECT * FROM ${table} WHERE id=? AND workspace_id=?`)
+    .prepare(`SELECT * FROM ${source} id=? AND workspace_id=?`)
     .bind(id, ctx.workspace)
     .first<T>();
   if (!row)

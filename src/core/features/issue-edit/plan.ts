@@ -254,10 +254,10 @@ export async function planIssueUpdate(
   if (labelsChanged) {
     // Retained historical selections need not pass today's workspace rules.
     const added = nextLabels.filter((id) => !oldLabels.includes(id));
-    await validateLabels(db, added, team.workspace_id);
+    await validateLabels(db, added, team.workspace_id, issue.teamId);
     for (const label of added)
       guard(
-        "EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=?)",
+        "EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=? AND (team_id IS NULL OR team_id=issues.team_id))",
         label,
         team.workspace_id,
       );

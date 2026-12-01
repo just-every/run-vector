@@ -47,9 +47,9 @@ export function creationGuard(
   }
   for (const id of input.labelIds) {
     conditions.push(
-      "EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=?)",
+      "EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=? AND (team_id IS NULL OR team_id=?))",
     );
-    values.push(id, workspace);
+    values.push(id, workspace, teamId);
   }
   // FIELD-001: typed values admitted before the write must still be this team's options.
   if (input.fieldValues && Object.keys(input.fieldValues).length) {

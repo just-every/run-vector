@@ -40,7 +40,7 @@ export async function readAdministration(db: D1Database, actor: string) {
         .all(),
       db
         .prepare(
-          "SELECT id,name,color,projects_enabled AS projectsEnabled FROM labels WHERE workspace_id=? ORDER BY name,id",
+          "SELECT id,name,color,projects_enabled AS projectsEnabled FROM (SELECT legacy.*, NULL AS team_id FROM labels legacy) WHERE workspace_id=? AND team_id IS NULL ORDER BY name,id",
         )
         .bind(workspaceId)
         .all<{ id: string; name: string; color: string; projectsEnabled: number }>(),

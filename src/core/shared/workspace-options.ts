@@ -14,11 +14,12 @@ export const workspaceOptionsSchema = z.object({
       name: z.string(),
       identifierPrefix: z.string(),
       cyclesEnabled: z.boolean(),
+      canCreateLabels: z.boolean().default(false),
     }),
   ),
   operators: z.array(z.object({ id: z.string(), name: z.string() })),
   labels: z.array(
-    z.object({ id: z.string(), name: z.string(), color: z.string() }),
+    z.object({ id: z.string(), name: z.string(), color: z.string(), teamId: z.string().nullable().optional() }),
   ),
   projects: z.array(
     z.object({ id: z.string(), name: z.string(), lifecycle: z.string() }),

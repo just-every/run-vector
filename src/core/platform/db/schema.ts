@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import {
   index,
   integer,
@@ -121,8 +122,12 @@ export const labels = sqliteTable('labels', {
   name: text('name').notNull(),
   color: text('color').notNull(),
   projectsEnabled: integer('projects_enabled', { mode: 'boolean' }).notNull().default(false),
+  teamId: text('team_id'),
   ...timestamps,
-}, (table) => [uniqueIndex('labels_workspace_name_idx').on(table.workspaceId, table.name)])
+}, (table) => [
+  uniqueIndex('labels_workspace_name_idx').on(table.workspaceId, table.name).where(sql`${table.teamId} IS NULL`),
+  uniqueIndex('labels_team_name_idx').on(table.teamId, table.name).where(sql`${table.teamId} IS NOT NULL`),
+])
 
 export const issues = sqliteTable('issues', {
   id: text('id').primaryKey(),
