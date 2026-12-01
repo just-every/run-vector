@@ -6162,7 +6162,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/blocker-eta-actions.tsx": {
-      "sha256": "45e6502149afdb754b0b07c836746723227f4cd44715f374434e3ade78e12232",
+      "sha256": "a8570269ce6b93e62bfa699626f996b3b0ea27ec5986f3425366893ba572136f",
       "executable": false
     },
     "src/core/features/issues/ui/board-actions.css": {
@@ -6186,7 +6186,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/dependencies.tsx": {
-      "sha256": "96a93b0f96908ea64aa6823f5217efd80efff9d43596eac4b30466a8748014d6",
+      "sha256": "f97a47fd09f590b2ee3241de37699564ad5306cc8cd36c2c3ee0cdcd55326369",
       "executable": false
     },
     "src/core/features/issues/ui/dependency-editor.css": {
@@ -9506,7 +9506,7 @@
       "executable": false
     },
     "tests/worker/blocker-eta.test.ts": {
-      "sha256": "8f10d113923ed407da6760fa909e82674fc870183dc499dff60e5d2e7937b6ef",
+      "sha256": "2fd92c04aaeda0e7177c7a5419bd7d33d270a4f7cc1666f89928ac3420e34212",
       "executable": false
     },
     "tests/worker/boolean-filters.test.ts": {
@@ -10166,7 +10166,7 @@
       "executable": false
     },
     "tests/worker/role-viewer-census.ts": {
-      "sha256": "08f6e04494397bc6f8ce818e800c2e45327a779ef96fa2d790b8a0522aa535bd",
+      "sha256": "8e17ea153d82a6f24de71ac7c7111d106d0cac9de6acdce05929a3e26e022cc8",
       "executable": false
     },
     "tests/worker/role-viewer-journey.ts": {

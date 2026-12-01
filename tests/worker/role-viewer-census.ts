@@ -30,6 +30,7 @@ import {commentChecklistSchema,checklistSchema,descriptionRestoreSchema} from '.
 import {bulkIssueInputSchema} from '../../src/core/features/bulk-edit/input';
 import {bulkTeamInputSchema,bulkDuplicateInputSchema} from '../../src/core/features/bulk-commands/input';
 import {dependencyInputSchema} from '../../src/core/features/dependencies/input';
+import {blockerEtaReplySchema} from '../../src/core/features/notification-followups/blocker-eta-schema';
 import {moveManualOrderSchema} from '../../src/core/features/manual-order/schema';
 import {importInputSchema,importApplySchema} from '../../src/core/features/data/import/input';
 import {roadmapChange} from '../../src/core/features/roadmap/schema';
@@ -79,6 +80,22 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
  const reminderState=await call(member,'/issues/'+issue.identifier+'/reminders','POST',{remindAt});
  const reminder=reminderState.reminders.find((row:any)=>row.remindAt===remindAt);
  expect(reminder,'the future Viewer own reminder').toBeDefined();
+ const etaIssue=(n:number,assigneeOperatorId:string)=>call(owner,'/issues','POST',{title:'synthetic-vector-'+n,teamId:w.team.id,assigneeOperatorId});
+ const etaPair=async(blocked:any,blocker:any)=>{
+  const source=await detail(blocked),target=await detail(blocker);
+  await call(owner,'/issues/'+blocked.identifier+'/dependencies','POST',{expectedVersion:source.version,relatedIdentifier:blocker.identifier,relatedVersion:target.version,direction:'blocked-by'});
+ };
+ const etaRequester=await etaIssue(31151,member.id),etaRecipient=await etaIssue(31152,member.id);
+ const etaBlocker=await etaIssue(31153,owner.id),etaNextBlocker=await etaIssue(31154,owner.id),etaBlocked=await etaIssue(31155,owner.id);
+ await etaPair(etaRequester,etaBlocker);
+ await etaPair(etaRequester,etaNextBlocker);
+ await etaPair(etaBlocked,etaRecipient);
+ const etaRequest=await call(member,'/issues/'+etaRequester.identifier+'/blocker-etas','POST',{blocker:etaBlocker.identifier});
+ const etaResponse=await call(owner,'/issues/'+etaBlocked.identifier+'/blocker-etas','POST',{blocker:etaRecipient.identifier});
+ const stopEtaId=etaRequest.blockers.find((row:any)=>row.identifier===etaBlocker.identifier)?.id;
+ const replyEtaId=etaResponse.blockers.find((row:any)=>row.identifier===etaRecipient.identifier)?.id;
+ expect(stopEtaId).toBeTruthy();
+ expect(replyEtaId).toBeTruthy();
  const workloadPath='/workload?from=2032-01-05&to=2032-01-12';
  let workload=await call(member,workloadPath);
  let capacity=workload.rows.find((row:any)=>row.operatorId===member.id);
@@ -212,6 +229,9 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
   native('POST','/settings/operators/invite',{email:'synthetic-vector-31043@vector.test',displayName:'synthetic-vector-31043',role:'member'});native('POST','/settings/operators/confirm-identity',undefined);native('PATCH','/settings/operators/:operatorId/role',{role:'member'},{operatorId:w.lead.id});native('DELETE','/settings/operators/:operatorId',undefined,{operatorId:w.lead.id});
   native('PATCH','/settings',{timezone:'UTC'});native('PUT','/settings/notifications/channel-defaults',{channels:[{kind:'status',emailMode:'immediate',slack:false}]});native('POST','/setup/complete',{confirmed:true});native('POST','/data/restore/operators/:id',undefined,{id:w.lead.id});native('POST','/data/restore/review-effects',undefined);
   native('PATCH','/issues/:identifier/subscription',{following:true},ip);native('POST','/issues/:identifier/reminders',{remindAt},ip);native('DELETE','/issues/:identifier/reminders/:id',undefined,{...ip,id:reminder.id});native('PUT','/workload',{capacity:13,expectedVersion:capacity.version},{},workloadPath);
+  native('POST','/issues/:identifier/blocker-etas',{blocker:etaNextBlocker.identifier},{identifier:etaRequester.identifier});
+  native('DELETE','/issues/:identifier/blocker-etas/:id',undefined,{identifier:etaRequester.identifier,id:stopEtaId});
+  native('PUT','/notifications/:id/blocker-eta',blockerEtaReplySchema.parse({promisedDate:remindAt.slice(0,10)}),{id:replyEtaId});
   native('POST','/settings/notifications/slack/lookup',undefined);native('POST','/settings/notifications/slack/link',{slackUserId});
   native('PUT','/settings/teams/creation',{membersMayCreate:false});both('POST','/settings/teams','/teams',{name:'synthetic-vector-31044',identifierPrefix:'SYNNEW'});both('PUT','/settings/teams/:id/privacy','/teams/:id/privacy',{isPrivate:false},tp);
   native('POST','/teams/:teamId/join',undefined,{teamId:destinationTeam.id});native('POST','/teams/:teamId/leave',undefined,teamId);native('PUT','/settings/teams/:id/members/:operatorId',{role:'member'},{...tp,operatorId:w.lead.id});native('DELETE','/settings/teams/:id/members/:operatorId',undefined,{...tp,operatorId:w.lead.id});native('PUT','/settings/teams/:id/membership',{mode:'invite_only',requestsEnabled:true},tp);native('POST','/settings/teams/:id/requests/:requesterId/decision',{decision:'approved'},{id:requestTeam.id,requesterId});native('POST','/teams/:teamId/requests',undefined,{teamId:requestTeam.id});

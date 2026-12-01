@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { fetchJson, useApiResource } from '../../../app/api-client';
 import { blockerEtaListSchema } from '../../notification-followups/blocker-eta-schema';
 
-export function BlockerEtaActions({ issue, disabled, children }: {
+export function BlockerEtaActions({ issue, version, disabled, children }: {
   issue: string;
+  version: number;
   disabled: boolean;
   children: (action: (blocker: string) => ReactNode) => ReactNode;
 }) {
@@ -11,6 +12,13 @@ export function BlockerEtaActions({ issue, disabled, children }: {
   const state = useApiResource(url, blockerEtaListSchema, 30_000);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState('');
+  const lastVersion = useRef(version);
+  const { reload } = state;
+  useEffect(() => {
+    if (lastVersion.current === version) return;
+    lastVersion.current = version;
+    reload();
+  }, [version, reload]);
 
   async function change(blocker: string, id: string | null) {
     setPending(true);
@@ -22,7 +30,7 @@ export function BlockerEtaActions({ issue, disabled, children }: {
       state.publishReceipt(() => receipt);
     } catch (error) {
       setFailure(error instanceof Error ? error.message : 'The ETA follow-up could not be changed.');
-      state.reload();
+      reload();
     } finally {
       setPending(false);
     }
@@ -52,7 +60,7 @@ export function BlockerEtaActions({ issue, disabled, children }: {
         {failure || state.error?.message}{' '}
         <button type="button" disabled={pending || state.loading} onClick={() => {
           setFailure('');
-          state.reload();
+          reload();
         }}>Reload ETA follow-ups</button>
       </p>}
     </>

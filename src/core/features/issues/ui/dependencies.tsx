@@ -280,7 +280,7 @@ export function Dependencies({
         Relationships
       </h2>
       {ownsFollowUps ? (
-        <BlockerEtaActions key={current.version} issue={current.identifier} disabled={!writable || busy || !!blocked}>
+        <BlockerEtaActions issue={current.identifier} version={current.version} disabled={!writable || busy || !!blocked}>
           {renderRelationships}
         </BlockerEtaActions>
       ) : current.dependencies.length > 0 ? (

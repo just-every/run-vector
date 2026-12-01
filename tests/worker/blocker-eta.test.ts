@@ -14,13 +14,14 @@ async function ok<T = unknown>(response: Response) {
 
 async function fixture() {
   const f = await collaborationFixture();
+  const publicTeam = f.initial.teams.find(team => !team.isPrivate)!;
   const bob = (path: string, method = 'GET', body?: unknown) => f.any(f.bobCookie, path, method, body);
   const cara = (path: string, method = 'GET', body?: unknown) => f.any(f.caraCookie, path, method, body);
   const notices = async (call = bob) => (await ok<InboxPage>(await call('/notifications?limit=50'))).items
     .filter(item => item.eventId.startsWith('blocker-eta-'));
-  async function pair(title: string) {
-    const blocked = await f.create({ title, assigneeOperatorId: f.owner });
-    const blocker = await f.create({ title: `Blocker for ${title}`, assigneeOperatorId: f.bob });
+  async function pair(title: string, teamId = publicTeam.id) {
+    const blocked = await f.create({ title, teamId, assigneeOperatorId: f.owner });
+    const blocker = await f.create({ title: `Blocker for ${title}`, teamId: publicTeam.id, assigneeOperatorId: f.bob });
     const base = '/issues/' + blocked.identifier;
     const blockerPath = '/issues/' + blocker.identifier;
     const path = base + '/blocker-etas';
@@ -41,7 +42,7 @@ async function fixture() {
       call('/notifications/' + id + '/blocker-eta', 'PUT', { promisedDate: date });
     return { blocked, blocker, blockerPath, path, dependency, ask, promise };
   }
-  return { ...f, bob, cara, notices, pair };
+  return { ...f, publicTeam, bob, cara, notices, pair };
 }
 
 contractWith(it, 'PUSH-006', 'asks the blocking assignee once, accepts their date, and follows up once at workspace midnight', async () => {
@@ -81,6 +82,23 @@ contractWith(it, 'PUSH-006', 'asks the blocking assignee once, accepts their dat
   expect((await f.notices()).find(item => item.id === request.id)?.blockerEta).toBeUndefined();
 });
 
+contractWith(it, 'PUSH-006', 'withholds the ETA reply and scheduled follow-up after the blocked issue becomes private', async () => {
+  const f = await fixture();
+  const teamName = 'Checkout planning';
+  const teams = await f.mutate('/settings/teams', 'POST', { name: teamName, identifierPrefix: 'ETAPLAN' });
+  const team = teams.teams.find(row => row.name === teamName)!;
+  const pair = await f.pair('Private launch', team.id);
+  const date = promisedDate();
+  const id = (await pair.ask()).blockers[0].id!;
+  await ok(await pair.promise(id, date));
+  await ok(await f.call('/settings/teams/' + team.id + '/privacy', 'PUT', { isPrivate: true }));
+
+  expect((await f.notices()).find(item => item.id === id)?.blockerEta).toBeUndefined();
+  expect((await pair.promise(id, date)).status).toBe(404);
+  await tick(date + 'T12:00:00.000Z');
+  expect((await f.notices()).filter(item => item.eventId.startsWith('blocker-eta-reminder:'))).toHaveLength(0);
+});
+
 contractWith(it, 'PUSH-006', 'stopping the follow-up or clearing the blocker cancels a promised reminder', async () => {
   const f = await fixture();
   const stopped = await f.pair('Stopped follow-up');
@@ -98,7 +116,7 @@ contractWith(it, 'PUSH-006', 'stopping the follow-up or clearing the blocker can
   await removed.dependency('DELETE');
   await removed.dependency('POST');
   const previous = await f.data(f.cookie, resolved.blockerPath);
-  const complete = f.initial.teams[0].statuses.find(status => status.category === 'completed')!;
+  const complete = f.publicTeam.statuses.find(status => status.category === 'completed')!;
   const finished = await ok<{ version: number }>(await f.call(resolved.blockerPath, 'PATCH', {
     expectedVersion: previous.version, statusId: complete.id,
   }));
