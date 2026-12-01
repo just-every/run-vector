@@ -10266,7 +10266,7 @@
       "executable": false
     },
     "tests/worker/team-labels-archive.test.ts": {
-      "sha256": "8c8ba08241e634de5f69ba22b37e8c1051eda827cc50e855ef7fa478a70abb1b",
+      "sha256": "b2836298229a7dc3cb015daa1811adcadd669dfe781050cb31a508627190a61e",
       "executable": false
     },
     "tests/worker/team-labels-upgrade.test.ts": {

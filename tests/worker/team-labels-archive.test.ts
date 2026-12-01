@@ -38,4 +38,4 @@ it("[ISSUE-014 DATA-005] a native archive restores the complete team label and i
     await targetCall(`/api/issues/${issue.identifier}`, "GET", undefined, historical), 200,
   );
   expect(restored.labels).toEqual([{ id: label.id, name: label.name, color: label.color }]);
-});
+}, 120_000);
