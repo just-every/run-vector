@@ -9394,7 +9394,7 @@
       "executable": false
     },
     "tests/installer/readme.test.mjs": {
-      "sha256": "48c669d71d8cc8a650f5ebc2ca7174662ceeba7852483e7f5ffab4c00f1872d3",
+      "sha256": "5bf6072de30c3b45e9856075de11b7bbc7512b6f5eebfe1dac233963584e6e06",
       "executable": false
     },
     "tests/installer/retained-archive.mjs": {

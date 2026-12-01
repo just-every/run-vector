@@ -86,10 +86,9 @@ test('README literal clone, own frozen install, optional setup and dev automatic
   assert.equal(hiddenIssue.status(),201);
   const hiddenIdentifier=(await hiddenIssue.json()).identifier;
   // The server renders Invite before the cold Vite client attaches its handler.
-  const settingsRefresh=page.waitForResponse(response=>{
-   const url=new URL(response.url());
-   return url.pathname==='/api/refresh'&&url.searchParams.getAll('read').includes('/api/settings')&&response.ok();
-  },{timeout:60000});
+  const settingsRefresh=page.waitForResponse(response=>
+   new URL(response.url()).pathname==='/api/settings'&&response.request().method()==='GET'&&response.ok(),
+  {timeout:60000});
   await page.goto(origin+'/app/settings/people');
   await (await settingsRefresh).finished();
   await page.getByRole('button',{name:'Invite',exact:true}).click();
