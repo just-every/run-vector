@@ -72,8 +72,11 @@ try {
   await body.fill((await body.inputValue()) + '\n\n**Provider confirmation is pending.**');
   await updates.getByRole('button', { name: 'Post update', exact: true }).click();
   await expect(updates.getByRole('heading', { name: 'At risk', exact: true })).toBeVisible();
-  await expect(updates.locator('strong').filter({ hasText: 'Provider confirmation is pending.' })).toBeVisible();
-  await expect(updates.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/);
+  const articles = updates.locator('article:visible');
+  await expect(articles).toHaveCount(1);
+  await expect(articles.locator('strong:visible').filter({ hasText: 'Provider confirmation is pending.' })).toBeVisible();
+  await expect(articles.locator('time:visible')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/);
+  assert.ok(await author.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await expect(updates.getByText(/Computed health.*On track.*Latest posted status.*At risk/)).toBeVisible();
 
   await author.goto(runtime.base + '/app/initiatives/' + initiative.id);

@@ -78,15 +78,25 @@ export async function readInitiative(db:D1Database,actor:string,id:string){
  let level=[root],depth=1;
  while(level.length&&depth<=3){
   for(const node of level){
-   const projects=(await db.prepare('SELECT p.id,p.name,(SELECT count(*) FROM issues visible_issue WHERE visible_issue.project_id=p.id) AS issueCount FROM initiative_projects link JOIN projects p ON p.id=link.project_id WHERE link.initiative_id=? ORDER BY p.name,p.id').bind(node.id).all<{id:string;name:string;issueCount:number}>()).results;
-   const enriched=await Promise.all(projects.map(async p=>{
-    const summary=getProjectSummary(snapshot,p.id,at);
-    const latestUpdate=await db.prepare(`SELECT u.id,u.status,u.created_at AS createdAt,COALESCE(o.name,'Former member') AS author
-      FROM project_updates u LEFT JOIN operators o ON o.id=u.author_id WHERE u.project_id=?
-      ORDER BY u.created_at DESC,u.id DESC LIMIT 1`).bind(p.id).first<Omit<ProjectUpdate,'body'>>();
-    return {...p,latestUpdate,health:summary?.health??'none',progress:summary?.progress??{completed:0,total:0},
-      targetDate:summary?.targetDate??null,teams:summary?.teams.map(t=>t.name).sort()??[]};
-   }));
+   const {results: projects}=await db.prepare(`SELECT p.id,p.name,
+    (SELECT count(*) FROM issues i WHERE i.project_id=p.id) AS issueCount,
+    u.id AS updateId,u.status,u.created_at AS createdAt,COALESCE(o.name,'Former member') AS author
+    FROM initiative_projects link JOIN projects p ON p.id=link.project_id
+    LEFT JOIN project_updates u ON u.id=(SELECT recent.id FROM project_updates recent WHERE recent.project_id=p.id
+      ORDER BY recent.created_at DESC,recent.id DESC LIMIT 1)
+    LEFT JOIN operators o ON o.id=u.author_id
+    WHERE link.initiative_id=? AND p.workspace_id=? ORDER BY p.name,p.id`)
+    .bind(node.id,node.workspaceId).all<{
+      id:string;name:string;issueCount:number;updateId:string|null;
+      status:ProjectUpdate['status'];createdAt:string;author:string;
+    }>();
+   const enriched=projects.flatMap(({id,name,issueCount,updateId,status,createdAt,author})=>{
+    const summary=getProjectSummary(snapshot,id,at);
+    if(!summary)return [];
+    return [{id,name,issueCount,latestUpdate:updateId?{id:updateId,status,createdAt,author}:null,
+      health:summary.health,progress:summary.progress,targetDate:summary.targetDate,
+      teams:summary.teams.map(t=>t.name).sort()}];
+   });
    nodes.push({...node,depth,projects:enriched});
   }
   const parents=new Set(level.map(n=>n.id));level=all.filter(n=>n.parentId&&parents.has(n.parentId));depth++;

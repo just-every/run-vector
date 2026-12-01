@@ -3,10 +3,11 @@ import type { AppEnvironment } from "../../app/bindings";
 import { readRequestJson } from "../../app/input";
 import { administrationId } from "../administration/schema";
 import { loadWorkspaceSnapshot } from "../streams";
-import { getProjectDetail } from "./service";
+import { projectMilestones } from "./milestones";
+import { getProjectSummary } from "./service";
 import { buildProjectUpdateDraft } from "./update-draft";
 import { projectUpdateInput } from "./update-schema";
-import { postProjectUpdate, projectUpdateAccess, readProjectUpdates } from "./updates";
+import { latestProjectUpdateAt, postProjectUpdate, projectUpdateAccess } from "./updates";
 
 export function addProjectUpdateRoutes(app: Hono<AppEnvironment>) {
   app.get("/projects/:id/updates/draft", async c => {
@@ -17,10 +18,11 @@ export function addProjectUpdateRoutes(app: Hono<AppEnvironment>) {
     if (!access) return c.json({ error: "not_found" }, 404);
     if (!access.canPost) return c.json({ error: "forbidden" }, 403);
     const at = new Date();
-    const [snapshot, updates] = await Promise.all([loadWorkspaceSnapshot(db), readProjectUpdates(db, id)]);
-    const project = getProjectDetail(snapshot, id, at);
+    const [snapshot, latest] = await Promise.all([loadWorkspaceSnapshot(db), latestProjectUpdateAt(db, id)]);
+    const project = getProjectSummary(snapshot, id, at);
     if (!project) return c.json({ error: "not_found" }, 404);
-    return c.json(await buildProjectUpdateDraft(db, project, updates[0], access.createdAt, access.audience, at));
+    const milestones = projectMilestones(snapshot, id, at);
+    return c.json(await buildProjectUpdateDraft(db, { ...project, milestones }, latest, access, at));
   });
   app.post("/projects/:id/updates", async c => {
     const id = c.req.param("id");

@@ -1,3 +1,4 @@
+import {projectUpdateInput} from '../../src/core/features/projects/update-schema';
 import {hierarchySchema} from "../../src/core/features/sub-teams/hierarchy";
 import {generateReleaseNotes,editReleaseNotes} from '../../src/core/features/releases/notes/schema';
 import {templateInputSchema as issueTemplateInputSchema} from '../../src/core/features/issue-templates/schema';
@@ -243,6 +244,8 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
   native('POST','/intake',{title:'synthetic-vector-31058',teamId:w.team.id});for(const action of ['accept','defer','decline','return'] as const){const target=action==='return'?deferredNow:pending;const body=action==='defer'?{expectedVersion:target.version,returnAt}:action==='decline'?{expectedVersion:target.version,reason:'synthetic-vector-31059'}:{expectedVersion:target.version};native('POST','/issues/:identifier/'+action,body,{identifier:target.identifier});}
   native('POST','/settings/integrations/errors',errorConnectionInput);native('DELETE','/settings/integrations/errors/:id',undefined,{id:errorConnection.id});native('POST','/settings/integrations/errors/:id/link',{identifier:issue.identifier,recordId:'8121'},{id:errorConnection.id});native('POST','/settings/integrations/errors/:id/resolve',{identifier:issue.identifier,recordId:'8121'},{id:errorConnection.id});
   native('POST','/settings/integrations/sources',{sourceId:'synthetic-vector-31060',name:'synthetic-vector-31060',teamId:w.team.id});native('POST','/settings/integrations/sources/:id/rotate',{overlapHours:1},{id:source.id});native('POST','/settings/integrations/sources/:id/webhook-url',undefined,{id:source.id});native('DELETE','/settings/integrations/sources/:id',undefined,{id:source.id});
+  const draft=await call(owner,'/projects/'+project.id+'/updates/draft');
+  native('POST','/projects/:id/updates',{requestId:crypto.randomUUID(),audience:draft.audience,status:'at-risk',body:'Provider decision pending.'},pp);
   both('POST','/settings/projects','/projects',{name:'synthetic-vector-31061',leadOperatorId:member.id});both('PATCH','/settings/projects/:id','/projects/:id',{name:'synthetic-vector-31062'},pp);both('DELETE','/settings/projects/:id','/projects/:id',undefined,pp);both('POST','/settings/projects/:id/milestones','/projects/:id/milestones',{name:'synthetic-vector-31063'},pp);both('PATCH','/settings/projects/:id/milestones/:milestoneId','/projects/:id/milestones/:milestoneId',{name:'synthetic-vector-31064'},{...pp,milestoneId:milestone.id});both('PUT','/settings/projects/:id/milestones/order','/projects/:id/milestones/order',{milestoneIds:[milestone.id]},pp);both('DELETE','/settings/projects/:id/milestones/:milestoneId','/projects/:id/milestones/:milestoneId',undefined,{...pp,milestoneId:milestone.id});
   both('POST','/settings/cycles','/cycles',{teamId:w.team.id,name:'synthetic-vector-31065',startsLocal:'2032-01-05T09:00',endsLocal:'2032-01-12T09:00',capacity:null});native('PUT','/settings/teams/:id/cycle-schedule',{weeks:2,startWeekday:1,cooldownWeeks:0,upcomingCount:2},tp);
   native('PUT','/settings/teams/:id/triage-rotation',{startsLocal:'2032-01-05T09:00',operatorIds:[owner.id,w.lead.id]},tp);
@@ -289,6 +292,7 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
    'PATCH /settings/labels/:id':administrationInput.labelUpdateSchema,
    'POST /settings/labels/:id/merge':administrationInput.labelMergeSchema,
    'POST /settings/projects':administrationInput.projectCreateSchema,
+   'POST /projects/:id/updates':projectUpdateInput,
    'PATCH /settings/projects/:id':administrationInput.projectUpdateSchema,
    'POST /settings/projects/:id/milestones':administrationInput.projectMilestoneCreateSchema,
    'PATCH /settings/projects/:id/milestones/:milestoneId':administrationInput.projectMilestoneUpdateSchema,

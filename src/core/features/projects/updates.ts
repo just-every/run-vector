@@ -25,7 +25,12 @@ export async function projectUpdateAccess(db: D1Database, actor: string, project
 export async function readProjectUpdates(db: D1Database, projectId: string) {
   return (await db.prepare(`SELECT ${updateProjection} FROM project_updates u
     LEFT JOIN operators o ON o.id=u.author_id WHERE u.project_id=?
-    ORDER BY u.created_at DESC,u.id DESC LIMIT 50`).bind(projectId).all<ProjectUpdate>()).results;
+    ORDER BY u.created_at DESC,u.id DESC`).bind(projectId).all<ProjectUpdate>()).results;
+}
+
+export async function latestProjectUpdateAt(db: D1Database, projectId: string) {
+  return db.prepare(`SELECT created_at FROM project_updates WHERE project_id=?
+    ORDER BY created_at DESC,id DESC LIMIT 1`).bind(projectId).first<string>("created_at");
 }
 
 export async function postProjectUpdate(db: D1Database, actor: string, projectId: string, input: ProjectUpdateInput) {

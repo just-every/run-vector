@@ -1,15 +1,15 @@
 import type { ProjectDetail } from "./service";
-import { projectHealthLabels, projectUpdateBodyLimit, type ProjectUpdate } from "./update-schema";
+import { projectHealthLabels } from "./update-schema";
 
 export async function buildProjectUpdateDraft(
   db: D1Database,
-  project: ProjectDetail,
-  latest: ProjectUpdate | undefined,
-  createdAt: string,
-  audience: string,
+  project: Pick<ProjectDetail, "id" | "health" | "progress" | "milestones">,
+  latest: string | null,
+  access: { createdAt: string; audience: string },
   at: Date,
 ) {
-  const since = latest?.createdAt ?? createdAt;
+  const { createdAt, audience } = access;
+  const since = latest ?? createdAt;
   const window = [since, at.toISOString()];
   const [scope, completed, moved] = await db.batch<{ direction?: string; n?: number; id?: string }>([
     db.prepare(`SELECT e.direction AS direction,count(DISTINCT e.identifier) AS n
@@ -36,9 +36,9 @@ export async function buildProjectUpdateDraft(
   const count = (direction: string) => scope.results.find(row => row.direction === direction)?.n ?? 0;
   const movedIds = new Set(moved.results.map(row => row.id));
   const slipped = project.milestones.filter(milestone =>
-    !milestone.completed && (milestone.slipped || movedIds.has(milestone.id)));
+    milestone.slipped || (!milestone.completed && movedIds.has(milestone.id)));
   const milestoneLines = slipped.slice(0, 20).map(milestone => {
-    const name = milestone.name.replace(/[\\`*_{}[\]()<>#+.!|]/g, "\\$&").replace(/\s+/g, " ");
+    const name = milestone.name.replace(/[\\`*_{}[\]()<>#+.!|-]/g, "\\$&").replace(/\s+/g, " ");
     return `- ${name}${milestone.targetDate ? ` (target ${milestone.targetDate})` : ""}`;
   });
   if (slipped.length > milestoneLines.length) milestoneLines.push(`- ${slipped.length - milestoneLines.length} more`);
@@ -55,5 +55,5 @@ export async function buildProjectUpdateDraft(
     "",
     ...(milestoneLines.length ? milestoneLines : ["- None"]),
   ].join("\n");
-  return { body: body.slice(0, projectUpdateBodyLimit), audience };
+  return { body, audience };
 }

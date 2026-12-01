@@ -5,12 +5,12 @@ import { useHydrated } from "../../../app/initial-resources";
 import { useDateFormat } from "../../../shared/date-format";
 import { SafeMarkdown } from "../../markdown/ui/markdown";
 import { projectHealthLabels, projectUpdateBodyLimit, projectUpdateDraft,
-  projectUpdateLabels, projectUpdateRecord, type ProjectUpdate } from "../update-schema";
+  projectUpdateLabels, projectUpdateRecord } from "../update-schema";
 import type { ProjectDetailData } from "./data";
 
 export function ProjectUpdates({ project, onPosted }: {
   project: ProjectDetailData;
-  onPosted: (update: ProjectUpdate) => void;
+  onPosted: () => void;
 }) {
   const { date } = useDateFormat();
   const hydrated = useHydrated();
@@ -39,13 +39,13 @@ export function ProjectUpdates({ project, onPosted }: {
     setPending(true);
     setError("");
     try {
-      const update = await fetchJson(path, projectUpdateRecord, {
+      await fetchJson(path, projectUpdateRecord, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ requestId: draft.requestId, audience: draft.audience,
           status: data.get("status"), body: data.get("body") }),
       });
-      onPosted(update);
+      onPosted();
       setDraft(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The project update could not be posted.");

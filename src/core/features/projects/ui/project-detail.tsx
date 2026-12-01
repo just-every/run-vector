@@ -45,20 +45,15 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     return isMissingResourceError(project.error)
       ? <MissingResource kind="project" back="/app/projects" list="Projects" />
       : <FailedResource kind="project" retry={project.reload} />;
+  const detail = project.data;
   const record = administration.data?.projects.find(
     (item) => item.id === projectId,
   );
   const viewer = administration.data?.viewer;
   return (
     <ProjectDetailContent
-      project={project.data}
-      updates={<ProjectUpdates key={projectId} project={project.data} onPosted={(update) => {
-        project.publishReceipt(current => ({
-          ...(current ?? project.data!),
-          updates: [update, ...(current ?? project.data!).updates.filter(item => item.id !== update.id)].slice(0, 50),
-        }));
-        project.refreshAfterMutation();
-      }} />}
+      project={detail}
+      updates={<ProjectUpdates key={projectId} project={detail} onPosted={project.refreshAfterMutation} />}
       dependencies={<ProjectDependencies key={project.data.id} project={project.data}
         writable={!!viewer && decide({ role: viewer.role, memberInvites: false, teams: new Map() }, { row: "projects.dependencies" }) === "allow"}
         candidates={(administration.data?.projects ?? []).filter(item => !item.archivedAt).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))}
