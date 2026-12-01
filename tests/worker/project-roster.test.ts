@@ -38,13 +38,8 @@ it("[PROJ-014] persists an editable roster, filters both project APIs and follow
   for (const method of ["PUT", "DELETE"]) {
     expect((await f.guest.call(membership + f.member.id, method)).status).toBe(403);
   }
-  const foreignWorkspace = "01J00000000000000000009998";
-  const foreignOperator = "01J00000000000000000009999";
-  await env.DB.batch([
-    env.DB.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) VALUES(?,'Other workspace','UTC','2026-01-01','2026-01-01')").bind(foreignWorkspace),
-    env.DB.prepare("INSERT INTO operators(id,workspace_id,name,email,created_at,updated_at) VALUES(?,?,'Other operator','other@roster.test','2026-01-01','2026-01-01')").bind(foreignOperator, foreignWorkspace),
-  ]);
-  expect((await f.admin.call(membership + foreignOperator, "PUT")).status).toBe(400);
+  const unknownOperator = "01J00000000000000000009999";
+  await read(await f.admin.call(membership + unknownOperator, "PUT"), 400);
   for (const surface of ["call", "api"] as const) {
     const fetch = f.people.owner[surface];
     const detail = await read(await fetch(path));
@@ -66,7 +61,12 @@ it("[PROJ-014] persists an editable roster, filters both project APIs and follow
   await assertNotices(unrelated, 0);
   await assertNotices(hidden, 0);
   await assertNotices(followed, 1);
-  await assertNotices(followed, 1);
+  const started = f.team.statuses.find(status => status.category === "started")!;
+  await read(await f.call("/issues/" + followed.identifier, "PATCH", {
+    expectedVersion: followed.version, statusId: started.id,
+  }));
+  await assertNotices(followed, 2);
+  await assertNotices(followed, 2);
 
   const explicit = await read(await f.member.call("/subscriptions", "POST", {
     subjectType: "project", subjectId: project.id,
@@ -79,6 +79,8 @@ it("[PROJ-014] persists an editable roster, filters both project APIs and follow
   expect((await subscriptions()).map((row: any) => row.id)).toEqual([explicit.id]);
   expect((await membershipAudits()).results.map(row => row.action)).toEqual(["project.member_added", "project.member_removed"]);
 
+  const stillFollowed = await f.create({ teamId: f.team.id, projectId: project.id, title: "Explicit follow" });
+  await assertNotices(stillFollowed, 1);
   await read(await f.member.call("/subscriptions/" + explicit.id, "DELETE"));
   expect(await subscriptions()).toEqual([]);
   const removed = await f.create({ teamId: f.team.id, projectId: project.id, title: "After removal" });

@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "2ae78d48a4ab22c63ca1fb14c0603d45b06cad14e98d3c1c412e8bf627f543cb",
+      "sha256": "dc468f8c4f1eb719a7afc265984ab7421405bd9d6b67438667ddcb3acbdfb07c",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "48368bd8061a1ab41eee29753c033cf79b4626848aeaf24e84de83ac3789b526",
+      "sha256": "a01e3a85dbdc4ec6f0521a745447a6881f9ca23d5ed7d5c95a657748d67b6480",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "b6bd6888b936c419daa39a4d94d36927da67c913785faba1a17f7bb0c40b4438",
+      "sha256": "c896e12a43b5dcd7a4448e3789b0ff173a3f386a93b3ca4e0251b3a82a1360d8",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -10062,7 +10062,7 @@
       "executable": false
     },
     "tests/worker/project-roster.test.ts": {
-      "sha256": "42afbaa40416eba170194c403a3288b3b14315a3dbfba70846b34c3f90a1facb",
+      "sha256": "cc92bf2b388aa28c8f27e43e297935980195448956ac1df7909ebec8fd3155b4",
       "executable": false
     },
     "tests/worker/project-template-proof.ts": {
