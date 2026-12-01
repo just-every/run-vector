@@ -8614,7 +8614,7 @@
       "executable": false
     },
     "tests/e2e/core-boolean-filter-journey.mjs": {
-      "sha256": "6e723aac33669507511d51891e7c1969e480286af9029bbe18652e8d4af06849",
+      "sha256": "f9368d31eee1380c17798df3ea2e871b3a577379a29b90f887c940955ab341e9",
       "executable": false
     },
     "tests/e2e/core-confirmation-budget.mjs": {
@@ -9170,7 +9170,7 @@
       "executable": false
     },
     "tests/e2e/role-reader-support.mjs": {
-      "sha256": "a80ae12053af82f33afc61c55a07acbfd08880645c9414a3b03f25949edfefbe",
+      "sha256": "7b70061e48ffc631aeba6a81d1991ada6e0366cc2da8797fa33aa340de46a83a",
       "executable": false
     },
     "tests/e2e/role-ui-support.mjs": {

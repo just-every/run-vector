@@ -3,8 +3,9 @@ import { writeFile } from 'node:fs/promises';
 import { navigate, settleReads, trackRequests, beforePrivateNavigation } from './collaboration-navigation.mjs';
 import { inviteReader, readerApi } from './role-reader-support.mjs';
 import { roleScreens } from './role-ui-support.mjs';
+import { readLocalD1 } from './local-d1-read.mjs';
 
-export async function booleanFilterJourney({ page, context, base, state, sql, evidence, record }) {
+export async function booleanFilterJourney({ page, context, base, state, evidence, record }) {
   const owner = readerApi(page, base), browser = context.browser();
   const marker = 'synthetic-vector-' + Date.now();
   const prefix = marker.slice(-7).replaceAll(/\d/g, digit => String.fromCharCode(65 + Number(digit)));
@@ -25,7 +26,7 @@ export async function booleanFilterJourney({ page, context, base, state, sql, ev
   const readers = [], consoleErrors = [], failed = [], external = [], denials = new Set();
   const invite = async (role, teams = []) => {
     const name = marker + '-' + role;
-    const reader = await inviteReader({ owner: page, browser, runtime: { base, state, sql }, name,
+    const reader = await inviteReader({ owner: page, browser, runtime: { base, state }, name,
       email: [name, 'vector.test'].join(String.fromCharCode(64)), role, teams });
     readers.push(reader); trackRequests(reader.page);
     reader.page.on('console', message => {
@@ -142,12 +143,12 @@ export async function booleanFilterJourney({ page, context, base, state, sql, ev
     await rows(viewer, issues.slice(0, 2));
     assert.equal(await viewer.page.getByRole('button', { name: 'Save view', exact: true }).count(), 0);
     assert.equal(await viewer.page.getByRole('button', { name: 'Save changes', exact: true }).count(), 0);
-    const before = sql('SELECT * FROM saved_views ORDER BY id');
+    const before = readLocalD1(state, 'SELECT * FROM saved_views ORDER BY id');
     for (const [path, method, data] of [
       ['/views', 'POST', { name: marker, query: view.query }], ['/views/' + view.id, 'PATCH', { query: { expression: 'blocked' } }],
       ['/views/' + view.id, 'DELETE', undefined],
     ]) { denials.add(base + '/api' + path); await viewer.api(path, method, data, 403); }
-    assert.deepEqual(sql('SELECT * FROM saved_views ORDER BY id'), before);
+    assert.deepEqual(readLocalD1(state, 'SELECT * FROM saved_views ORDER BY id'), before);
     assert.deepEqual(consoleErrors, []); assert.deepEqual(failed, []); assert.deepEqual(external, []);
     for (const reader of readers) assert.deepEqual(reader.errors, [], 'No hydration errors');
     record('SEARCH-004', 'The typed due-date filter and weekday menu both apply to the issue list. Typed and menu Boolean filters with a relative update window yield the same exact rows and totals, reject unsupported terms visibly, preserve keyboard input and reopen a saved expression unchanged. Current private-team withdrawal, invited Guest scope and Viewer read-only admission remain enforced. Changed screens captured at 1440 and 390 with accessibility and overflow checks.');

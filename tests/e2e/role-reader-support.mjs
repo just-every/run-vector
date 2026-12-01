@@ -1,4 +1,5 @@
 import {confirmInviter} from './core-operator-journey.mjs';
+import {readDevelopmentLink} from './outbox-session.mjs';
 import assert from 'node:assert/strict';
 import {navigate} from './collaboration-navigation.mjs';
 
@@ -12,7 +13,7 @@ export function readerApi(page,base){return async(path,method='GET',data,status=
 };}
 /** Native invitation, with no credentials retained in browser proof. */
 export async function inviteReader({owner,browser,runtime,email,name,role='viewer',teams=[],form=false,beforeSend,width=1440,beforeConfirm}){
- const {base,sql}=runtime;
+ const {base,state}=runtime;
  await confirmInviter(owner,owner.context(),base,runtime.state);
  if(form){
   await navigate(owner,base+'/app/settings/people');await owner.getByRole('button',{name:'Invite',exact:true}).click();
@@ -24,11 +25,15 @@ export async function inviteReader({owner,browser,runtime,email,name,role='viewe
   await invite.getByRole('button',{name:'Send invitation',exact:true}).click();
   await owner.getByRole('button',{name:'Confirm and send',exact:true}).click();assert.equal((await sent).status(),202);
  }else await readerApi(owner,base)('/settings/operators/invite','POST',{email,displayName:name,role,teamIds:teams},202);
- const link=sql("SELECT json_extract(message,'$.text') text FROM rer_mail_development_outbox WHERE json_extract(message,'$.to[0]')='"+email+"' ORDER BY created_at DESC,sequence DESC LIMIT 1")[0].text.match(/https?:\/\/[^\s]+/)[0];
+ const link=await readDevelopmentLink(base,owner.context().request,email,state);
  const context=await browser.newContext({viewport:{width,height:width===390?844:1000}}),page=await context.newPage(),errors=[];
+ const api=readerApi(page,base);
  page.on('pageerror',error=>errors.push(error.message));
- try{await page.goto(link);await beforeConfirm?.(page);await page.getByRole('button',{name:'Confirm',exact:true}).click();await page.waitForURL(base+'/app');}
+ try{
+  await page.goto(link);await beforeConfirm?.(page);await page.getByRole('button',{name:'Confirm',exact:true}).click();await page.waitForURL(base+'/app');
+  const session=await api('/session');
+  assert.equal(session.role,role);
+  return {context,page,id:session.operatorId,errors,api};
+ }
  catch(error){await context.close();throw error;}
- const id=sql("SELECT id FROM operators WHERE email='"+email+"'")[0].id;
- return {context,page,id,errors,api:readerApi(page,base)};
 }
