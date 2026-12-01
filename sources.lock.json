@@ -10154,7 +10154,7 @@
       "executable": false
     },
     "tests/worker/role-matrix.test.ts": {
-      "sha256": "43cf48be1d085d54767fae0730e0c68b220ebb3b2cba18a302a2be8796b5b233",
+      "sha256": "fd755e2d17811d827d70e4fa256b4376333000369e315c504c52331f8afae058",
       "executable": false
     },
     "tests/worker/role-private-journey.ts": {

@@ -409,7 +409,8 @@ it("[ROLE-002 ROLE-003 ROLE-013 OPS-001 OPS-002 WORK-004] current invited teams 
   await guestVisibilityJourney(await roleWorkspace());
 });
 
-it("[ROLE-002 ROLE-003 ROLE-013 OPS-001 OPS-002 WORK-004] Viewers remain read-only through native and bearer doors and current private-team reads", {timeout:120_000}, async () => {
+// The census takes two full database snapshots per mutation as the door registry grows.
+it("[ROLE-002 ROLE-003 ROLE-013 OPS-001 OPS-002 WORK-004] Viewers remain read-only through native and bearer doors and current private-team reads", {timeout:180_000}, async () => {
   await viewerVisibilityJourney(await roleWorkspace());
 });
 
