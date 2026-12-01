@@ -154,17 +154,27 @@ export async function roadmapJourney({page,memberPage,memberContext,base,api,cap
   const dependent=dependentState.projects.find(p=>p.name===dependentName);assert(dependent);
   const dependentIssue=await api('/issues','POST',{teamId:team.id,projectId:dependent.id,title:'synthetic-vector-2051'});
   await api('/projects/'+dependent.id+'/dependencies/'+both.id,'PUT');
+  await api('/projects/'+dependent.id+'/dependencies/'+undatedMilestone.id,'PUT');
+  await linkIssues(issues.get(both.id),dependentIssue);
   await linkIssues(issues.get(target.id),dependentIssue);
   await go();
   const connector=(kind,blocker,blocked)=>memberPage.getByRole('img',{
     name:`${kind==='direct'?'Direct':'Issue-derived'} project dependency: ${blocker.name} blocks ${blocked.name}`,exact:true,
   });
-  const direct=connector('direct',both,dependent),derived=connector('derived',target,dependent);
-  for(const [line,dashed] of [[direct,false],[derived,true]]){
+  const direct=connector('direct',both,dependent),derived=connector('derived',both,dependent);
+  for(const [line,dashed] of [[direct,false],[derived,true],[connector('derived',target,dependent),true]]){
     await line.waitFor();
     assert.equal(await line.evaluate(element=>getComputedStyle(element).strokeDasharray!=='none'),dashed);
     assert(await line.evaluate(element=>element.getTotalLength()>0));
   }
+  const lineMidpoint=line=>line.evaluate(element=>{
+    const {x,y}=element.getPointAtLength(element.getTotalLength()/2);
+    return {x,y};
+  });
+  const [solidMiddle,dashedMiddle]=await Promise.all([lineMidpoint(direct),lineMidpoint(derived)]);
+  assert(Math.hypot(solidMiddle.x-dashedMiddle.x,solidMiddle.y-dashedMiddle.y)>=12,
+    'solid and dashed connectors for the same projects remain visually separate mid-span');
+  assert.equal(await connector('direct',undatedMilestone,dependent).count(),0);
   for(const project of [both,target,dependent])assert.equal(await row(project.id).locator('.roadmap-conflict').count(),0);
   const beforePath=await direct.getAttribute('d');
   await dragTo(row(dependent.id).getByRole('button',{name:'Drag start date for '+dependent.name,exact:true}),row(dependent.id).locator('.roadmap-track'),day(today,10));
@@ -237,7 +247,11 @@ export async function roadmapJourney({page,memberPage,memberContext,base,api,cap
   const dependentItem=list.locator('[data-roadmap-list-project="'+dependent.id+'"]');
   await dependentItem.getByText('Schedule conflict',{exact:true}).waitFor();
   await dependentItem.locator('summary').click();
-  for(const blocker of [both,target])await dependentItem.getByRole('link',{name:blocker.name,exact:true}).waitFor();
+  const detailFor=(blocker,kind)=>dependentItem.getByRole('listitem').filter({hasText:'Blocked by '+blocker.name+' ('+kind+')'});
+  for(const [blocker,kind] of [[both,'direct'],[both,'from issues'],[target,'from issues'],[undatedMilestone,'direct']]){
+    await detailFor(blocker,kind).getByRole('link',{name:blocker.name,exact:true}).waitFor();
+  }
+  assert.equal(await detailFor(undatedMilestone,'direct').locator('.roadmap-conflict').count(),0);
   assert.equal(await memberPage.getByRole('region',{name:'Project timeline',exact:true}).isVisible(),false);
   assert(await memberPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await capture('INIT-003','roadmap-list-390',memberPage);

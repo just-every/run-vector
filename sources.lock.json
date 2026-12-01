@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "8e9f5b57c3ab0c1b80db5c8210283d5e409cb5f991d8b9dacdd1d9c2fa0c8317",
+      "sha256": "b8a6b02ec23afc8998ebaea025d2c8351a72182f2871dc606c43211510a324c6",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "16eaed7c345d362dc6f3b8ae6eef55904cdba0cfad2120a3a9d767194683a8e2",
+      "sha256": "19909ac5129ef3f8ca3a8779739c68490f325bd9ac9e018cdcca0d3035ba4698",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "5b6f1aa55cca93fb905497a9b2c493c50c49690cbe820272e879aa733911b48b",
+      "sha256": "181f7cf687fe920f80e0efba2a4ac9aec02e5404352c21e25b73b8bd2de64a2c",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -7154,7 +7154,7 @@
       "executable": false
     },
     "src/core/features/roadmap/dependency-lines.tsx": {
-      "sha256": "bf75c8842a110a438b8cf08ffde699f488e8ba8683714c687f1f5c865656bcdc",
+      "sha256": "64b52e543c91051af0fcc8756b76ca9978f57c916804f343fec7d50d6f157d5e",
       "executable": false
     },
     "src/core/features/roadmap/editor.tsx": {
@@ -9162,7 +9162,7 @@
       "executable": false
     },
     "tests/e2e/roadmap-journey.mjs": {
-      "sha256": "e5a13188ff686509913683266f7b8a39d2a74d3c43f4a5e352e49c74c8c80bf1",
+      "sha256": "d9755e425099ead8c4c6232c338a8506c67ca91a09b75b835ae1d571b156c10b",
       "executable": false
     },
     "tests/e2e/role-access-census.mjs": {

@@ -13,8 +13,9 @@ function connectorPath(from:Mark,to:Mark,derived:boolean) {
   const toX=to.left+(to.diamond?to.width/2+(derived?5:-5):inset);
   const down=from.top<to.top;
   const fromY=from.top+(down?from.height:0),toY=to.top+(down?0:to.height);
-  const bend=(fromY+toY)/2;
-  return `M ${fromX} ${fromY} C ${fromX} ${bend} ${toX} ${bend} ${toX} ${toY}`;
+  // Separate the horizontal runs when both kinds connect the same marks.
+  const laneY=(fromY+toY)/2+(derived?9:-9);
+  return `M ${fromX} ${fromY} V ${laneY} H ${toX} V ${toY}`;
 }
 
 export function DependencyLines({canvas,edges,projects}:{
