@@ -37,6 +37,9 @@ it('[SEARCH-004] Saved date filters recalculate issue membership as the workspac
     })));
   };
   const ids = (page: IssueListData) => page.issues.map(issue => issue.id).sort();
+  const read = async (expression: string) => json<IssueListData>(
+    await f.call('/issues?' + new URLSearchParams({ expression })),
+  );
 
   at('2026-03-09T06:59:59.999Z'); // Still Sunday locally after the DST change.
   const dueView = await save('Due next week', 'priority=high AND due before next Friday');
@@ -49,9 +52,15 @@ it('[SEARCH-004] Saved date filters recalculate issue membership as the workspac
   expect(ids(await reopen(dueView))).toEqual([older.id, boundary.id, recent.id].sort());
   const next = await reopen(recentView);
   expect(ids(next)).toEqual([recent.id, later.id, undated.id].sort());
+  expect(ids(await read('priority=high AND NOT (due before next Friday OR updated in the last 1 day)')))
+    .toEqual([later.id, undated.id].sort());
   expect((await f.call('/issues?' + new URLSearchParams({
     expression: recentView.query.expression,
     offset: '50',
     revision: initial.revision,
   }))).status).toBe(409);
+  for (const expression of ['due before next Funday', 'updated in the last 0 days', 'updated in the last 366 days', 'updated in the last 1.5 days']) {
+    expect((await f.call('/issues?' + new URLSearchParams({ expression }))).status).toBe(400);
+    expect((await f.call('/views', 'POST', { name: 'Invalid date', query: { expression } })).status).toBe(400);
+  }
 });

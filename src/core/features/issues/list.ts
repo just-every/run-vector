@@ -98,7 +98,7 @@ export async function listIssues(
   await browseActor(db, actor, access.workspace_id);
   const revision = await resultRevision(
     query,
-    `${access.workspace_id}:${actor}:${access.teamScope}`,
+    `${access.workspace_id}:${actor}:${access.timezone}:${access.teamScope}`,
     today,
     (identity.results[0] as { revision: string }).revision,
     groups.results as IssueListData["groups"],

@@ -12,10 +12,10 @@ export async function booleanFilterJourney({ page, context, base, state, sql, ev
   const outside = (await owner('/settings/teams', 'POST', { name: marker + '-outside', identifierPrefix: 'C' + prefix })).teams.find(t => t.name === marker + '-outside');
   const privateTeam = (await owner('/settings/teams', 'POST', { name: marker + '-private', identifierPrefix: 'D' + prefix, isPrivate: true })).teams.find(t => t.name === marker + '-private');
   const issues = [];
-  for (const [teamId, priority, suffix] of [
-    [team.id, 'high', 'high'], [outside.id, 'urgent', 'urgent'], [team.id, 'low', 'low'],
+  for (const [teamId, priority, suffix, dueDate] of [
+    [team.id, 'high', 'high', '2020-01-01'], [outside.id, 'urgent', 'urgent'], [team.id, 'low', 'low'],
     [team.id, 'high', 'blocked-high'], [team.id, 'urgent', 'blocked-urgent'], [privateTeam.id, 'urgent', 'private'],
-  ]) issues.push(await owner('/issues', 'POST', { teamId, priority, title: marker + '-' + suffix }, 201));
+  ]) issues.push(await owner('/issues', 'POST', { teamId, priority, title: marker + '-' + suffix, dueDate }, 201));
   for (const blocked of issues.slice(3, 5)) {
     const blocker = await owner('/issues/' + issues[2].identifier);
     await owner('/issues/' + blocked.identifier + '/dependencies', 'POST', {
@@ -38,7 +38,7 @@ export async function booleanFilterJourney({ page, context, base, state, sql, ev
     });
     return reader;
   };
-  const expression = '(priority=high OR priority=urgent) AND NOT blocked';
+  const expression = '(priority=high OR priority=urgent) AND (NOT blocked AND updated in the last 14 days)';
   const canonical = '(' + expression + ')';
   const target = base + '/app/issues?' + new URLSearchParams({ q: marker, sort: 'oldest' });
   const inspect = roleScreens(evidence);
@@ -55,8 +55,20 @@ export async function booleanFilterJourney({ page, context, base, state, sql, ev
     await rows(member, issues.slice(0, 5));
     await current.locator('.boolean-filters > summary').click();
     const bar = current.getByRole('combobox', { name: 'Filter expression', exact: true });
+    const dateExpression = 'priority=high AND due before next Friday';
+    await bar.fill(dateExpression);
+    await bar.press('Enter');
+    await current.waitForURL(url => url.searchParams.get('expression') === dateExpression);
+    await rows(member, [issues[0]]);
+    const builder = current.locator('.boolean-filters details > summary');
+    await builder.click();
+    await current.getByRole('combobox', { name: 'Weekday 1.2', exact: true }).selectOption('monday');
+    await current.getByRole('button', { name: 'Apply menu filter', exact: true }).click();
+    await current.waitForURL(url => url.searchParams.get('expression') === '(priority=high AND due before next Monday)');
+    await rows(member, [issues[0]]);
+    await builder.click();
     await bar.fill('(priority=high OR priority=urgent)');
-    await bar.pressSequentially(' AND NOT blocked');
+    await bar.pressSequentially(' AND (NOT blocked AND updated in the last 14 days)');
     assert.equal(new URL(current.url()).pathname, '/app/issues', 'Typing expressions preserves list keyboard navigation');
     await bar.press('Enter');
     await current.waitForURL(url => url.searchParams.get('expression') === expression);
@@ -82,8 +94,11 @@ export async function booleanFilterJourney({ page, context, base, state, sql, ev
     assert.equal(await current.getByRole('combobox', { name: 'Condition 1.1', exact: true }).inputValue(), 'or', 'Late URL acknowledgement preserves the next menu draft');
     await current.getByRole('combobox', { name: 'Priority 1.1.1', exact: true }).selectOption('high');
     await current.getByRole('combobox', { name: 'Priority 1.1.2', exact: true }).selectOption('urgent');
-    await current.getByRole('combobox', { name: 'Condition 1.2', exact: true }).selectOption('not');
-    assert.equal(await current.getByRole('combobox', { name: 'Condition 1.2.1', exact: true }).inputValue(), 'blocked');
+    await current.getByRole('combobox', { name: 'Condition 1.2', exact: true }).selectOption('and');
+    await current.getByRole('combobox', { name: 'Condition 1.2.1', exact: true }).selectOption('not');
+    assert.equal(await current.getByRole('combobox', { name: 'Condition 1.2.1.1', exact: true }).inputValue(), 'blocked');
+    await current.getByRole('combobox', { name: 'Condition 1.2.2', exact: true }).selectOption('updated-in-last');
+    await current.getByRole('spinbutton', { name: 'Days 1.2.2', exact: true }).fill('14');
     assert.equal(await current.getByLabel('Menu expression', { exact: true }).innerText(), canonical);
     await current.getByRole('button', { name: 'Apply menu filter', exact: true }).focus();
     await current.keyboard.press('Enter');
@@ -135,7 +150,7 @@ export async function booleanFilterJourney({ page, context, base, state, sql, ev
     assert.deepEqual(sql('SELECT * FROM saved_views ORDER BY id'), before);
     assert.deepEqual(consoleErrors, []); assert.deepEqual(failed, []); assert.deepEqual(external, []);
     for (const reader of readers) assert.deepEqual(reader.errors, [], 'No hydration errors');
-    record('SEARCH-004', 'Typed and menu Boolean filters yield the same exact rows and totals, reject unsupported terms visibly, preserve keyboard input and reopen a saved expression unchanged. Current private-team withdrawal, invited Guest scope and Viewer read-only admission remain enforced. Changed screens captured at 1440 and 390 with accessibility and overflow checks.');
+    record('SEARCH-004', 'The typed due-date filter and weekday menu both apply to the issue list. Typed and menu Boolean filters with a relative update window yield the same exact rows and totals, reject unsupported terms visibly, preserve keyboard input and reopen a saved expression unchanged. Current private-team withdrawal, invited Guest scope and Viewer read-only admission remain enforced. Changed screens captured at 1440 and 390 with accessibility and overflow checks.');
     console.log('PROBE SEARCH-004 bar-menu: typed and menu expression -> identical 2 public issues, private issue omitted, exact totals');
     console.log('PROBE SEARCH-004 saved-reload: save and reopen -> expression unchanged, 2 issues; private membership 3 then withdrawal 2, Guest 1, Viewer writes 403 unchanged');
   } catch (error) {
