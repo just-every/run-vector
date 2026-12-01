@@ -10142,7 +10142,7 @@
       "executable": false
     },
     "tests/worker/role-viewer-census.ts": {
-      "sha256": "08f6e04494397bc6f8ce818e800c2e45327a779ef96fa2d790b8a0522aa535bd",
+      "sha256": "37f78e7f5f4e0c7d258ea0ff1d7eee05dfdc5ddd4d35e87b3162cdf79d3864da",
       "executable": false
     },
     "tests/worker/role-viewer-journey.ts": {
