@@ -16,7 +16,7 @@ git add sources.lock.json .edition
 rer run sources:check
 ```
 
-The patch sets the app palette, name and installed sign-in copy in `src/ext/config.ts`. Setup uses the configured name. `src/branding.json` sets the local identity and confirmation color. `public/rer-theme.css` sets the Lobby button color. Commit the applied source separately from your installation data.
+The patch sets the app palette, name and installed sign-in copy in `src/ext/config.ts`. Setup uses the configured name. `src/branding.json` sets the local identity and confirmation color. `public/rer-theme.css` sets the Lobby button color. Commit the applied source separately from your installation data. If the pinned Node or pnpm download fails, use the [npm fallback](../../docs/INSTALLER.md#when-a-pinned-download-fails).
 
 On an empty checkout, copy the sample answers to a private, checkout-relative path. These example addresses use the reserved `.test` domain.
 

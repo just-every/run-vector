@@ -10,6 +10,21 @@ Have Node 22 or later? `npx -y @runeditrun/rer dev just-every/run-vector` is an 
 
 Inside this checkout, rer selects the version pinned in `package.json`, independently of the global launcher’s version. Vector release numbers are separate: [tagged releases](https://github.com/just-every/run-vector/tags) use their own recorded CLI pin, while the install line follows `main`. See [the public install guide](guide/install.md) for default-branch and tagged-release choices. Run `rer dev` to try Vector with no setup command or provider account. A fresh checkout initializes the local placeholder owner `owner@run-vector.test`.
 
+## When a pinned download fails
+
+If the launcher cannot fetch Node or pnpm but npm can reach its registry, install the versions declared in this checkout. Run these commands from the checkout with an existing Node and npm, then keep the same `PATH` for setup and development.
+
+```sh
+vector_node=$(node -p "require('./package.json').engines.node")
+vector_pnpm=$(node -p "require('./package.json').engines.pnpm")
+vector_tools="$HOME/.local/share/vector-install-tools/$vector_node-$vector_pnpm"
+npm install --prefix "$vector_tools" --no-save "node@$vector_node" "pnpm@$vector_pnpm"
+export PATH="$vector_tools/node_modules/.bin:$HOME/.local/bin:$PATH"
+rer install
+```
+
+## Configure a local owner
+
 To choose your own local owner, optionally run `rer setup --owner-email EMAIL --non-interactive` before the first development run. Setup reads rer-setup.json, creates private .dev.vars, builds without settings, applies forward migrations and prepares one owner/workspace. Supply a private `--answers` JSON file for declared workspace, timezone and team choices. Repeating setup preserves existing settings, owner and data. Setup stops its temporary Worker before returning.
 
 An initialized placeholder owner cannot be silently replaced by setup. Keep the existing owner and data, or, only for a disposable local installation, stop development, retain any needed export, explicitly run `rer reset --yes`, then setup with the chosen mailbox. Reset deletes local owner, sessions and data.

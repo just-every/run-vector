@@ -18,8 +18,8 @@ documented migration and derived bookkeeping tables.
 ## Rehearse a local restore
 
 Record the Git SHA of the running source and keep its original settings and
-installation-key custody separately. Stop that checkout's development process
-before exporting. A native archive is the portable backup of records and file
+installation-key custody separately. Stop that checkout's development or Preview
+process before exporting. A native archive is the portable backup of records and file
 bytes. For an infrastructure rollback keep the matching D1 and R2 snapshots from
 the same stopped point as well.
 

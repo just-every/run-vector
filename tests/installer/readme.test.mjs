@@ -76,6 +76,15 @@ test('README literal clone, own frozen install, optional setup and dev automatic
   assert.equal((await page.request.get(settings.APP_ORIGIN+'/api/session')).status(),200);
   await page.getByRole('heading',{name:'Current',exact:true}).waitFor();
   for(const width of [1440,390]) {await page.setViewportSize({width,height:1000});await page.addScriptTag({content:axe});const serious=await page.evaluate(async()=>{const r=await axe.run();return r.violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id)});assert.deepEqual(serious,[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:join(evidence,'workspace-'+width+'.png'),fullPage:true});}
+  const origin=settings.APP_ORIGIN;
+  const write=(path,data)=>page.request.post(origin+'/api'+path,{headers:{Origin:origin},data});
+  const identifier=await populateArchive(page,origin);
+  const privateTeamResponse=await write('/settings/teams',{name:'Private maintenance',identifierPrefix:'SHOP',isPrivate:true});
+  assert.equal(privateTeamResponse.status(),200);
+  const privateTeam=(await privateTeamResponse.json()).teams.find(team=>team.identifierPrefix==='SHOP');
+  const hiddenIssue=await write('/issues',{teamId:privateTeam.id,title:'Review shop inspection'});
+  assert.equal(hiddenIssue.status(),201);
+  const hiddenIdentifier=(await hiddenIssue.json()).identifier;
   await page.goto(settings.APP_ORIGIN+'/app/settings/people');
   await page.getByRole('button',{name:'Invite',exact:true}).click();
   const invitation=page.getByRole('form',{name:'Invite someone'});
@@ -90,14 +99,19 @@ test('README literal clone, own frozen install, optional setup and dev automatic
   const reviewer=await page.request.get(settings.APP_ORIGIN+'/api/session');
   assert.equal(reviewer.status(),200);
   assert.notEqual((await reviewer.json()).operatorId,owner.operatorId);
-  const readOnly=await page.request.post(settings.APP_ORIGIN+'/api/issues',{headers:{Origin:settings.APP_ORIGIN},data:{}});
-  assert.equal(readOnly.status(),403);
+  await page.goto(origin+'/app/issues/'+identifier);
+  await page.getByRole('heading',{name:'README archive',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Add comment',exact:true}).count(),0);
+  assert.equal((await write('/issues/'+identifier+'/comments',{body:'A Viewer cannot post this'})).status(),403);
+  assert.equal((await page.request.get(origin+'/api/issues/'+hiddenIdentifier)).status(),404);
+  const search=await page.request.get(origin+'/api/search',{params:{q:hiddenIdentifier}});
+  assert.equal(search.status(),200);
+  assert.deepEqual((await search.json()).issues,[]);
   await page.goto(entry);
   await page.waitForURL(settings.APP_ORIGIN+'/setup');
   await page.getByRole('link',{name:'Open my workspace'}).click();
   await page.waitForURL(settings.APP_ORIGIN+'/app');
   const denied=await page.request.post(settings.APP_ORIGIN+'/auth/confirm',{headers:{Origin:'https://foreign.example.test'},data:{token:'not-a-token'}});assert.notEqual(denied.status(),200);
-  const identifier=await populateArchive(page,settings.APP_ORIGIN);
   await development.stop('Stop README development');
   const run=async (label,...args)=>store.run(label,process.execPath,['node_modules/@runeditrun/rer/bin/rer.mjs',...args],{cwd:root,env:commandEnvironment({CI:'true',RER_LOCAL_OPERATION:undefined,RER_SERVER_JOURNEY:'1'})});
   await run('Export through the public command','export','--target','local','--output','exports/retained-export.jsonl','--non-interactive');

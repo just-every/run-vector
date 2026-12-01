@@ -56,6 +56,8 @@ Run this in each new terminal, or add it to your shell's startup file to keep it
 
 Already cloned Vector? From that checkout run `npx -y @runeditrun/rer cli install` if needed, add the path above, then run `rer install`. If you want a named local owner or your own first team, run setup before development as shown below.
 
+If the pinned Node or pnpm download fails and npm is available, [install the checkout's pins from npm](docs/INSTALLER.md#when-a-pinned-download-fails).
+
 To start Vector again later, run `cd run-vector && rer dev`. The install line installs the current global rer launcher; inside this checkout, rer runs the exact dependency declared in `package.json`. The global launcher and the checkout’s CLI can therefore have different versions.
 
 Vector has its own release numbers: [tagged Vector releases](https://github.com/just-every/run-vector/tags) are separate from the CLI version. The clone follows `main`. To use a tagged release instead, choose its version tag and run `git checkout <version-tag>` in the checkout before `rer dev`; rer then uses the CLI pin recorded by that release.

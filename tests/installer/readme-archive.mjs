@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {readArchive,canonicalJson} from '@runeditrun/rer/modules/portability';
+import {readArchive} from '@runeditrun/rer/modules/portability';
+import {assertArchiveHistory} from '../e2e/archive-audit-history.mjs';
 
 export async function populateArchive(page,origin) {
  const admin=await page.request.get(origin+'/api/settings/administration');assert.equal(admin.status(),200);
@@ -17,8 +18,8 @@ export async function populateArchive(page,origin) {
 export async function compareArchives(root,first,second) {
  const read=async name=>{const bytes=await readFile(join(root,name)),records=[];for await(const record of readArchive(new Response(bytes).body))records.push(record);return records;};
  const before=await read(first),after=await read(second);
- assert.equal(before.at(-1).contentHash,after.at(-1).contentHash);
- assert.deepEqual(before.filter(row=>row.kind==='part').flatMap(row=>row.items).map(canonicalJson),after.filter(row=>row.kind==='part').flatMap(row=>row.items).map(canonicalJson));
+ assertArchiveHistory(before,after,['archive.import.completed']);
+ assert.deepEqual(after[0].objects,before[0].objects);
  assert.equal(before[0].objects.length,2);assert.equal(after[0].objects.length,2);
  return {objects:2,rows:before[0].tables.reduce((sum,table)=>sum+table.count,0),semanticEquality:true};
 }

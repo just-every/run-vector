@@ -562,7 +562,7 @@
       "executable": false
     },
     "docs/ARCHIVES.md": {
-      "sha256": "8d6897ef19b92ceab2262a8e52c6bcea58c7ca60ae650b376500c2aa71d754fa",
+      "sha256": "39168f5c0c669515de6bc8c1a46edbf920a9c13fbfa1a93cd71ef7b75fbd930a",
       "executable": false
     },
     "docs/AUTHENTICATION.md": {
@@ -666,7 +666,7 @@
       "executable": false
     },
     "docs/INSTALLER.md": {
-      "sha256": "a43510f31d81452444b3aab74855b50b5fc1f31ddd5e13dfc17a807ddcebf817",
+      "sha256": "c58446cf223e12bc4336d520ebeb9897ec6a6ed7d2f24eef747502b45ac4ce60",
       "executable": false
     },
     "docs/INTEGRATIONS.md": {
@@ -2030,7 +2030,7 @@
       "executable": false
     },
     "examples/northwind-freight/README.md": {
-      "sha256": "ef6849aaa9c6fd8982b3e5eed8dad7dd2a8fd27140c7bdd7a818b90c7888b017",
+      "sha256": "d3c99846f5207102bdf3ba6cc2939ca63b39941ce3224f0d7651dbc7e45fdb44",
       "executable": false
     },
     "examples/northwind-freight/setup.answers.json": {
@@ -2694,7 +2694,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "f671927a7a192dfe2781b76648385fd246c7ac318bf23f4aba8779680f9a364d",
+      "sha256": "0ed89d5ca241700c8fb1fe5ed414f1f18adda79247a31736c1179b7b4b49505b",
       "executable": false
     },
     "RELEASE.json": {
@@ -9390,11 +9390,11 @@
       "executable": false
     },
     "tests/installer/readme-archive.mjs": {
-      "sha256": "f97566a582d902d5f699dad6a63ec6db2d9b7c5e079ac2473e8ced5798c81a2a",
+      "sha256": "50d7abd115ebcf89f144ad20fc119581e44c89272314c004ee5542b96fdfdbc2",
       "executable": false
     },
     "tests/installer/readme.test.mjs": {
-      "sha256": "075e8d738cf6e68aa5f15dd3bd2d3c60873bec448acdce6fd09cb89743eb182c",
+      "sha256": "e0e9889d508eb4221288285b32cbc887dfb4bd6cee28924c25d4bb30d4ef9815",
       "executable": false
     },
     "tests/installer/retained-archive.mjs": {
