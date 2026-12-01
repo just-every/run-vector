@@ -1,4 +1,4 @@
-import { IntakeFormChoice, type IntakeFormDraft } from "../../request-forms/ui/intake-form-choice";
+import { IntakeFormChoice } from "../../request-forms/ui/intake-form-choice";
 import {IssueTemplateChoice} from '../../issue-templates/controls';
 import type {IssueTemplate} from '../../issue-templates/schema';
 import { preferenceSchema } from "../../views/schema";
@@ -46,7 +46,6 @@ export function NewIssueForm() {
   const [values, setValues] = useState<NewIssueDraft>(emptyNewIssueDraft);
   const [templateLoading,setTemplateLoading]=useState(false);
   const [template,setTemplate]=useState<IssueTemplate|null>(null);
-  const [requestDraft, setRequestDraft] = useState<IntakeFormDraft | null>(null);
   const [requestFormReload, setRequestFormReload] = useState(0);
   const typedTemplateFields=useRef(new Set<string>());
   const openingDefaults = useRef(emptyNewIssueDraft);
@@ -78,6 +77,8 @@ export function NewIssueForm() {
       // Choosing Issue or Intake alone is not unsent content.
       if (restored) {
         const candidate = { ...restored, teamId: restored.teamId || defaults.teamId };
+        if (candidate.intakeRequestForm?.form.teamId !== candidate.teamId ||
+            !options.data.teams.some(team => team.id === candidate.teamId)) candidate.intakeRequestForm = null;
         if (defaults.projectId) { candidate.projectId = defaults.projectId; candidate.mode = "issue"; }
         if (hasUnsavedDraft(candidate, { ...defaults, mode: candidate.mode })) {
           draft = candidate;
@@ -120,7 +121,6 @@ export function NewIssueForm() {
 
   const changeTeam = (teamId: string) => {
     setTemplate(null);
-    setRequestDraft(null);
     // A team change retains deliberate empty choices for workspace properties.
     if (values.statusId && !options.data?.statuses.some(status =>
       status.id === values.statusId && status.teamId === teamId && allowedStatusCategories.has(status.category)))
@@ -128,6 +128,7 @@ export function NewIssueForm() {
     setValues((current) => ({
       ...current,
       teamId,
+      intakeRequestForm: null,
       statusId:
         current.statusId &&
         options.data?.statuses.some(
@@ -157,8 +158,8 @@ export function NewIssueForm() {
         : [...current.labelIds, labelId],
     }));
 
-  const activeRequest = values.mode === "intake" ? requestDraft : null;
-  const usesRequestTemplate = activeRequest && !values.description && !typedTemplateFields.current.has("description");
+  const activeRequest = values.mode === "intake" ? values.intakeRequestForm : null;
+  const usesRequestTemplate = activeRequest && !values.description && !activeRequest.descriptionEdited;
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -356,7 +357,11 @@ export function NewIssueForm() {
             </label>
             {values.mode === "intake" && values.teamId && <IntakeFormChoice
               key={requestFormReload} teamId={values.teamId} draft={activeRequest}
-              onChange={draft => { setRequestDraft(draft); setSubmissionError(null); }}
+              descriptionEdited={typedTemplateFields.current.has("description")}
+              onChange={intakeRequestForm => {
+                setValues(current => ({ ...current, intakeRequestForm }));
+                setSubmissionError(null);
+              }}
             />}
             <label className="new-issue-description">
               Description <span>Markdown supported</span>
@@ -365,7 +370,11 @@ export function NewIssueForm() {
                 value={usesRequestTemplate ? activeRequest.form.descriptionTemplate : values.description}
                 onValueChange={(description) => {
                   typedTemplateFields.current.add("description");
-                  setValues({ ...values, description });
+                  setValues(current => ({
+                    ...current,
+                    description,
+                    intakeRequestForm: activeRequest ? { ...activeRequest, descriptionEdited: true } : current.intakeRequestForm,
+                  }));
                 }}
                 maxLength={100_000}
               />

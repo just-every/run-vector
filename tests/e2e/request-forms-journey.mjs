@@ -63,13 +63,20 @@ export async function requestFormsJourney({ page, browser, runtime }) {
     const submit = intake.getByRole('button', { name: 'Create intake', exact: true });
     await submit.click();
     assert.equal(await severity.evaluate(input => input.validity.valueMissing), true);
+    await severity.fill('Payment cannot complete');
+    await intake.getByLabel('Description', { exact: true }).fill('');
+    await beforePrivateNavigation(requester, requester.url());
+    await requester.reload();
+    await expect(intake.getByLabel(/^Title/)).toHaveValue('Guest checkout stuck after payment');
+    await expect(severity).toHaveValue('Payment cannot complete');
+    await expect(intake.getByLabel('Description', { exact: true })).toHaveValue('');
     const submitted = requester.waitForResponse(response =>
       new URL(response.url()).pathname === '/api/intake' && response.request().method() === 'POST');
-    await severity.fill('Payment cannot complete');
     await submit.click();
     const response = await submitted;
     assert.equal(response.status(), 201);
     issue = await response.json();
+    assert.equal(issue.description, '');
     await requester.waitForURL(base + '/app/issues/' + issue.identifier);
   } finally {
     await guest.close();

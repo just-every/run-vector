@@ -4890,7 +4890,7 @@
       "executable": false
     },
     "src/core/features/data/import/native-snapshot.ts": {
-      "sha256": "bd5f11bca770ee1de2351f45379bf88cd05b49306711ed8400396679598125b0",
+      "sha256": "73216112a50c2b4f736a22dc5ec9d298f595120ef2ce4818c38bca837a7144c4",
       "executable": false
     },
     "src/core/features/data/import/native-targets.ts": {
@@ -6358,11 +6358,11 @@
       "executable": false
     },
     "src/core/features/issues/ui/new-issue-draft.ts": {
-      "sha256": "1447e903964c94a46a6c6dd367d7e82076d1a9bc5fc91104d07a88206a6a8d96",
+      "sha256": "c6223f628d5f4d87d1199350cdafc07cb390fd3afbf5737784e817925fb25bc2",
       "executable": false
     },
     "src/core/features/issues/ui/new-issue-form.tsx": {
-      "sha256": "46c59b4ec9d7e5ed2deeddd55bcc3e39bbce52bf13bff51e91d23ab91ba948e8",
+      "sha256": "c219f27c9d2d729fa3ebbdcb23f3be8be304036c1a26781e2f935543b543d95e",
       "executable": false
     },
     "src/core/features/issues/ui/new-issue.css": {
@@ -7162,11 +7162,11 @@
       "executable": false
     },
     "src/core/features/request-forms/schema.ts": {
-      "sha256": "3b4cf66417784253961ed18e16561fbb38e3b40a0d6211c024d428eb22083ec3",
+      "sha256": "298bdb714c637d9a43bf83c910c1863c866142439db6e3fb11b4fbf2ba768dc0",
       "executable": false
     },
     "src/core/features/request-forms/ui/intake-form-choice.tsx": {
-      "sha256": "51dc900d338453fb1d16bc133730edf4181bef158b9e5265b7108809f182b140",
+      "sha256": "0a893bbe8cf97dcd90e5210f74fa27e96e264d7d07bed8db968e68476c60a053",
       "executable": false
     },
     "src/core/features/request-forms/ui/team-request-forms.tsx": {
@@ -9170,7 +9170,7 @@
       "executable": false
     },
     "tests/e2e/request-forms-journey.mjs": {
-      "sha256": "2688dcb6204b9593aa52c7745e6909a05d32db2e11e4c0b6f4bee95d002d0d55",
+      "sha256": "4ad5bbd15e197770f4f28d2ceed09b26c857af4a924f626dbf86964564e56264",
       "executable": false
     },
     "tests/e2e/resolution-sla-journey.mjs": {
@@ -10122,7 +10122,7 @@
       "executable": false
     },
     "tests/worker/request-forms.test.ts": {
-      "sha256": "caada9e1d06576dde35172dacda654ade9f5963e25a986c8219b21aa71dfae27",
+      "sha256": "c4ce0bf827ef878d4c8b9a31a183cd2b42e5d0217c15f093c645ef41ed8fe37f",
       "executable": false
     },
     "tests/worker/resolution-sla-recipient-scenario.ts": {

@@ -1,5 +1,6 @@
 import { localTimeToInstant } from '../../administration/calendar';
 import { isSafeHttpsUrl } from '../../links/schema.ts'
+import { intakeFormDraftSchema, type IntakeFormDraft } from '../../request-forms/schema'
 
 export type IntakeMeasurementDraft = {
   name: string
@@ -14,6 +15,7 @@ export type IntakeCustomerReportDraft = {
 
 export type NewIssueDraft = {
   mode: 'issue' | 'intake'
+  intakeRequestForm: IntakeFormDraft | null
   intakeObservedAt: string
   intakeSummary: string
   intakeLink: string
@@ -38,6 +40,7 @@ export type NewIssueDraft = {
 
 export const emptyNewIssueDraft: NewIssueDraft = {
   mode: 'issue',
+  intakeRequestForm: null,
   intakeObservedAt: '',
   intakeSummary: '',
   intakeLink: '',
@@ -133,6 +136,7 @@ export function parseNewIssueDraft(value: unknown): NewIssueDraft | null {
     return null
   return {
     mode,
+    intakeRequestForm: intakeFormDraftSchema.safeParse(value.intakeRequestForm).data ?? null,
     intakeObservedAt: (value.intakeObservedAt as string | undefined) ?? '',
     intakeSummary: (value.intakeSummary as string | undefined) ?? '',
     intakeLink: (value.intakeLink as string | undefined) ?? '',

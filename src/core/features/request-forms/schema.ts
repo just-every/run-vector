@@ -42,6 +42,12 @@ export const requestFormSelectionSchema = z.object({
   answers: z.array(answerSchema).max(maxRequestFields),
 }).strict();
 
+export const intakeFormDraftSchema = z.object({
+  form: requestFormSchema,
+  answers: z.array(answerSchema.extend({ value: z.string().max(maxAnswerLength) })).max(maxRequestFields),
+  descriptionEdited: z.boolean(),
+});
+
 export const submittedFormSchema = z.object({
   id: requestFormId,
   version: requestFormVersion,
@@ -52,3 +58,4 @@ export type RequestFormInput = z.infer<typeof requestFormInputSchema>;
 export type RequestForm = z.infer<typeof requestFormSchema>;
 export type RequestFormSelection = z.infer<typeof requestFormSelectionSchema>;
 export type SubmittedForm = z.infer<typeof submittedFormSchema>;
+export type IntakeFormDraft = z.infer<typeof intakeFormDraftSchema>;

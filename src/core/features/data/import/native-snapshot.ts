@@ -46,6 +46,7 @@ const columns = (table: string) => {
 const optional: Record<string,string[]> = {
   issues:['archived_at','milestone_id','start_date'], issue_comments:['description_anchor'],
   issue_activity:['agent_id','agent_operation_id','agent_approvers_json'],
+  evidence_revisions:['request_form_json'],
 };
 const object = (table: string,alias: string) => {
   const extra=optional[table]??[];

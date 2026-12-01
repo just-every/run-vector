@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest';
+import { env } from 'cloudflare:workers';
 import { requestFormSchema, requestFormsSchema } from '../../src/core/features/request-forms/schema';
 import { issueDetailSchema } from '../../src/core/features/issues/ui/data';
 import type { CurrentProjection } from '../../src/core/features/streams/projection';
 import { setupAdministration } from './administration-fixture';
 import { confirm, mailToken, request } from './base-auth-fixture';
 import { beforeCommit } from './removal-interleaving';
-import { finalBody, freshTarget, httpExport, stageArchive, targetCall, targetSignIn } from './http-archive-fixture';
+import { archiveRows, finalBody, freshTarget, httpExport, stageArchive, targetCall, targetSignIn } from './http-archive-fixture';
+import { roleWorkspace, snapshot } from './role-fixture';
 
 it('[TRIAGE-004] team request forms admit invited Guests, require answers and retain the submitted version in Current', async () => {
   const { call, cookie, initial, mutate } = await setupAdministration();
@@ -106,4 +108,61 @@ it('[TRIAGE-004] team request forms admit invited Guests, require answers and re
   const restoredIssue = await targetCall('/api/issues/' + issue.identifier, 'GET', undefined, owner);
   expect(restoredIssue.status).toBe(200);
   expect(issueDetailSchema.parse(await restoredIssue.json()).evidence[0].requestForm).toEqual(current.evidence[0].requestForm);
+  const reexport = await httpExport((path, method, body) => targetCall('/api' + path, method, body, owner));
+  for (const table of ['team_request_forms', 'evidence_revisions'])
+    expect(archiveRows(reexport, table)).toEqual(archiveRows(archive, table));
 }, 180000);
+
+it('[TRIAGE-004 ROLE-009] management follows the current team permission and stays inside the workspace', async () => {
+  const w = await roleWorkspace();
+  const settings = `/settings/teams/${w.team.id}/request-forms`;
+  const input = {
+    name: 'Access request', helpText: 'Name the resource.', descriptionTemplate: '## Reason',
+    fields: [{ label: 'Resource', helpText: '', required: true }], published: true,
+  };
+  const submitted = await w.lead.call(settings, 'POST', input);
+  expect(submitted.status).toBe(201);
+  const form = requestFormSchema.parse(await submitted.json());
+  const edit = `${settings}/${form.id}`;
+  const refused = async (actor: typeof w.member) => {
+    const tables = ['team_request_forms', 'audit_records', 'administration_audit_details'];
+    const before = await snapshot(tables);
+    expect((await actor.call(settings)).status).toBe(403);
+    expect((await actor.call(settings, 'POST', input)).status).toBe(403);
+    expect((await actor.call(edit, 'PUT', { ...input, expectedVersion: form.version })).status).toBe(403);
+    expect(await snapshot(tables)).toEqual(before);
+  };
+  await refused(w.member);
+  const permissions = `/settings/teams/${w.team.id}/permissions`;
+  expect((await w.lead.call(permissions, 'PUT', { settings: 'all_members', planning: 'team_owners' })).status).toBe(200);
+  await refused(w.guest);
+  expect((await w.member.call(settings)).status).toBe(200);
+  expect((await w.member.call(edit, 'PUT', { ...input, expectedVersion: form.version })).status).toBe(200);
+  expect((await w.member.call(settings, 'POST', input)).status).toBe(201);
+  expect((await w.admin.call(settings, 'POST', input)).status).toBe(201);
+  expect((await w.lead.call(permissions, 'PUT', { settings: 'team_owners', planning: 'team_owners' })).status).toBe(200);
+  await refused(w.member);
+
+  const foreignWorkspace = '01K00000000000000000000110';
+  const foreignTeam = '01K00000000000000000000111';
+  const foreignForm = '01K00000000000000000000112';
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) SELECT ?,'Other workspace',timezone,created_at,updated_at FROM workspace_settings LIMIT 1").bind(foreignWorkspace),
+    env.DB.prepare("INSERT INTO teams(id,workspace_id,name,identifier_prefix,created_at,updated_at) SELECT ?,?,'Other team','OTHER',created_at,updated_at FROM teams WHERE id=?").bind(foreignTeam, foreignWorkspace, w.team.id),
+    env.DB.prepare("INSERT INTO team_request_forms SELECT ?,?,name,help_text,description_template,fields_json,published,version,created_at,updated_at FROM team_request_forms WHERE id=?").bind(foreignForm, foreignTeam, form.id),
+  ]);
+  const published = requestFormsSchema.parse(await (await w.call('/intake/forms')).json());
+  expect(published.filter(row => row.teamId === w.team.id)).toHaveLength(3);
+  expect(published.some(row => row.id === foreignForm)).toBe(false);
+  const foreignSettings = `/settings/teams/${foreignTeam}/request-forms`;
+  const tables = ['team_request_forms', 'audit_records', 'administration_audit_details', 'issues', 'evidence_revisions'];
+  const before = await snapshot(tables);
+  expect((await w.call(foreignSettings)).status).toBe(404);
+  expect((await w.call(foreignSettings, 'POST', input)).status).toBe(404);
+  expect((await w.call(`${foreignSettings}/${foreignForm}`, 'PUT', { ...input, expectedVersion: 2 })).status).toBe(404);
+  expect((await w.call('/intake', 'POST', {
+    teamId: foreignTeam, title: 'Foreign request',
+    requestForm: { id: foreignForm, version: 2, answers: [{ label: 'Resource', value: 'Project' }] },
+  })).status).toBe(404);
+  expect(await snapshot(tables)).toEqual(before);
+}, 120000);

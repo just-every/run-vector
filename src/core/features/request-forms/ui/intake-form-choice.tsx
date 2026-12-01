@@ -1,17 +1,13 @@
 import { useId } from 'react';
 import { useApiResource } from '../../../app/api-client';
-import { maxAnswerLength, requestFormsSchema, type RequestForm, type RequestFormSelection } from '../schema';
-
-export type IntakeFormDraft = {
-  form: RequestForm;
-  answers: RequestFormSelection['answers'];
-};
+import { maxAnswerLength, requestFormsSchema, type IntakeFormDraft, type RequestForm } from '../schema';
 
 const optionValue = (form: RequestForm) => `${form.id}:${form.version}`;
 
-export function IntakeFormChoice({ teamId, draft, onChange }: {
+export function IntakeFormChoice({ teamId, draft, descriptionEdited, onChange }: {
   teamId: string;
   draft: IntakeFormDraft | null;
+  descriptionEdited: boolean;
   onChange: (draft: IntakeFormDraft | null) => void;
 }) {
   const hintId = useId();
@@ -28,7 +24,13 @@ export function IntakeFormChoice({ teamId, draft, onChange }: {
       Request form
       <select aria-label="Request form" value={selected} disabled={!resource.data} onChange={event => {
         const form = available.find(row => optionValue(row) === event.target.value);
-        onChange(form ? { form, answers: [] } : null);
+        onChange(form ? {
+          form,
+          descriptionEdited: draft?.descriptionEdited || descriptionEdited,
+          answers: draft?.form.id === form.id
+            ? draft.answers.filter(answer => form.fields.some(field => field.label === answer.label))
+            : [],
+        } : null);
       }}>
         <option value="">General intake</option>
         {stale && <option value={selected} disabled>{draft.form.name} (previous version)</option>}
