@@ -8,8 +8,10 @@ export function importFixture(accountId) {
    if(url.hostname!==`${accountId}.r2.cloudflarestorage.com`)return;
    const headers=new Headers(init.headers),entry=uploads.get(url.pathname.slice(1));
    if(!entry || init.method!=='PUT' || headers.has('Authorization') || init.redirect!=='error')throw Error('Unsafe import upload');
+   // fetch derives Content-Length from the body; an explicit one is doubled to "n, n", which undici refuses (as Base's provider fixture checks).
+   if(Object.keys(init.headers??{}).some(name=>/^(content-length|transfer-encoding|host|connection)$/i.test(name)))throw Error('Import upload sets a header fetch owns');
    const bytes=Buffer.from(init.body),etag=createHash('md5').update(bytes).digest('hex');
-   if(etag!==entry.etag || Number(headers.get('Content-Length'))!==bytes.length)throw Error('Import bytes changed');
+   if(etag!==entry.etag)throw Error('Import bytes changed');
    entry.sql=bytes.toString('utf8');
    return new Response(null,{headers:{etag:`"${etag}"`}});
   },

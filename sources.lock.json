@@ -2914,7 +2914,7 @@
       "executable": false
     },
     "scripts/deployment/tests/cloudflare-edge/import.mjs": {
-      "sha256": "dde6312f1e696b086e85430e2c7685802eaffbdb18ed1080ba450e907d29348b",
+      "sha256": "46b1cd291e055bdac9424eef801913a121103206b7034bf5da546af39ce480a0",
       "executable": false
     },
     "scripts/deployment/tests/cloudflare-edge/index.mjs": {
@@ -10254,7 +10254,7 @@
       "executable": false
     },
     "tests/worker/suspension-agent-fixture.ts": {
-      "sha256": "449d8e73823b23a1e1abe4a3d9c9d37bf55a4687ca8bb8415266ee092c3bdaa3",
+      "sha256": "d501858c74ddca3423dcae31358416717e5d86f92af40e2d1fb1c30b476b29e1",
       "executable": false
     },
     "tests/worker/team-cycles-journey.ts": {
