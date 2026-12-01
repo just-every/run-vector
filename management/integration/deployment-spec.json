@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_customers.sql",
+      "sha256": "7f5178a65ffa249795bc4c5e02636b945637eb891be99edeaaef9c66461259a6",
+      "sql": "CREATE TABLE customers (\n  id TEXT PRIMARY KEY,\n  workspace_id TEXT NOT NULL REFERENCES workspace_settings(id),\n  name TEXT NOT NULL,\n  owner_operator_id TEXT REFERENCES operators(id) ON DELETE SET NULL,\n  status TEXT NOT NULL CHECK(status IN ('Active', 'Trial', 'Churned')),\n  tier TEXT NOT NULL CHECK(tier IN ('Enterprise', 'Growth', 'Starter')),\n  employee_count INTEGER CHECK(employee_count >= 0),\n  annual_revenue_usd INTEGER CHECK(annual_revenue_usd >= 0),\n  contacts_json TEXT NOT NULL CHECK(json_type(contacts_json) = 'array'),\n  version INTEGER NOT NULL CHECK(version > 0),\n  UNIQUE(workspace_id, id)\n);\n\nCREATE INDEX customers_workspace_name ON customers(workspace_id, name COLLATE NOCASE, id);\n\nCREATE TABLE customer_domains (\n  workspace_id TEXT NOT NULL,\n  customer_id TEXT NOT NULL,\n  domain TEXT NOT NULL COLLATE NOCASE,\n  PRIMARY KEY(workspace_id, domain),\n  FOREIGN KEY(workspace_id, customer_id) REFERENCES customers(workspace_id, id) ON DELETE CASCADE\n);\n\nCREATE INDEX customer_domains_customer ON customer_domains(workspace_id, customer_id, domain);\n\nCREATE TABLE customer_activity (\n  id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,\n  actor_operator_id TEXT REFERENCES operators(id) ON DELETE SET NULL,\n  version INTEGER NOT NULL CHECK(version > 0),\n  occurred_at TEXT NOT NULL,\n  changes_json TEXT NOT NULL CHECK(json_type(changes_json) = 'array'),\n  UNIQUE(customer_id, version)\n);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
