@@ -114,6 +114,7 @@ export const issueListRowSchema = z.object({
   cycle: named.nullable(),
   parent: z.object({ identifier: z.string(), title: z.string() }).nullable(),
   labels: z.array(named.extend({ color: z.string() })),
+  fieldValues: z.array(named.extend({ value: z.string() })).optional(),
   blocked: z.boolean(),
   startDate: z.string().nullable(),
   dueDate: z.string().nullable(),

@@ -29,6 +29,7 @@ export type NewIssueDraft = {
   cycleId: string
   priority: 'urgent' | 'high' | 'medium' | 'low' | 'none'
   labelIds: string[]
+  customFields: Record<string, unknown>
   estimate: string
   startDate: string
   dueDate: string
@@ -53,6 +54,7 @@ export const emptyNewIssueDraft: NewIssueDraft = {
   cycleId: '',
   priority: 'none',
   labelIds: [],
+  customFields: {},
   estimate: '',
   startDate: '',
   dueDate: '',
@@ -109,6 +111,8 @@ export function parseNewIssueDraft(value: unknown): NewIssueDraft | null {
     return null
   if (value.milestoneId !== undefined && typeof value.milestoneId !== 'string') return null
   if (value.startDate !== undefined && typeof value.startDate !== 'string') return null
+  const customFields = value.customFields ?? {}
+  if (!isRecord(customFields) || Object.values(customFields).some(option => typeof option !== 'string')) return null
   const priority = value.priority
   if (!['urgent', 'high', 'medium', 'low', 'none'].includes(String(priority)))
     return null
@@ -156,6 +160,7 @@ export function parseNewIssueDraft(value: unknown): NewIssueDraft | null {
     cycleId: value.cycleId as string,
     priority: priority as NewIssueDraft['priority'],
     labelIds: value.labelIds as string[],
+    customFields,
     estimate: value.estimate as string,
     startDate: (value.startDate as string | undefined) ?? '',
     dueDate: value.dueDate as string,
@@ -182,6 +187,7 @@ export function createIssuePayload(values: NewIssueDraft) {
     cycleId: values.cycleId || null,
     priority: values.priority,
     labelIds: values.labelIds,
+    customFields: values.customFields,
     estimate: values.estimate === '' ? null : Number(values.estimate),
     startDate: values.startDate || null,
     dueDate: values.dueDate || null,

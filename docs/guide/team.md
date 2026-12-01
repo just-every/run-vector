@@ -16,6 +16,25 @@ Settings sets the workspace timezone. Cycles and due dates use it.
 
 Each team has its own identifier prefix (like `FLW`) and its own workflow. A new team starts with Intake, Backlog, Unstarted, Started, Completed, Canceled and Duplicate. You can add, rename and reorder statuses; removing one asks which status its issues should move to. Archiving a team keeps all its issues and history and stops new work going to it. Only Owners, Admins and the team's owners archive or unarchive a team, whatever else the team lets its members manage.
 
+To change where new issues start, open **Settings → Teams → [team] → Workflow**.
+Add a status in the **Backlog** category, then move it above the other Backlog
+statuses using its reorder handle. You can drag the handle or focus it and press
+Arrow Up. The first status of each category is its default. Ordinary issues
+created with **Default for team** use the Backlog default. The change applies to
+new issues, and items filed as Intake use the Intake default.
+
+## Team custom fields
+
+Open the team's **Fields** tab to define a single-select field with options.
+Team owners, workspace Owners and Admins can define the field. Members can also
+define it if the team lets all members manage its settings. In an ordinary
+**New issue**, choose the team and open **Optional context** to set the field.
+You can also set it in the issue's property bar. Assigned values appear beside
+the labels in **Issues**. In **Search**, type `field:Option name` to find exact
+assigned options across teams you can read. If several fields use the same
+option name, results include matching issues from each field. The native archive
+retains field definitions, options and issue values.
+
 ## Labels
 
 Owners and Admins create, rename, recolour and delete labels in **Settings → Labels**. Merging a workspace label into another rewrites issues, projects and saved-view filters in one transaction. A destination used by projects must have project use enabled. Deleting a label removes it from issues and from saved views.

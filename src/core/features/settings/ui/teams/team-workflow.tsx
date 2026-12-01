@@ -39,6 +39,7 @@ export function TeamWorkflow({ data, team }: { data: Administration; team: Team 
     },
   };
   return <div className="team-workflow">
+    <p className="field-hint">The first status in each category is its default. New issues use the default Backlog status when you leave Status unset.</p>
     <div className="workflow-order"><SavedMark state={order.state} /></div>
     {groups.map(group => {
       const members = statuses.filter(status => group.categories.includes(status.category));

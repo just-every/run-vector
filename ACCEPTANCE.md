@@ -81,8 +81,8 @@ The counts below are computed from CONTRACT.md's Status rows; they describe reco
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 98 | 6 | 0 | 104 |
-| Target and push further | 38 | 66 | 64 | 168 |
-| All | 136 | 72 | 64 | 272 |
+| Target and push further | 38 | 67 | 63 | 168 |
+| All | 136 | 73 | 63 | 272 |
 
 ### Public homepage
 
@@ -156,7 +156,7 @@ The counts below are computed from CONTRACT.md's Status rows; they describe reco
 ### Custom fields
 
 - **FIELD-001 — Custom field definitions** (partial). A journey that creates a team single-select field "Severity" with three options, sets it on an issue through the browser and through `/api/v1`, finds a number value refused 400 for it, sees one activity entry per change, renames an option and finds the stored value unchanged, and a Member who does not own the team is refused 403 creating a team field under the default permission. PROJ-001 inherits project custom-field definitions, typed values, validation on every door and per-value project activity before project fields ship.
-- **FIELD-002 — Custom fields in views, search, API and imports** (missing). A journey that filters and groups a list by the Severity field of FIELD-001, saves it as a view and finds the expected issues, and a GitHub API fixture whose Projects single-select "Priority" and number "Points" fields import into a single-select and a number custom field with every value matched in the reconciliation report. PROJ-001 inherits project custom-field columns, filters, search, API, exports and reviewed import mapping before those project capabilities ship.
+- **FIELD-002 — Custom fields in views, search, API and imports** (partial). Requirement: Every custom field is available as a list column, a board card property (VIEW-008), a filter with type-appropriate operators (text contains, number ranges, select is / is not / any of, date ranges, person is me, checkbox), a group-by for single-select, person and checkbox fields, and a sort; it is searchable (SEARCH-004), included in exports (DATA-001, REPORT-005), webhooks (WEBHOOK-002) and the API (API-003) with its definition, and usable in automation conditions and actions (AUTO-002). Imports map source fields onto custom fields with an explicit mapping and create missing select options only after review: GitHub Projects single-select, iteration, number, text and date fields (DATA-012), Jira custom fields of select, multi-select, number, text, date, user and URL types (DATA-013), and Linear custom properties where present (DATA-014); unmappable types and values are reported as omissions (DATA-007). PROJ-001 inherits project custom-field columns, filters, search, API, exports and reviewed import mapping before those project capabilities ship. Acceptance: a journey that filters and groups a list by the Severity field of FIELD-001, saves it as a view and finds the expected issues, and a GitHub API fixture whose Projects single-select "Priority" and number "Points" fields import into a single-select and a number custom field with every value matched in the reconciliation report. Evidence: `tests/worker/custom-fields.test.ts` checks list projection, exact option search, private-team visibility and a portable archive round-trip for team single-select fields. Gap: Dedicated columns, board properties, filters, group-by, sort, report exports, webhooks, automation, reviewed import mapping and project fields remain open. <!-- contract-docs:FIELD-002 -->
 
 ### Relations
 

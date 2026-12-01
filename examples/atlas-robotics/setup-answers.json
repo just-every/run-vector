@@ -1,0 +1,8 @@
+{
+  "FIRST_OWNER_EMAIL": "owner@atlas-robotics.test",
+  "FIRST_OWNER_NAME": "Mara Vogel",
+  "WORKSPACE_NAME": "Atlas Robotics",
+  "WORKSPACE_TIMEZONE": "Europe/Berlin",
+  "DEFAULT_TEAM_NAME": "Fleet Reliability",
+  "DEFAULT_TEAM_PREFIX": "FLEET"
+}

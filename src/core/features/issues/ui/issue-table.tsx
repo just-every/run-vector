@@ -163,6 +163,9 @@ export function IssueTable({
                         {issue.labels.map((l) => (
                           <small key={l.id}>{l.name}</small>
                         ))}
+                        {issue.fieldValues?.map(field => (
+                          <small key={field.id}>{field.name}: {field.value}</small>
+                        ))}
                       </span>
                     </span>
                     <span className="issues-status">

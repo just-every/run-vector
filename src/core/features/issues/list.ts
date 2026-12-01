@@ -4,6 +4,7 @@ import { PaginationInvalidated, resultRevision } from "./list-revision";
 import type { IssueListQuery, IssueListData } from "./list-schema";
 import { browseActor, workspaceDate } from "./browse-access";
 import { blockedSql, browseGroup, browseSort, browseWhere } from "./browse-sql";
+import { issueFieldValues } from '../custom-fields/issue-values-sql';
 
 type Row = {
   id: string;
@@ -33,6 +34,7 @@ type Row = {
   parentIdentifier: string | null;
   parentTitle: string | null;
   labels: string;
+  fieldValues: string;
   blocked: number;
   groupKey: string;
 };
@@ -72,7 +74,10 @@ export async function listIssues(
  s.id statusId,s.name statusName,s.category,t.id teamId,t.name teamName,a.id assigneeId,a.name assigneeName,a.suspended_at IS NOT NULL assigneeSuspended,p.id projectId,p.name projectName,c.name cycleName,
  m.id milestoneId,m.name milestoneName,
  parent.identifier parentIdentifier,parent.title parentTitle,${blockedSql} blocked,${group.key} groupKey,
- (SELECT json_group_array(json_object('id',id,'name',name,'color',color)) FROM (SELECT l.id,l.name,l.color FROM issue_labels il JOIN labels l ON l.id=il.label_id AND l.workspace_id=t.workspace_id WHERE il.issue_id=i.id ORDER BY l.name,l.id)) labels
+ (SELECT json_group_array(json_object('id',id,'name',name,'color',color)) FROM (SELECT l.id,l.name,l.color FROM issue_labels il JOIN labels l ON l.id=il.label_id AND l.workspace_id=t.workspace_id WHERE il.issue_id=i.id ORDER BY l.name,l.id)) labels,
+ (SELECT json_group_array(json_object('id',id,'name',name,'value',value)) FROM (
+   SELECT field.id,field.name,option.name AS value ${issueFieldValues} ORDER BY field.name COLLATE NOCASE,field.id
+ )) fieldValues
  ${relation} ORDER BY ${order} LIMIT ${query.pageSize} OFFSET ?`,
         )
         .bind(...values, ...(manual?.values ?? []), query.offset),
@@ -151,6 +156,7 @@ export async function listIssues(
         ? { identifier: row.parentIdentifier, title: row.parentTitle! }
         : null,
       labels: JSON.parse(row.labels),
+      fieldValues: JSON.parse(row.fieldValues),
       blocked: row.blocked === 1,
       groupKey: row.groupKey,
     })),

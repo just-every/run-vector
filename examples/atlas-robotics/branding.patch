@@ -1,0 +1,56 @@
+diff --git a/src/ext/config.ts b/src/ext/config.ts
+--- a/src/ext/config.ts
++++ b/src/ext/config.ts
+@@ -4,3 +4,3 @@
+ export const productConfig = {
+-  productName: 'Vector',
++  productName: 'Atlas Robotics',
+   showPoweredByCredit: true,
+@@ -8,3 +8,3 @@
+     light: {
+-      accent: '#2446dc',
++      accent: '#1b6a51',
+       background: '#f4f0e6',
+@@ -15,3 +15,3 @@
+     dark: {
+-      accent: '#8ea4ff',
++      accent: '#70d8ad',
+       background: '#15171c',
+diff --git a/src/branding.json b/src/branding.json
+--- a/src/branding.json
++++ b/src/branding.json
+@@ -1 +1 @@
+-{"name":"Vector","color":"#171a20"}
++{"name":"Atlas Robotics","color":"#1b6a51"}
+diff --git a/public/rer-theme.css b/public/rer-theme.css
+--- a/public/rer-theme.css
++++ b/public/rer-theme.css
+@@ -18,6 +18,6 @@
+   --rer-border: #23262c;
+-  --rer-focus: #2446dc;
+-  --rer-accent: #171a20;
++  --rer-focus: #1b6a51;
++  --rer-accent: #1b6a51;
+   --rer-accent-text: #fbf9f3;
+-  --rer-link: #171a20;
++  --rer-link: #1b6a51;
+   --rer-radius: 10px;
+diff --git a/src/routes/__root.tsx b/src/routes/__root.tsx
+--- a/src/routes/__root.tsx
++++ b/src/routes/__root.tsx
+@@ -29,3 +29,3 @@
+       { name: "viewport", content: "width=device-width, initial-scale=1" },
+-      { title: "Vector" },
++      { title: productConfig.productName },
+       {
+diff --git a/src/core/app/public/sign-in-page.tsx b/src/core/app/public/sign-in-page.tsx
+--- a/src/core/app/public/sign-in-page.tsx
++++ b/src/core/app/public/sign-in-page.tsx
+@@ -55,5 +55,5 @@
+       <div aria-labelledby="sign-in-heading">
+-        <h1 id="sign-in-heading">Sign in to your workspace</h1>
++        <h1 id="sign-in-heading">Sign in to {productConfig.productName}</h1>
+         <p className="vx-door-lead">
+-          Use your invited email address to receive a single-use sign-in link.
++          Use your invited email to access fleet fault reports, bench tests and field fixes.
+         </p>

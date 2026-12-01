@@ -1,5 +1,6 @@
 import {aliasKey,aliasTargetSql} from '../data/aliases/identity';
 import { searchAdmission, SearchAccessError, type SearchFence } from "./access";
+import { issueFieldValues } from '../custom-fields/issue-values-sql';
 export { getSearchOptions } from "./options";
 
 export const SEARCH_RESULT_LIMIT = 50;
@@ -39,6 +40,20 @@ export async function searchWorkspace(
   fence?: SearchFence,
 ): Promise<SearchResult> {
   const admission = await searchAdmission(db, operatorId, fence);
+  const fieldOption = /^field:(.*)$/is.exec(query.trim());
+  if (fieldOption) {
+    const fieldMatch = await db.prepare(`SELECT (SELECT json_group_array(json_object('id',id,'identifier',identifier,'title',title)) FROM (
+      SELECT i.id,i.identifier,i.title FROM issues i
+      JOIN teams t ON t.id=i.team_id AND t.workspace_id=actor.workspace_id
+      LEFT JOIN projects p ON p.id=i.project_id
+      WHERE ${archiveIssue} AND EXISTS(SELECT 1 ${issueFieldValues} AND option.name=? COLLATE NOCASE)
+      ORDER BY i.updated_at DESC,i.identifier LIMIT ${SEARCH_RESULT_LIMIT}
+    )) AS issues FROM operators actor WHERE ${admission.sql}`)
+      .bind(Number(includeArchived), fieldOption[1]!.trim(), ...admission.values)
+      .first<{ issues: string }>();
+    if (!fieldMatch) throw new SearchAccessError();
+    return { issues: JSON.parse(fieldMatch.issues), projects: [], savedViews: [], documents: [] };
+  }
   const term = aliasKey(query) ?? query.trim().slice(0, 1000);
   // Primary lookup intentionally precedes touching any FTS table. It also applies
   // the same archive and workspace admission as full-text results.

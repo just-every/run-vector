@@ -81,6 +81,14 @@ rer reset --yes
 
 Reset removes local D1/R2, owner/sessions/outbox, installer drafts and generated settings. Source, dependencies, export archives and `.rer/deploy` receipts survive. See [SEED-COMMAND-CONTRACT.md](SEED-COMMAND-CONTRACT.md) for flags, exit codes and private state custody, and [Installer instructions](docs/INSTALLER.md) for setup details.
 
+## Adapt Vector for a business
+
+Use an adaptation branch for product source and configure the workspace and
+teams inside the app. [Atlas Robotics](examples/atlas-robotics/README.md) walks
+through branding a local checkout, choosing a field while creating an issue,
+finding the assigned value and changing the default Backlog status. It also
+checks the field and workflow in a portable archive.
+
 ## Managed hosting
 
 Managed Vector uses the Run Edit Run mail relay for sign-in, invitations and member-selected notification email and digests. Configure supplies and hides `MAIL_PROVIDER=rer`, `MAIL_FROM`, `MAIL_RELAY_URL` and the private `MAIL_API_KEY`; you do not need a mail-provider account or key. Free and Assisted provider choices remain available. See [Managed source](docs/MANAGED-SOURCE.md) for relay limits and credential recovery. Hosted delivery acceptance requires separate validation.

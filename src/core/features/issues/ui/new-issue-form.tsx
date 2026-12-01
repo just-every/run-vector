@@ -1,4 +1,5 @@
 import {IssueTemplateChoice} from '../../issue-templates/controls';
+import { IssueFieldPicker, withFieldValue } from '../../custom-fields/ui/issue-field-picker';
 import type {IssueTemplate} from '../../issue-templates/schema';
 import { preferenceSchema } from "../../views/schema";
 import { lastCreatedTeamKey, preferredTeam } from "./preferred-team";
@@ -114,6 +115,7 @@ export function NewIssueForm() {
       [],
     [options.data, values.teamId],
   );
+  const fields = administration.data?.teams.find(team => team.id === values.teamId)?.customFields ?? [];
 
   const changeTeam = (teamId: string) => {
     setTemplate(null);
@@ -124,6 +126,7 @@ export function NewIssueForm() {
     setValues((current) => ({
       ...current,
       teamId,
+      customFields: {},
       statusId:
         current.statusId &&
         options.data?.statuses.some(
@@ -567,6 +570,12 @@ export function NewIssueForm() {
                     </div>
                   )}
                 </fieldset>
+                {fields.length > 0 && <section className="new-issue-fields" aria-label="Custom fields">
+                  {fields.map(field => <IssueFieldPicker key={field.id} field={field} value={values.customFields[field.id]}
+                    disabled={submitting} onChange={optionId => setValues(current => ({
+                      ...current, customFields: withFieldValue(current.customFields, field.id, optionId),
+                    }))} />)}
+                </section>}
                 <div className="new-issue-outcome-fields">
                   <label>
                     Expected outcome

@@ -98,7 +98,7 @@ export function SearchPage() {
         </p>
       )}
       {loading && <p role="status">Searching…</p>}
-      {!query.trim() && <p>Enter a search term to find workspace records.</p>}
+      {!query.trim() && <p>Enter a search term, or type <code>field:Option name</code> to find issues with that exact custom field option.</p>}
       {visibleData && (
         <>
           {!count ? (

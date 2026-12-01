@@ -15,6 +15,15 @@ wrong schema/product, unsafe values, missing files, unexpected data or unresolve
 references refuse. Restore requires an empty native destination apart from the
 documented migration and derived bookkeeping tables.
 
+For team single-select fields, `issues.custom_fields_json` maps a definition ID
+to the selected option ID. Join that ID through `custom_field_definitions` and
+`custom_field_options` to read the names. Match the definition's `team_id` to
+the issue's team and the option's `field_id` to the definition. The
+[Atlas archive check](../examples/atlas-robotics/check-archive.mjs) demonstrates
+this using the pinned archive reader without displaying other records. Keep
+matching source and separately held credentials with your backup. See
+[Back up and upgrade an adapted checkout](ADAPTED-UPGRADES.md).
+
 A local export or import first reads the database's migration ledger. A database
 Run Edit Run Platform migrated records its migrations in `rer_migrations`, which
 Wrangler cannot read, so Platform's runner stays its only migration authority:
