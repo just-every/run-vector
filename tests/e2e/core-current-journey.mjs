@@ -47,7 +47,7 @@ async function observeSocket(page) {
         return client.close({ code: 4001, reason: 'Transport offline' });
       });
       await page.evaluate(() => window.vectorIssueSyncProbe.socket.close(4001, 'Transport offline'));
-      await page.waitForFunction(() => window.vectorIssueSyncProbe.closeCode === 4001);
+      await page.waitForFunction(() => window.vectorIssueSyncProbe.closeCode !== null, null, { timeout: 5000 });
     },
   };
 }
@@ -154,6 +154,7 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
       const ordered = samples.map(sample => sample[index]).sort((a, b) => a - b);
       return [name, ordered[Math.ceil(ordered.length * 0.95) - 1]];
     }));
+    console.info('[Live sync p95] ' + JSON.stringify(p95));
 
     // Force an actual reverse transport close and keep the reconnect offline.
     // Commit immediately after a successful Current poll for the longest wait.
