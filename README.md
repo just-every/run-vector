@@ -111,6 +111,11 @@ Estimated infrastructure cost is **USD 0–15/month**, assuming up to 20 operato
 
 ## Update an installation
 
+If you have adapted Vector, keep the adaptation's committed source and an
+installation archive together. Rehearse the upgrade in a separate checkout
+before updating the retained installation. See [Back up and upgrade an adapted
+checkout](docs/ADAPTED-UPGRADES.md).
+
 ### From v0.1.0
 
 For local sample data, stop the old runtime and follow [local recovery](docs/LOCAL-RECOVERY.md) before setup: back up and move `.wrangler/vector-dev` to `.wrangler/state`, retaining the existing owner (`sarah@vector.test` for the original samples). The guide also covers correcting private settings left by an earlier failed upgrade. Do not reset retained data.
