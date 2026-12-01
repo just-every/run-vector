@@ -33,7 +33,7 @@ export async function projectStatusesJourney({ page, runtime, capture, clause })
     const configuration = await submit('/settings/project-statuses', 'POST', add.getByRole('button', { name: 'Add status' }));
     const idea = configuration.projectStatuses.find(status => status.name === 'Idea');
     const started = configuration.projectStatuses.find(status => status.category === 'started');
-    await page.locator('summary').getByText('Idea', { exact: true }).waitFor();
+    await page.locator('summary').filter({ hasText: /^Idea$/ }).waitFor();
     await capture('workspace-project-status-idea');
 
     const leadOperatorId = configuration.viewer.id;
@@ -49,7 +49,7 @@ export async function projectStatusesJourney({ page, runtime, capture, clause })
     const edit = await openAdministrationForm(page, 'Edit project ' + overdue.name);
     await edit.getByLabel('Project status').selectOption({ label: 'Paused' });
     await submit('/settings/projects/' + overdue.id, 'PATCH', edit.getByRole('button', { name: 'Save project' }));
-    await page.locator('.project-detail__badges .project-lifecycle').getByText('Paused', { exact: true }).waitFor();
+    await page.locator('.project-detail__badges .project-lifecycle').filter({ hasText: /^Paused$/ }).waitFor();
     await page.locator('.project-health--at-risk').waitFor({ state: 'detached' });
     const paused = await call('/projects/' + overdue.id);
     assert.deepEqual([paused.status.category, paused.health, paused.risks, paused.targetDate], ['paused', 'none', [], '2000-01-02']);

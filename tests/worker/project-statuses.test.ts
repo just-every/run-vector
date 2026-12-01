@@ -75,7 +75,10 @@ it('[PROJ-016] workspace roles, category behavior and atomic status replacement 
   const foreignCall = (url: string, method: string, body: unknown) =>
     api.request(bindings.APP_ORIGIN + '/api' + url, {
       method, body: JSON.stringify(body),
-      headers: { cookie: f.cookie, Origin: bindings.APP_ORIGIN, 'content-type': 'application/json' },
+      headers: {
+        cookie: f.cookie, Origin: bindings.APP_ORIGIN, host: new URL(bindings.APP_ORIGIN).host,
+        'content-type': 'application/json',
+      },
     }, bindings);
   expect((await foreignCall(path + '/' + foreignStatus, 'PATCH', { name: 'Foreign edit' })).status).toBe(404);
   expect((await foreignCall('/settings/projects', 'POST', { name: 'Foreign status', leadOperatorId: f.owner, statusId: foreignStatus })).status).toBe(404);

@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "648bcc07d2f00fbc9cd094f0765a1f76baf03e09ebce3140a97478bd2dee8ecb",
+      "sha256": "58a3609168e95476f079a4b9ad490a288a19a9735ab55b66f5a3596ac218fa26",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "33e9379bd4c0ad94954d5f96c68353fe25c98a728071659cfa4569c06167cda8",
+      "sha256": "dca4c13efe41e227f21bc9940db1a8fca26ae5485e5c04f147a0c50150f3ff6d",
       "executable": false
     },
     "DEMO.md": {
@@ -554,7 +554,7 @@
       "executable": false
     },
     "docs/API.md": {
-      "sha256": "1e9274f57eb5cfe1ee1506e5f2f775533f6e7ea9076cfbf99b41bcfa6554c3e7",
+      "sha256": "ebafc830e262be904ab411a835118f9e76e5498f284907f1ac6a5c01303b2bb6",
       "executable": false
     },
     "docs/ARCHIVES.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "449243501103cdc7629b53e00ef5c2bcb49586323c2d1b496341fec1e2e9b741",
+      "sha256": "b1b981181097da8c202a5b5c52923f237035adf144d5783e5a042561b22a7e90",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -4254,7 +4254,7 @@
       "executable": false
     },
     "src/core/features/administration/project-statuses.ts": {
-      "sha256": "7683f7a77b3dc57d565701bc49f484882c159192ce0433dc6c066f7b9d60a383",
+      "sha256": "4fb937cb89b5c4bb728852b9fa40e0e65a677220f64cea0cff40d5791808be58",
       "executable": false
     },
     "src/core/features/administration/projects.ts": {
@@ -6950,7 +6950,7 @@
       "executable": false
     },
     "src/core/features/projects/portfolio.ts": {
-      "sha256": "71f30746c57bf5a79767136d62274a3ad812f8de0bfc645a40d10ea160052793",
+      "sha256": "7e2a1cc694f13c0152d94a7bcad8d6fa09859d38fa19b4772323babfe8e7f12b",
       "executable": false
     },
     "src/core/features/projects/read.ts": {
@@ -8722,7 +8722,7 @@
       "executable": false
     },
     "tests/e2e/core-project-fields-journey.mjs": {
-      "sha256": "e3800c1d6fd0451fd4da79c7a1a6469296ab01e2487f8f3cbd14233042802bdd",
+      "sha256": "8b0b430778bf43f20bae49518bf3eed3c408e93672a466e9e39c67b0a02239eb",
       "executable": false
     },
     "tests/e2e/core-project-health-journey.mjs": {
@@ -8738,7 +8738,7 @@
       "executable": false
     },
     "tests/e2e/core-project-statuses-journey.mjs": {
-      "sha256": "de9c069310cc25f536882302cfa024671abdb64a9a1499691fd9b538c40aa719",
+      "sha256": "c06d2fbc396ad814b2069c4b8fe6eea16f150d81d3bde596349901ca292fa756",
       "executable": false
     },
     "tests/e2e/core-related-journey.mjs": {
@@ -10065,12 +10065,16 @@
       "sha256": "5f100982e0378c0b57d7d373566cd68c9886bc424b814ffd5530f2a3eb04c521",
       "executable": false
     },
+    "tests/worker/project-statuses-archive.test.ts": {
+      "sha256": "5e7f6816dfca9f9d11369efb57f92737d5256cfd325a455174022c35373e7dcf",
+      "executable": false
+    },
     "tests/worker/project-statuses-upgrade.test.ts": {
       "sha256": "269025c7c244b977472d7078ad4b2640cf0a6a8113615bc12b4281baa9847c85",
       "executable": false
     },
     "tests/worker/project-statuses.test.ts": {
-      "sha256": "bf7f792699a1a1bd6dae23626f3f46613392748b1356ed15260b1a007c5ba115",
+      "sha256": "267781a500144bd7cb930ebab8d564fadd684d0424e8325cd3d3c422e14a8fe1",
       "executable": false
     },
     "tests/worker/project-template-proof.ts": {

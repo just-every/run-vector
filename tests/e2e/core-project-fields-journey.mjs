@@ -98,7 +98,7 @@ export async function projectFieldsJourney({page,runtime,capture,clause,expected
     await capture(`project-appearance-detail-${suffix}`);
   });
   await openAdministrationForm(page,`Edit project ${name}`);
-  await edit.getByRole('combobox',{name:'Project lifecycle',exact:true}).selectOption('active');
+  await edit.getByRole('combobox',{name:'Project status',exact:true}).selectOption({label:'In Progress'});
   await edit.getByRole('button',{name:'Save project',exact:true}).click();
   await poll(()=>sql(`SELECT lifecycle FROM projects WHERE name='${name}'`),rows=>rows[0]?.lifecycle==='active','active planning project');
   const project=sql(`SELECT id,lead_operator_id FROM projects WHERE name='${name}'`)[0];

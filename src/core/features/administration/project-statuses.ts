@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createUlid } from '../../shared/ids';
-import { projectCategory, projectStatusFields, type ProjectCategory, type ProjectStatus } from '../projects/status';
+import { projectCategories, projectCategory, projectStatusFields, type ProjectCategory, type ProjectStatus } from '../projects/status';
 import { administrationId } from './schema';
 import { administrationContext, audit, commit, guard, SettingsError, type AdministrationContext } from './transaction';
 
@@ -15,8 +15,9 @@ export const projectStatusRemove = z.object({ destinationStatusId: administratio
 const columns = 'id,category,name,color,description,position';
 
 export async function readProjectStatuses(db: D1Database, workspace: string) {
-  return (await db.prepare(`SELECT ${columns} FROM project_statuses WHERE workspace_id=? ORDER BY position,id`)
-    .bind(workspace).all<ProjectStatus>()).results;
+  const { results } = await db.prepare(`SELECT ${columns} FROM project_statuses WHERE workspace_id=? ORDER BY position,id`)
+    .bind(workspace).all<ProjectStatus>();
+  return results.sort((a, b) => projectCategories.indexOf(a.category) - projectCategories.indexOf(b.category));
 }
 
 export async function requireProjectStatus(ctx: AdministrationContext, selection: { id: string } | { category: ProjectCategory }) {

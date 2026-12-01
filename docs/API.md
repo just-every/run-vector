@@ -79,8 +79,8 @@ not map source columns onto team fields yet and report them as omitted.
 Project create accepts `name`, `description`, `leadOperatorId`, `startDate`,
 `targetDate`, `priority`, `labelIds` and `statusId`. Status IDs come from
 `projectStatuses` in metadata. A project created without one uses the first
-Planned status. Dates are `YYYY-MM-DD` or null; a target
-before the start is refused without changes. Priority is `urgent`, `high`,
+Planned status. Dates are `YYYY-MM-DD` or null. The API refuses a target
+before the start. Priority is `urgent`, `high`,
 `medium`, `low` or `none`. Labels must be workspace labels marked **Use for
 projects** in Settings. PATCH accepts any of those fields plus `lifecycle` and
 `archived`. Use either `statusId` or the legacy `lifecycle` field in a patch.

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { administrationId } from '../administration/schema';
-import { listProjectSummaries } from './service';
+import { listProjectSummaries, type ProjectSummary } from './service';
 import { legacyLifecycles, projectCategories } from './status';
 import type { WorkspaceSnapshot } from '../streams';
 
@@ -24,7 +24,7 @@ export const projectPortfolioQuery = z.object({
 }).strict().refine(query=>!query.targetFrom||!query.targetTo||query.targetFrom<=query.targetTo,{message:'Target date range must end on or after it starts.',path:['targetTo']});
 export type ProjectPortfolioQuery = z.output<typeof projectPortfolioQuery>;
 export type PortfolioSelection = Omit<ProjectPortfolioQuery, 'at' | 'includeArchived'>;
-type PortfolioProject = Pick<ReturnType<typeof listProjectSummaries>[number],
+type PortfolioProject = Pick<ProjectSummary,
   'id' | 'name' | 'lifecycle' | 'status' | 'health' | 'labels' | 'lead' | 'teamIds' | 'targetDate' | 'priority'>;
 
 export function selectPortfolio<T extends PortfolioProject>(projects: T[], query: PortfolioSelection) {
