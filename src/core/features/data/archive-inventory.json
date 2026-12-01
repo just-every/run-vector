@@ -512,6 +512,7 @@
     "issue_id",
     "decision_id"
   ],
+  "issue_deletion_settings":["workspace_id","retention_days","members_delete_team_issues"],
   "issue_dependencies": [
     "blocked_issue_id",
     "blocking_issue_id",
@@ -846,6 +847,7 @@
     "start_date",
     "priority"
   ],
+  "recently_deleted_issues":["issue_id","deleted_by","deleted_at","purge_at","action_id","version"],
   "rer_mail_development_outbox": [
     "sequence",
     "id",

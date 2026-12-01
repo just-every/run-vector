@@ -2605,6 +2605,10 @@
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "executable": false
     },
+    "migrations/core/0142_recoverable_issue_deletion.sql": {
+      "sha256": "4e50621476131eafae9131a3244870d245c0777b673dc36df7abad6333dfdc66",
+      "executable": false
+    },
     "OPERATIONS.json": {
       "sha256": "205c69bba11ed08ccfe98cf2cfa74d621cc5631015d3dc8176a5bb60dc51161e",
       "executable": false
@@ -3770,7 +3774,7 @@
       "executable": false
     },
     "src/core/app/api.ts": {
-      "sha256": "5b9004d60a3a9ccfca36c42b1b1d9ef6f9491c45a0bd57d79bc76daad5b87fa7",
+      "sha256": "95497464872a9309ae10c903dd8f4486fa2cc32c60dfa8917805cc9b32ef065d",
       "executable": false
     },
     "src/core/app/app.css": {
@@ -4750,7 +4754,7 @@
       "executable": false
     },
     "src/core/features/data/archive-inventory.json": {
-      "sha256": "830e521bb236df5378f4c036cb7dd29087ade76f9772582a1d3dfc8fc0e958b0",
+      "sha256": "a9c5d7efca9ef3c3223513243c6cc5b07c4d0dd2a5099121c9e6a2730de3dddb",
       "executable": false
     },
     "src/core/features/data/archive-inventory.mjs": {
@@ -5913,6 +5917,18 @@
       "sha256": "030441cfb3a18f14ed93827810f5c78d4face1c969646ffdd708f7ac316ee129",
       "executable": false
     },
+    "src/core/features/issue-deletion/recovery-routes.ts": {
+      "sha256": "03c22bbb9ecb986dc0a79371c739d858329716317ba66231c8d6dac027989896",
+      "executable": false
+    },
+    "src/core/features/issue-deletion/recovery-sql.ts": {
+      "sha256": "697e3d173ed2e237c7275bd95d4755f1291a89a6458805b8a41a014aa8933686",
+      "executable": false
+    },
+    "src/core/features/issue-deletion/recovery.ts": {
+      "sha256": "c5a99d68ff648297c661bc772f459b00aa20d1860b64d0b32860c71555e9a95e",
+      "executable": false
+    },
     "src/core/features/issue-deletion/routes.ts": {
       "sha256": "3d51239653be6b5ab247c8da516753d942a534e8b889472d4e7cae0def18c3ad",
       "executable": false
@@ -6022,7 +6038,7 @@
       "executable": false
     },
     "src/core/features/issue-undo/admission.ts": {
-      "sha256": "b0aa02d08d03308c39d1988713d0698cb2f0cc858dbf59572a84e6f0872e572f",
+      "sha256": "45f9d54f226bd0defd24262fc86019e43fe110fdca70d728521b665d35735cfa",
       "executable": false
     },
     "src/core/features/issue-undo/capture.ts": {
@@ -6058,7 +6074,7 @@
       "executable": false
     },
     "src/core/features/issue-undo/service.ts": {
-      "sha256": "52d45b191f3ece23b8d61557b68f07265923fca84821120118d85c5750034b26",
+      "sha256": "adc36c7e03b1fef14d31b0724b49b7b7c41845a0ee9fda8f89c6b2ae71242776",
       "executable": false
     },
     "src/core/features/issue-undo/snapshot.ts": {
@@ -7182,7 +7198,7 @@
       "executable": false
     },
     "src/core/features/roles/doors.ts": {
-      "sha256": "968d04d447e26aa1f957b8259dde7ea941bf497a9d2038995131a08f387bbe5a",
+      "sha256": "3f28f7fcc4d6e2dfd54f4c36d209337b7ba1d9b6c0a604a6d02d1378fdbdf1d0",
       "executable": false
     },
     "src/core/features/roles/enforcement.ts": {
@@ -7190,7 +7206,7 @@
       "executable": false
     },
     "src/core/features/roles/matrix.ts": {
-      "sha256": "ab8a28be335ab794ab08603cec16420734fa40808751d3ae52241fdbdc4658c0",
+      "sha256": "8e82b2816e6ce8aa1952fcf61b600974b7268d019b41445a66a84d171fe2a300",
       "executable": false
     },
     "src/core/features/roles/policy.ts": {
@@ -7206,7 +7222,7 @@
       "executable": false
     },
     "src/core/features/roles/visibility-sql.ts": {
-      "sha256": "9692f6b6f701300bd4c8d071b2ad116175d90600919bfee0660ddacf49070799",
+      "sha256": "79b5e8ddc823163c3b2a208a9bd4e7985e2d8fcd580f584b69fd8f6cb436edb8",
       "executable": false
     },
     "src/core/features/sample-data/repository.ts": {
@@ -9835,6 +9851,10 @@
     },
     "tests/worker/issue-grouping-journey.ts": {
       "sha256": "af1113d4accc1980d8f2f26459b870eca752e8eefcb16007e4201cd592f8534f",
+      "executable": false
+    },
+    "tests/worker/issue-recovery.test.ts": {
+      "sha256": "3c1f799b5bbc0e0150a1811dc0222f1f595db2fc53b7a82e01ffe6d3f0074ec5",
       "executable": false
     },
     "tests/worker/issue-session-projection.test.ts": {

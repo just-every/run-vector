@@ -33,8 +33,8 @@ export function visibilityCtes(actor: string) {
     `operators AS (SELECT r.id,r.workspace_id,r.name||CASE WHEN r.suspended_at IS NOT NULL THEN ' (Suspended)' WHEN r.role='guest' THEN ' (Guest)' ELSE '' END name,r.email,r.removed_at,r.created_at,r.updated_at,r.role,r.suspended_at,r.suspended_by
       FROM (SELECT legacy.*,NULL AS suspended_at,NULL AS suspended_by FROM main.operators legacy) r
       JOIN __vector_reader reader ON reader.workspace_id=r.workspace_id)`,
-    scoped('issues', team()),
-    scoped('projects', `r.workspace_id=(SELECT workspace_id FROM __vector_reader) AND (EXISTS(SELECT 1 FROM issues i WHERE i.project_id=r.id) OR (NOT (${guest}) AND NOT EXISTS(SELECT 1 FROM main.issues i WHERE i.project_id=r.id)))`),
+    scoped('issues', `${team()} AND NOT EXISTS(SELECT 1 FROM main.recently_deleted_issues deleted WHERE deleted.issue_id=r.id)`),
+    scoped('projects', `r.workspace_id=(SELECT workspace_id FROM __vector_reader) AND (EXISTS(SELECT 1 FROM issues i WHERE i.project_id=r.id) OR (NOT (${guest}) AND NOT EXISTS(SELECT 1 FROM main.issues i WHERE i.project_id=r.id AND NOT EXISTS(SELECT 1 FROM main.recently_deleted_issues deleted WHERE deleted.issue_id=i.id))))`),
     `__vector_hidden_refs AS (SELECT id AS ref FROM main.issues WHERE id NOT IN(SELECT id FROM issues) UNION SELECT identifier FROM main.issues WHERE id NOT IN(SELECT id FROM issues) UNION SELECT id FROM main.teams WHERE id NOT IN(SELECT id FROM teams) UNION SELECT id FROM main.projects WHERE id NOT IN(SELECT id FROM projects))`,
     ...['workflow_statuses', 'cycles', 'team_members', 'team_departures', 'team_cycle_schedules', 'team_triage_rotations', 'team_triage_rotation_members', 'team_housekeeping', 'subissue_team_rules'].map(t => scoped(t, team())),
     scoped('team_join_requests', `${team()} OR r.requester_id=${literal}`),

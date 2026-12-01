@@ -43,7 +43,7 @@ export function undoAdmission(db: D1Database, actor: string, sessionHash: string
       julianday(json_extract(command.body,'$.expiresAt'))<=julianday('now') expired,
       i.id IS NOT NULL AND i.version<>${after("version")} stale,
       i.id IS NOT NULL AND i.version=${after("version")} AND ${issueSnapshotObjectSql(action.fields)} IS NOT m.after state,
-      EXISTS(SELECT 1 FROM issue_activity newer JOIN actor ON actor.id=newer.actor_operator_id
+      EXISTS(SELECT 1 FROM main.issue_activity newer JOIN actor ON actor.id=newer.actor_operator_id
         WHERE newer.rowid>(SELECT sequence FROM eligible)
           AND json_extract(newer.next_value_json,'$.undo.workspaceId')=actor.workspace_id) latest,
       ${action.kind === "duplicate" ? `${duplicateGraphSql} IS NOT json_extract(command.body,'$.graph')` : "0"} graph,

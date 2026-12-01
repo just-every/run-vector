@@ -64,7 +64,9 @@ const undoTeams: Resolve<string[] | null> = async request => {
     UNION ALL SELECT value FROM action,json_each(action.body,'$.parents.before')
     UNION ALL SELECT value FROM action,json_each(action.body,'$.parents.after')
   ) SELECT DISTINCT json_extract(body,'$.teamId') teamId FROM subjects
-    UNION SELECT i.team_id FROM issues i JOIN subjects s ON i.id=json_extract(s.body,'$.id')`)
+    UNION SELECT i.team_id FROM issues i JOIN subjects s ON i.id=json_extract(s.body,'$.id')
+    UNION SELECT i.team_id FROM recently_deleted_issues d JOIN issues i ON i.id=d.issue_id
+      WHERE d.action_id=?1 AND d.deleted_by=?2`)
     .bind(actionId ?? '', request.actor).all<{ teamId: string }>()).results;
   return teamsOf(request.db, request.actor, rows.map(row => row.teamId));
 }
@@ -283,6 +285,11 @@ export const doors: Door[] = [
   { method: 'POST', path: '/issues/:identifier/files', row: 'media.write', teams: issue },
   { method: 'DELETE', path: '/issues/:identifier/files/:itemId', row: 'issues.write', teams: issue },
   { method: 'POST', path: '/issues/:identifier/copy', row: 'issues.copy', teams: issueAndDestination },
+  { method: 'POST', path: '/issues/:identifier/trash', row: 'issues.trash', teams: issue },
+  { method: 'POST', path: '/issues/:identifier/restore', row: 'issues.restore', teams: issue },
+  { method: 'GET', path: '/settings/recently-deleted', row: 'issues.restore' },
+  { method: 'PATCH', path: '/settings/recently-deleted/retention', row: 'issues.retention' },
+  { method: 'PATCH', path: '/settings/recently-deleted/member-deletion', row: 'workspace.settings' },
   { method: 'DELETE', path: '/issues/:identifier', row: 'issues.delete-permanent', teams: issue },
   { method: 'PUT', path: '/settings/labels/creation', row: 'workspace.settings' },
   { method: 'POST', path: '/settings/labels', row: 'labels.create' },

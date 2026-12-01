@@ -1,5 +1,6 @@
 import { isMutationAccessError, mutationDatabase } from "../auth/mutation-database";
 import { IssueAccessError } from "../issues/access";
+import { restoreIssue } from "../issue-deletion/recovery";
 import { undoAdmission } from "./admission";
 import { undoSessionHash } from "./context";
 import { planUndoReversal } from "./reversal";
@@ -8,6 +9,8 @@ import { UndoError, undoActionSchema } from "./schema";
 export async function undoIssueAction(source: D1Database, actor: string, actionId: string) {
   const db = mutationDatabase(source, actor), sessionHash = await undoSessionHash(db);
   if (!sessionHash) throw new IssueAccessError("unauthenticated", "A native operator session is required.", 401);
+  const restored = await restoreIssue(db, actor, { actionId, sessionHash });
+  if (restored) return { issues: [restored], changed: 1 };
   const row = await db.prepare(`SELECT json_extract(a.next_value_json,'$.undo') action FROM issue_activity a
     JOIN operators actor ON actor.id=a.actor_operator_id AND actor.removed_at IS NULL
     WHERE a.id=? AND a.actor_operator_id=? AND json_extract(a.next_value_json,'$.undo.workspaceId')=actor.workspace_id

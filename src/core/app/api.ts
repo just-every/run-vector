@@ -29,6 +29,7 @@ import { projectPortfolioQuery } from "../features/projects/portfolio";
 import { projectPortfolio,projectDetail } from "../features/projects/read";
 import { addManualOrderRoutes } from '../features/manual-order/routes';
 import { addWorkloadRoutes } from '../features/workload/routes';
+import { addIssueRecoveryRoutes, canTrashIssue, issueDeletionStatus } from '../features/issue-deletion/recovery-routes';
 import { addIssueDeletionRoutes } from '../features/issue-deletion/routes';
 import { addDescriptionHistoryRoutes } from '../features/description-history/routes';
 import { addDuplicateRoutes } from '../features/duplicates/routes';
@@ -355,9 +356,16 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
       );
       if (!issue)
         throw new IssueAccessError("not_found", "Issue is unavailable.", 404);
-      return context.json(issue);
+      return context.json({ ...issue, canTrash: await canTrashIssue(context.env.DB, actor, identifier) });
     } catch (error) {
       if (!(error instanceof IssueAccessError)) throw error;
+      if (error.status === 404) {
+        const deletion = await issueDeletionStatus(context.env.DB, context.get('operatorId'), parameters.data.identifier);
+        if (deletion) {
+          context.set('concealWorkspaceChange', true);
+          return context.json({ error: 'issue_deleted', message: 'This issue is in Recently deleted.', ...deletion }, 410);
+        }
+      }
       return context.json(
         { error: error.code, message: error.message },
         error.status,
@@ -372,6 +380,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
   addDiscussionRoutes(app);
   addDescriptionHistoryRoutes(app);
   addIssueDeletionRoutes(app);
+  addIssueRecoveryRoutes(app);
   addDuplicateRoutes(app);
   app.post("/issues", createIssueRoute);
   app.post("/intake", createOperatorIntakeRoute);
