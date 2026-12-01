@@ -32,8 +32,9 @@ export async function saveWorkspaceTime({ page, runtime, clause, capture }) {
     const saved = settingsSchema.parse(await response.json()).workspace;
     assert.equal(saved.timezone, value);
     assert.equal(saved.reminderTime, initial.reminderTime);
-    await page.locator(".field-saved:not(:empty)").first().waitFor();
-    assert.equal(await page.getByRole("button", { name: /^Save/ }).count(), 0, "no Save button on an autosaving field");
+    const timeField = page.locator(".field").filter({ has: timezone });
+    await timeField.locator(".field-saved:not(:empty)").waitFor();
+    assert.equal(await timeField.getByRole("button", { name: /^Save/ }).count(), 0, "no Save button on an autosaving field");
     const current = await read();
     assert.equal(current.timezone, value);
     assert.equal(current.reminderTime, initial.reminderTime);

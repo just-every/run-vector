@@ -1,3 +1,5 @@
+import { projectCategories, projectCategoryNames } from "../status";
+import { projectStatusCounts, selectPortfolio } from "../portfolio";
 import { useHydrated } from "../../../app/initial-resources";
 import { useRef, useState } from "react";
 import { useApiResource } from "../../../app/api-client";
@@ -6,7 +8,6 @@ import { useListPreferences } from "../../views/ui/use-list-preferences";
 import { projectPortfolioSchema } from "./data";
 import {
   defaultPortfolioFilters,
-  filterProjects,
   portfolioMetrics,
 } from "./helpers";
 import { administrationSchema } from "../../administration/schema";
@@ -88,11 +89,9 @@ export function ProjectsWorkspace() {
       </main>
     );
   const canCreate = decide({role:administration.data.viewer.role, memberInvites:false,teams:new Map()}, {row:"projects.write"}) === "allow";
-  const projects = filterProjects(portfolio.data.projects, filters, preferences.sort);
+  const projects = selectPortfolio(portfolio.data.projects, { ...filters, sort: preferences.sort === "priority" ? "priority" : "newest" });
   const metrics = portfolioMetrics(projects);
-  const lifecycleOptions = [
-    ...new Set(portfolio.data.projects.map((project) => project.lifecycle)),
-  ].sort();
+  const counts = projectStatusCounts(projects, "category");
   return (
     <main className="projects-workspace" aria-labelledby="projects-title">
       <header className="projects-header">
@@ -121,6 +120,7 @@ export function ProjectsWorkspace() {
           <h2>Create project</h2>
           <ProjectCreate
             operators={administration.data.operators}
+            statuses={administration.data.projectStatuses}
             labels={administration.data.labels}
             viewerId={administration.data.viewer.id}
             projectIds={administration.data.projects.map(project => project.id)}
@@ -153,12 +153,13 @@ export function ProjectsWorkspace() {
         <Metric label="On track" value={metrics.onTrack} tone="on-track" />
         <Metric label="Unknown" value={metrics.unknown} tone="unknown" />
       </section>
-      <div className="project-lifecycle-counts" aria-label="Lifecycle counts">{["planned","active","completed","canceled"].map(lifecycle=><span key={lifecycle}>{lifecycle[0].toUpperCase()+lifecycle.slice(1)}: {projects.filter(project=>project.lifecycle===lifecycle).length}</span>)}</div>
+      <div className="project-lifecycle-counts" aria-label="Category counts">
+        {projectCategories.map(category => <span key={category}>{projectCategoryNames[category]}: {counts[category] ?? 0}</span>)}
+      </div>
       <ProjectList
         projects={projects}
         hasProjects={administration.data.projects.length > 0}
         filters={filters}
-        lifecycleOptions={lifecycleOptions}
         administration={administration.data}
         onChanged={changed}
         sort={preferences.sort}

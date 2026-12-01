@@ -15,6 +15,7 @@ import {
   projects,
   projectLabels,
   projectMilestones,
+  projectStatuses,
   savedViews,
   teams,
   workflowStatuses,
@@ -50,9 +51,10 @@ async function readWorkspaceSnapshot(binding: D1Database, dueAt?: string) {
     db.select().from(listPreferences),
     db.select().from(projectLabels),
     db.select().from(projectMilestones),
+    db.select().from(projectStatuses).orderBy(projectStatuses.position, projectStatuses.id),
     db.select({id:sql<string>`id`}).from(sql`documents`),
   ] as const
-  const [workspace, operatorRows, teamRows, statusRows, projectRows, cycleRows, labelRows, issueRows, issueLabelRows, dependencyRows, evidenceRows, decisionRows, activityRows, savedViewRows, preferenceRows, projectLabelRows, projectMilestoneRows, documentRows, candidates = []] = dueAt === undefined
+  const [workspace, operatorRows, teamRows, statusRows, projectRows, cycleRows, labelRows, issueRows, issueLabelRows, dependencyRows, evidenceRows, decisionRows, activityRows, savedViewRows, preferenceRows, projectLabelRows, projectMilestoneRows, projectStatusRows, documentRows, candidates = []] = dueAt === undefined
     ? await db.batch(queries)
     : await db.batch([...queries, dueIntakeQuery(db, dueAt)])
 
@@ -74,6 +76,7 @@ async function readWorkspaceSnapshot(binding: D1Database, dueAt?: string) {
     preferences: preferenceRows,
     projectLabels: projectLabelRows,
     projectMilestones: projectMilestoneRows,
+    projectStatuses: projectStatusRows,
     documents: documentRows,
   }
   return { snapshot, candidates }

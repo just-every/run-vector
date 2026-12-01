@@ -34,6 +34,7 @@ export function visibilityCtes(actor: string) {
       FROM (SELECT legacy.*,NULL AS suspended_at,NULL AS suspended_by FROM main.operators legacy) r
       JOIN __vector_reader reader ON reader.workspace_id=r.workspace_id)`,
     scoped('issues', team()),
+    scoped('project_statuses', 'r.workspace_id=(SELECT workspace_id FROM __vector_reader)'),
     scoped('projects', `r.workspace_id=(SELECT workspace_id FROM __vector_reader) AND (EXISTS(SELECT 1 FROM issues i WHERE i.project_id=r.id) OR (NOT (${guest}) AND NOT EXISTS(SELECT 1 FROM main.issues i WHERE i.project_id=r.id)))`),
     `__vector_hidden_refs AS (SELECT id AS ref FROM main.issues WHERE id NOT IN(SELECT id FROM issues) UNION SELECT identifier FROM main.issues WHERE id NOT IN(SELECT id FROM issues) UNION SELECT id FROM main.teams WHERE id NOT IN(SELECT id FROM teams) UNION SELECT id FROM main.projects WHERE id NOT IN(SELECT id FROM projects))`,
     ...['workflow_statuses', 'cycles', 'team_members', 'team_departures', 'team_cycle_schedules', 'team_triage_rotations', 'team_triage_rotation_members', 'team_housekeeping', 'subissue_team_rules'].map(t => scoped(t, team())),

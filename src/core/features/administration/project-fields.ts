@@ -34,7 +34,7 @@ export async function projectFieldRevision(db: D1Database, id: string) {
   return (await db.prepare("SELECT count(*) || ':' || coalesce(max(id),'') AS revision FROM project_activity WHERE project_id=?").bind(id).first<string>('revision'))!;
 }
 export async function projectFieldVersion(row: Record<string, unknown>, labels: string[], revision: string) {
-  const fields = ['id','name','description','lead_operator_id','start_date','target_date','priority','color','icon','lifecycle','archived_at','updated_at'];
+  const fields = ['id','name','description','lead_operator_id','start_date','target_date','priority','color','icon','lifecycle','status_id','archived_at','updated_at'];
   const bytes = new TextEncoder().encode(JSON.stringify([fields.map(key => row[key]), labels, revision]));
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), byte => byte.toString(16).padStart(2,'0')).join('');
 }

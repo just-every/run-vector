@@ -26,8 +26,8 @@ Hosted tokens need only the bearer header.
 | POST /api/v1/issues/IDENTIFIER/copy | issues:write | Copy with expectedVersion, optional teamId, includeSubissues and includeLinks |
 | PATCH /api/v1/issues/IDENTIFIER | issues:write | Existing field schema and required expectedVersion |
 | POST /api/v1/issues/IDENTIFIER/comments | comments:write | Existing trimmed nonempty body and comment mutation |
-| GET /api/v1/metadata | metadata:read | Current teams/statuses/operators/projects/cycles/labels |
-| GET /api/v1/projects | projects:read | Portfolio filters and matching lifecycle/health counts |
+| GET /api/v1/metadata | metadata:read | Current teams, issue and project statuses, operators, projects, cycles and labels |
+| GET /api/v1/projects | projects:read | Portfolio filters and matching status, category and health counts |
 | GET /api/v1/projects/ID | projects:read | Project fields, labels, progress, risk and activity |
 | POST /api/v1/projects | projects:write | Create a project with a lead, optional dates, priority and enabled project labels |
 | PATCH /api/v1/projects/ID | projects:write | Change native project fields with date validation and per-field activity |
@@ -77,19 +77,22 @@ not map source columns onto team fields yet and report them as omitted.
 ## Project planning
 
 Project create accepts `name`, `description`, `leadOperatorId`, `startDate`,
-`targetDate`, `priority` and `labelIds`. Dates are `YYYY-MM-DD` or null; a target
+`targetDate`, `priority`, `labelIds` and `statusId`. Status IDs come from
+`projectStatuses` in metadata. A project created without one uses the first
+Planned status. Dates are `YYYY-MM-DD` or null; a target
 before the start is refused without changes. Priority is `urgent`, `high`,
 `medium`, `low` or `none`. Labels must be workspace labels marked **Use for
 projects** in Settings. PATCH accepts any of those fields plus `lifecycle` and
-`archived`; simultaneous changes are atomic, and each changed planning field
-has its own activity entry. Native project updates guard the fields and labels
+`archived`. Use either `statusId` or the legacy `lifecycle` field in a patch.
+Simultaneous changes are atomic, and each changed planning field has its own
+activity entry. Native project updates guard the fields and labels
 read during preparation; they do not use the issue `expectedVersion` protocol.
 
-The portfolio supports `lifecycle`, `health`, `lead`, `team`, `targetFrom`,
+The portfolio supports `status` (a workspace status ID), `category`, `lifecycle`, `health`, `lead`, `team`, `targetFrom`,
 `targetTo`, `label`, `includeArchived` and `sort=priority` (or `newest`, the
-retained name-order setting). Counts and rows use the same filters. The portfolio response is cursor paginated, with `limit` (1–100, default 50), `cursor`, `nextCursor` and `total`. Lifecycle and health counts describe the entire filtered result, consistently across pages.
-Project custom fields, configurable project statuses, roadmap editing and
-Linear project-field import remain targets in CONTRACT.md.
+retained name-order setting). Counts and rows use the same filters. The portfolio response is cursor paginated, with `limit` (1–100, default 50), `cursor`, `nextCursor` and `total`. `statusCounts`, `categoryCounts` and the existing `counts` describe the entire
+filtered result, consistently across pages. Each project includes its current
+`status` with its name, category, color, description and position.
 
 ## Native operator deletion and duplicate decisions
 

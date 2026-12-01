@@ -19,6 +19,8 @@ import {
   workflowStatuses,
   workspaceSettings,
 } from "../../platform/db/schema";
+import { readProjectStatuses } from "../administration/project-statuses";
+import { categoryForLifecycle } from "../projects/status";
 import type { SampleData } from "./schema";
 
 export async function insertSampleData(
@@ -37,7 +39,11 @@ export async function insertSampleData(
     .insert(workflowStatuses)
     .values(data.workflowStatuses)
     .onConflictDoNothing();
-  await db.insert(projects).values(data.projects).onConflictDoNothing();
+  const statuses = await readProjectStatuses(binding, data.workspace.id);
+  await db.insert(projects).values(data.projects.map(project => ({
+    ...project,
+    statusId: statuses.find(status => status.category === categoryForLifecycle(project.lifecycle))!.id,
+  }))).onConflictDoNothing();
   await db.insert(cycles).values(data.cycles).onConflictDoNothing();
   await db.insert(labels).values(data.labels).onConflictDoNothing();
   for (const issue of data.issues) {

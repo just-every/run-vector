@@ -1,3 +1,4 @@
+import { projectStatusFilters } from "../projects/portfolio";
 import { z } from "zod";
 import { createUlid } from "../../shared/ids";
 import { issueListQuerySchema } from "../issues/list-schema";
@@ -36,9 +37,7 @@ const projectFilters = z
     team: z.union([z.literal("all"), z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/)]).default("all"),
     targetFrom: z.union([z.literal(""),z.string().date()]).default(""),
     targetTo: z.union([z.literal(""),z.string().date()]).default(""),
-    lifecycle: z
-      .enum(["all", "planned", "active", "completed", "canceled"])
-      .default("all"),
+    ...projectStatusFilters,
     health: z
       .enum(["all", "blocked", "at-risk", "on-track", "unknown"])
       .default("all"),

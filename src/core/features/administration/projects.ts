@@ -1,3 +1,5 @@
+import { categoryForLifecycle, legacyLifecycle } from "../projects/status";
+import { projectStatusGuard, requireProjectStatus } from "./project-statuses";
 import { captureDailyReports } from "../project-report/capture";
 import { z } from "zod";
 import { validateProjectDates, projectActivity as activity, readProjectLabelIds, projectLabelWrites, projectFieldActivity, projectFieldRevision, projectFieldVersion } from "./project-fields";
@@ -24,6 +26,7 @@ type Project = {
   icon: string | null;
   priority: string;
   lifecycle: string;
+  status_id: string | null;
   archived_at: string | null;
   updated_at: string;
 };
@@ -44,11 +47,14 @@ export async function createProject(
   const ctx = await administrationContext(db, actor),
     id = createUlid(new Date(ctx.at));
   validateProjectDates(input.startDate, input.targetDate);
+  const status = await requireProjectStatus(ctx, input.statusId ? { id: input.statusId } : { category: "planned" });
+  const lifecycle = legacyLifecycle(status.category);
   await commit(ctx, [
     leadGuard(ctx, input.leadOperatorId),
+    projectStatusGuard(ctx, status),
     ctx.db
       .prepare(
-        `INSERT INTO projects(id,workspace_id,name,description,lead_operator_id,start_date,target_date,color,icon,priority,lifecycle,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,'planned',?,?)`,
+        `INSERT INTO projects(id,workspace_id,name,description,lead_operator_id,start_date,target_date,color,icon,priority,lifecycle,status_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       )
       .bind(
         id,
@@ -61,6 +67,8 @@ export async function createProject(
         input.color,
         input.icon,
         input.priority,
+        lifecycle,
+        status.id,
         ctx.at,
         ctx.at,
       ),
@@ -68,7 +76,8 @@ export async function createProject(
     ...projectLabelWrites(ctx, id, [...input.labelIds].sort()),
     activity(ctx, id, "project.created", null, {
       ...input,
-      lifecycle: "planned",
+      lifecycle,
+      statusId: status.id,
     }),
   ]);
   return id;
@@ -86,6 +95,12 @@ export async function updateProject(
   const revision = await projectFieldRevision(ctx.db, id);
   if (options.expectedVersion && options.expectedVersion !== await projectFieldVersion(old, oldLabels, revision))
     throw new SettingsError('stale_project', 'This project changed. Refresh before trying again.', 409);
+  const oldStatus = await requireProjectStatus(ctx, old.status_id ? { id: old.status_id } : { category: categoryForLifecycle(old.lifecycle) });
+  const status = input.statusId
+    ? await requireProjectStatus(ctx, { id: input.statusId })
+    : input.lifecycle && categoryForLifecycle(input.lifecycle) !== oldStatus.category
+      ? await requireProjectStatus(ctx, { category: categoryForLifecycle(input.lifecycle) })
+      : oldStatus;
   const previous = {
     name: old.name,
     description: old.description,
@@ -110,7 +125,7 @@ export async function updateProject(
     labelIds: input.labelIds === undefined ? oldLabels : [...input.labelIds].sort(),
     targetDate:
       input.targetDate === undefined ? old.target_date : input.targetDate,
-    lifecycle: input.lifecycle ?? old.lifecycle,
+    lifecycle: legacyLifecycle(status.category),
     archivedAt:
       input.archived === undefined
         ? old.archived_at
@@ -125,7 +140,7 @@ export async function updateProject(
   await commit(ctx, [
     guard(
       ctx.db,
-      "EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=? AND name=? AND description=? AND lead_operator_id=? AND target_date IS ? AND start_date IS ? AND color IS ? AND icon IS ? AND priority=? AND lifecycle=? AND archived_at IS ?)",
+      "EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=? AND name=? AND description=? AND lead_operator_id=? AND target_date IS ? AND start_date IS ? AND color IS ? AND icon IS ? AND priority=? AND lifecycle=? AND status_id IS ? AND archived_at IS ?)",
       id,
       ctx.workspace,
       old.name,
@@ -137,14 +152,16 @@ export async function updateProject(
       old.icon,
       old.priority,
       old.lifecycle,
+      old.status_id,
       old.archived_at,
     ),
     guard(ctx.db, "(SELECT count(*) || ':' || coalesce(max(id),'') FROM project_activity WHERE project_id=?)=?", id, revision),
     guard(ctx.db, "(SELECT json_group_array(label_id) FROM (SELECT label_id FROM project_labels WHERE project_id=? ORDER BY label_id))=?", id, JSON.stringify(oldLabels)),
     leadGuard(ctx, next.leadOperatorId),
+    projectStatusGuard(ctx, status),
     ctx.db
       .prepare(
-        "UPDATE projects SET name=?,description=?,lead_operator_id=?,target_date=?,start_date=?,color=?,icon=?,priority=?,lifecycle=?,archived_at=?,updated_at=? WHERE id=?",
+        "UPDATE projects SET name=?,description=?,lead_operator_id=?,target_date=?,start_date=?,color=?,icon=?,priority=?,lifecycle=?,status_id=?,archived_at=?,updated_at=? WHERE id=?",
       )
       .bind(
         next.name,
@@ -156,13 +173,15 @@ export async function updateProject(
         next.icon,
         next.priority,
         next.lifecycle,
+        status.id,
         next.archivedAt,
         ctx.at,
         id,
       ),
     ...(input.labelIds === undefined ? [] : projectLabelWrites(ctx, id, next.labelIds)),
     ...projectFieldActivity(ctx, id, previous, next, options.combineDates),
-    ...(['name','description','leadOperatorId','lifecycle','archivedAt'].some(key => previous[key as keyof typeof previous] !== next[key as keyof typeof next]) ? [activity(ctx,id,"project.updated",previous,next)] : []),
+    ...(oldStatus.id === status.id ? [] : [activity(ctx, id, "project.status_changed", oldStatus.name, status.name)]),
+    ...(['name','description','leadOperatorId','archivedAt'].some(key => previous[key as keyof typeof previous] !== next[key as keyof typeof next]) ? [activity(ctx,id,"project.updated",previous,next)] : []),
   ]);
 }
 
@@ -172,7 +191,7 @@ export async function removeProject(db: D1Database, actor: string, id: string) {
   await commit(ctx, [
     guard(
       ctx.db,
-      "EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=? AND name=? AND description=? AND lead_operator_id=? AND target_date IS ? AND start_date IS ? AND color IS ? AND icon IS ? AND priority=? AND lifecycle=? AND archived_at IS ?)",
+      "EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=? AND name=? AND description=? AND lead_operator_id=? AND target_date IS ? AND start_date IS ? AND color IS ? AND icon IS ? AND priority=? AND lifecycle=? AND status_id IS ? AND archived_at IS ?)",
       id,
       ctx.workspace,
       old.name,
@@ -184,6 +203,7 @@ export async function removeProject(db: D1Database, actor: string, id: string) {
       old.icon,
       old.priority,
       old.lifecycle,
+      old.status_id,
       old.archived_at,
     ),
     ctx.db

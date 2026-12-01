@@ -118,7 +118,7 @@ export async function projectFieldsJourney({page,runtime,capture,clause,expected
   await identityRow.getByRole('img',{name:'Project color #60a5fa',exact:true}).waitFor();
   await identityRow.getByRole('img',{name:'Project icon 👩🏽‍💻',exact:true}).waitFor();
   await capture(`project-appearance-list-${suffix}`);
-  await clause('PROJ-007','every portfolio filter and combined filters keep rows and health/lifecycle counts aligned',async()=>{
+  await clause('PROJ-007','every portfolio filter and combined filters keep rows and health/category counts aligned',async()=>{
     const assertPortfolio=async(query={})=>{
       // workerd can close a reused socket at its five-second idle boundary.
       // Retry this idempotent read once on ECONNRESET; HTTP errors still reach
@@ -131,8 +131,8 @@ export async function projectFieldsJourney({page,runtime,capture,clause,expected
       await poll(()=>page.locator('.project-row').evaluateAll(rows=>rows.map(row=>row.getAttribute('aria-label'))),rows=>JSON.stringify(rows)===JSON.stringify(expected.projects.map(project=>'Open '+project.name)),'portfolio rows match active filters');
       const values=await page.locator('.project-metric strong').allTextContents();
       assert.deepEqual(values,[expected.projects.length,expected.counts.blocked??0,expected.counts['at-risk']??0,expected.counts['on-track']??0,expected.counts.unknown??0].map(String));
-      const lifecycleCounts=await page.locator('.project-lifecycle-counts span').allTextContents();
-      assert.deepEqual(lifecycleCounts,['planned','active','completed','canceled'].map(state=>state[0].toUpperCase()+state.slice(1)+': '+(expected.counts[state]??0)));
+      const categoryCounts=await page.getByLabel('Category counts').locator('span').allTextContents();
+      assert.deepEqual(categoryCounts,['backlog','planned','started','paused','completed','canceled'].map(state=>state[0].toUpperCase()+state.slice(1)+': '+(expected.categoryCounts[state]??0)));
     };
     const reset=async()=>{
       await page.getByRole('button',{name:'Reset filters',exact:true}).click();
@@ -140,7 +140,7 @@ export async function projectFieldsJourney({page,runtime,capture,clause,expected
     };
     await reset();
     for(const [control,value,query] of [
-      ['Lifecycle','active',{lifecycle:'active'}],['Health','on-track',{health:'on-track'}],
+      ['Category','started',{category:'started'}],['Health','on-track',{health:'on-track'}],
       ['Filter project lead',project.lead_operator_id,{lead:project.lead_operator_id}],
       ['Contributing team',team.id,{team:team.id}],['Project label',labelIds[1],{label:labelIds[1]}],
     ]) {
@@ -156,13 +156,13 @@ export async function projectFieldsJourney({page,runtime,capture,clause,expected
     await page.getByRole('combobox',{name:'Sort projects',exact:true}).selectOption('priority');
     await assertPortfolio({label:labelIds[0],sort:'priority'});
     assert.equal(await page.locator('.project-row').count(),2);
-    await page.getByRole('combobox',{name:'Lifecycle',exact:true}).selectOption('active');
+    await page.getByRole('combobox',{name:'Category',exact:true}).selectOption('started');
     await page.getByRole('combobox',{name:'Health',exact:true}).selectOption('on-track');
     await page.getByRole('combobox',{name:'Filter project lead',exact:true}).selectOption(project.lead_operator_id);
     await page.getByRole('combobox',{name:'Contributing team',exact:true}).selectOption(team.id);
     await page.getByLabel('Target from',{exact:true}).fill('2027-02-01');
     await page.getByLabel('Target through',{exact:true}).fill('2027-02-20');
-    await assertPortfolio({label:labelIds[0],sort:'priority',lifecycle:'active',health:'on-track',lead:project.lead_operator_id,team:team.id,targetFrom:'2027-02-01',targetTo:'2027-02-20'});
+    await assertPortfolio({label:labelIds[0],sort:'priority',category:'started',health:'on-track',lead:project.lead_operator_id,team:team.id,targetFrom:'2027-02-01',targetTo:'2027-02-20'});
     assert.equal(await page.locator('.project-row').count(),1);
     await identityRow.click();
     await openAdministrationForm(page,`Edit project ${name}`);

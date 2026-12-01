@@ -74,8 +74,8 @@ export async function authorProject({ page, runtime, capture, clause, expectedTe
         .getByLabel("Project target date", { exact: true })
         .fill("2027-02-28");
       await edit
-        .getByRole("combobox", { name: "Project lifecycle", exact: true })
-        .selectOption("active");
+        .getByRole("combobox", { name: "Project status", exact: true })
+        .selectOption({ label: "In Progress" });
       await edit
         .getByRole("button", { name: "Save project", exact: true })
         .click();

@@ -1,15 +1,17 @@
 import type { WorkspaceSnapshot } from "../streams";
 import type { ProjectHealth, ProjectRisk } from "./service";
+import type { ProjectCategory } from "./status";
 import { dateInTimezone, isActiveCycle, isBlocked } from "./facts";
 
 export function calculateHealth(
   snapshot: WorkspaceSnapshot,
   project: WorkspaceSnapshot["projects"][number],
+  category: ProjectCategory,
   projectIssues: WorkspaceSnapshot["issues"],
   now: Date,
   categories: Map<string, string>,
 ): { value: ProjectHealth; risks: ProjectRisk[]; explanation: string | null } {
-  if (project.lifecycle !== "active") {
+  if (category !== "started") {
     return { value: "none", risks: [], explanation: null };
   }
 

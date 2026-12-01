@@ -1,3 +1,4 @@
+import { ProjectStatusBadge } from "./project-status";
 import {DocumentsSection} from '../../documents/ui/list';
 import { useDateFormat } from "../../../shared/date-format";
 import {SubjectSubscribe} from '../../subscriptions/ui/subscriptions';
@@ -85,6 +86,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
               viewer={administration.data.viewer}
               operators={administration.data.operators}
               labels={administration.data.labels}
+              statuses={administration.data.projectStatuses}
               onDeleted={() => void navigate({ to: "/app/projects" })}
               onChanged={() => {
                 administration.reload();
@@ -118,9 +120,6 @@ function ProjectDetailContent({
           <Link className="detail-back" to="/app/projects">
             ← Projects
           </Link>
-          <p className="stream-overline">
-            {lifecycleLabel(project.lifecycle)} project
-          </p>
           <h1 id="project-title" aria-label={project.name} className="project-name"><ProjectAppearance color={project.color} icon={project.icon} />{project.name}</h1>
           <SafeMarkdown>
             {project.description || "No description has been recorded."}
@@ -128,9 +127,7 @@ function ProjectDetailContent({
         </div>
         <div className="project-detail__badges">
           <SubjectSubscribe subjectType="project" subjectId={project.id}/>
-          <span className="project-lifecycle">
-            {lifecycleLabel(project.lifecycle)}
-          </span>
+          <ProjectStatusBadge status={project.status} />
           {health ? (
             <span
               className={`project-health project-health--${project.health}`}

@@ -27,6 +27,8 @@ export const settingsFormDoors: Record<string, readonly string[]> = {
   'settings/ui/people/invite-form.tsx#InviteForm': ['POST /settings/operators/invite'],
   'settings/ui/teams/new-team-form.tsx#NewTeamForm': ['POST /settings/teams'],
   'settings/ui/teams/add-status.tsx#AddStatus': ['POST /settings/teams/:id/statuses'],
+  'settings/ui/sections/project-statuses.tsx#WorkspaceProjectStatuses': ['POST /settings/project-statuses'],
+  'settings/ui/sections/project-statuses.tsx#StatusRow': ['PATCH /settings/project-statuses/:id', 'DELETE /settings/project-statuses/:id'],
   'settings/ui/labels/new-label-form.tsx#NewLabelForm': ['POST /settings/labels'],
   'data/ui/data-panel.tsx#DataPanel': ['POST /data/import/preview'],
 }

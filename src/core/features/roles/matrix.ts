@@ -74,6 +74,7 @@ export const matrix = {
   'cycles.commit': row('Commit, move or uncommit an issue in a cycle (CYCLE-002)', 'yes', 'yes', 'teams', 'invited-teams'),
   'projects.dependencies': row('Set or remove project dependencies (PROJ-015)', 'yes', 'yes', 'yes', 'no'),
   'projects.write': row('Create a project and edit its fields, members and contributing teams (PROJ-001, PROJ-014)', 'yes', 'yes', 'yes', 'no'),
+  'project-statuses.manage': row('Add, rename, recolor, describe, reorder or remove workspace project statuses (PROJ-016)', 'yes', 'yes', 'no', 'no'),
   'projects.status': row('Change a project\'s status; archive or unarchive it (PROJ-002, PROJ-009, PROJ-016)', 'yes', 'yes', 'yes', 'no'),
   'projects.delete': row('Delete a project after its confirmation, keeping its issues (PROJ-003, PROJ-017)', 'yes', 'yes', 'no', 'no'),
   'milestones.write': row('Create and edit milestones (PROJ-011)', 'yes', 'yes', 'yes', 'no'),

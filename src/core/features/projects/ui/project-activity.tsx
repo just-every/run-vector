@@ -2,7 +2,7 @@ import { useDateFormat } from '../../../shared/date-format';
 import { projectIcon } from '../appearance';
 import type { ProjectDetailData } from './data';
 import { dependencyActivityText } from '../../project-dependencies/ui/text';
-const fields:Record<string,string>={dates:'Dates',color:'Color',icon:'Icon',startDate:'Start date',targetDate:'Target date',priority:'Priority',labelIds:'Labels',name:'Name',description:'Description',leadOperatorId:'Lead',lifecycle:'Lifecycle',archivedAt:'Archive'};
+const fields:Record<string,string>={dates:'Dates',color:'Color',icon:'Icon',startDate:'Start date',targetDate:'Target date',priority:'Priority',labelIds:'Labels',name:'Name',description:'Description',leadOperatorId:'Lead',lifecycle:'Lifecycle',status:'Status',archivedAt:'Archive'};
 function value(value:unknown,field:string,formatInstant:(value:string)=>string,formatDate:(value:string)=>string) {
   if(field==='Dates' && value && typeof value==='object') {
     const dates=value as {startDate?:string|null;targetDate?:string|null};

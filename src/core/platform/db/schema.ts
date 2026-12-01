@@ -71,6 +71,16 @@ export const workflowStatuses = sqliteTable('workflow_statuses', {
   uniqueIndex('workflow_statuses_team_position_idx').on(table.teamId, table.position),
 ])
 
+export const projectStatuses = sqliteTable('project_statuses', {
+  id: text('id').primaryKey(),
+  workspaceId: text('workspace_id').notNull(),
+  category: text('category').notNull().$type<import('../../features/projects/status').ProjectCategory>(),
+  name: text('name').notNull(),
+  color: text('color').notNull(),
+  description: text('description').notNull(),
+  position: integer('position').notNull(),
+})
+
 export const projects = sqliteTable('projects', {
   id: text('id').primaryKey(),
   workspaceId: text('workspace_id').notNull(),
@@ -81,6 +91,7 @@ export const projects = sqliteTable('projects', {
   targetDate: text('target_date'),
   priority: text('priority').notNull().default('none'),
   lifecycle: text('lifecycle').notNull(),
+  statusId: text('status_id').references(() => projectStatuses.id),
   color: text('color'),
   icon: text('icon'),
   archivedAt: text('archived_at'),

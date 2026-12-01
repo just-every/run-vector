@@ -1690,6 +1690,8 @@
           "at",
           "includeArchived",
           "lifecycle",
+          "category",
+          "status",
           "health",
           "label",
           "sort",
@@ -1735,6 +1737,30 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "backlog",
+                "planned",
+                "started",
+                "paused",
+                "completed",
+                "canceled"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^(all|[0-9A-HJKMNP-TV-Z]{26})$"
             }
           },
           {
@@ -1923,6 +1949,10 @@
                       "type": "string",
                       "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
                     }
+                  },
+                  "statusId": {
+                    "type": "string",
+                    "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
                   }
                 },
                 "required": [
@@ -2145,9 +2175,19 @@
                   },
                   "archived": {
                     "type": "boolean"
+                  },
+                  "statusId": {
+                    "type": "string",
+                    "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": false,
+                "not": {
+                  "required": [
+                    "lifecycle",
+                    "statusId"
+                  ]
+                }
               }
             }
           }

@@ -1,3 +1,4 @@
+import { projectStatus } from "../status";
 import { projectReportSchema } from "../../project-report/schema";
 import { projectForecastSchema } from "../../project-forecasts/schema";
 import { historicalCycleSchema } from "../../cycle-closure/schema";
@@ -22,6 +23,7 @@ export const projectSummarySchema = z.object({
   name: z.string(),
   description: z.string(),
   lifecycle: z.string(),
+  status: projectStatus,
   archived: z.boolean(),
   startDate: z.string().nullable(),
   targetDate: z.string().nullable(),
@@ -67,6 +69,8 @@ export const projectSummarySchema = z.object({
 export const projectPortfolioSchema = z.object({
   generatedAt: z.string(),
   counts: z.record(z.string(), z.number()),
+  statusCounts: z.record(z.string(), z.number()),
+  categoryCounts: z.record(z.string(), z.number()),
   projects: z.array(projectSummarySchema),
 });
 

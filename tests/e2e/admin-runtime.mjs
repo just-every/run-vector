@@ -1,6 +1,7 @@
 import {issueTemplatesJourney} from './issue-templates-journey.mjs';
 import {assertRoleDoorCoverage} from './role-door-coverage.mjs';
 import { exerciseAuditView, exerciseAuditAccess } from './admin-audit-journey.mjs';
+import { projectStatusesJourney } from './core-project-statuses-journey.mjs';
 import { projectFieldsJourney } from './core-project-fields-journey.mjs';
 import assert from "node:assert/strict";
 import {
@@ -182,6 +183,7 @@ await contract(
           await milestonesJourney({...shared, capture:name => capture(name)});
         }
         await page.setViewportSize(viewport);
+        await projectStatusesJourney(shared);
         databases.push(await exportData(runtime, evidence, viewport.width));
         await assertDocumentReadRecovery({
           ...shared,

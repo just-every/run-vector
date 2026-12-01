@@ -10,6 +10,7 @@ import { SectionPage, Skeleton } from '../shell/section-page';
 import { useSettingsShell } from '../shell/settings-context';
 import { settingsSchema } from '../../schema';
 import { checkZone, timeOptions, timeZones } from './clock-options';
+import { WorkspaceProjectStatuses } from './project-statuses';
 import './profile.css';
 
 const creators = [{ value: 'admins', label: 'Owners and Admins only' }, { value: 'members', label: 'Members too' }] as const;
@@ -47,6 +48,7 @@ function WorkspaceFields() {
         save={next => put('/api/settings/teams/creation', next === 'members').then(result => administration.publishReceipt(() => result))} />
       <SelectField label="Who may create labels" value={admin.workspace.memberLabelCreation ? 'members' : 'admins'} options={creators}
         save={next => put('/api/settings/labels/creation', next === 'members').then(result => administration.publishReceipt(() => result))} />
+      <WorkspaceProjectStatuses statuses={admin.projectStatuses} onChanged={administration.reload} />
     </> : <Skeleton />}
   </div>;
 }

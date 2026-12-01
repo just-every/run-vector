@@ -844,7 +844,8 @@
     "created_at",
     "updated_at",
     "start_date",
-    "priority"
+    "priority",
+    "status_id"
   ],
   "rer_mail_development_outbox": [
     "sequence",
@@ -2470,5 +2471,14 @@
     "digest",
     "invite",
     "erasure_id"
+  ],
+  "project_statuses": [
+    "id",
+    "workspace_id",
+    "category",
+    "name",
+    "color",
+    "description",
+    "position"
   ]
 }

@@ -1,3 +1,5 @@
+import { categoryForLifecycle, projectCategories, projectCategoryNames } from "../status";
+import { ProjectStatusOptions, ProjectStatusBadge } from "./project-status";
 import { useDateFormat } from "../../../shared/date-format";
 import {ProjectTemplateLauncher} from '../../project-templates/controls';
 import { ProjectAppearance } from "./project-appearance";
@@ -21,7 +23,6 @@ type ProjectListProps = {
   projects: ProjectSummaryData[];
   hasProjects: boolean;
   filters: PortfolioFilters;
-  lifecycleOptions: string[];
   administration: Administration;
   onChanged: () => void;
   sort: string;
@@ -34,7 +35,6 @@ export function ProjectList({
   projects,
   hasProjects,
   filters,
-  lifecycleOptions,
   administration,
   onChanged,
   sort,
@@ -43,26 +43,28 @@ export function ProjectList({
   preferenceControls,
 }: ProjectListProps) {
   const ready = useHydrated() && preferenceControls.ready;
+  const category = filters.category === "all" && filters.lifecycle !== "all"
+    ? categoryForLifecycle(filters.lifecycle) : filters.category;
+  const statusAvailable = administration.projectStatuses.some(status => status.id === filters.status);
   return (
     <>
       {!["guest","viewer"].includes(administration.viewer.role) && <ProjectTemplateLauncher onChanged={onChanged} />}
       <div className="project-filters" aria-label="Filter project portfolio">
         <label>
-          Lifecycle
-          <select
-            aria-label="Lifecycle"
-            disabled={!ready}
-            value={filters.lifecycle}
-            onChange={(event) =>
-              onFiltersChange({ ...filters, lifecycle: event.target.value })
-            }
-          >
-            <option value="all">All lifecycles</option>
-            {lifecycleOptions.map((lifecycle) => (
-              <option key={lifecycle} value={lifecycle}>
-                {lifecycleLabel(lifecycle)}
-              </option>
-            ))}
+          Category
+          <select disabled={!ready} value={category}
+            onChange={event => onFiltersChange({ ...filters, lifecycle: "all", category: event.target.value as PortfolioFilters["category"] })}>
+            <option value="all">All categories</option>
+            {projectCategories.map(category => <option key={category} value={category}>{projectCategoryNames[category]}</option>)}
+          </select>
+        </label>
+        <label>
+          Status
+          <select disabled={!ready} value={filters.status}
+            onChange={event => onFiltersChange({ ...filters, status: event.target.value })}>
+            <option value="all">All statuses</option>
+            {filters.status !== "all" && !statusAvailable && <option value={filters.status}>Unavailable status</option>}
+            <ProjectStatusOptions statuses={administration.projectStatuses} />
           </select>
         </label>
         <label>
@@ -118,17 +120,13 @@ export function ProjectList({
 export function ProjectRow({ project }: { project: ProjectSummaryData }) {
   const health = activeHealthLabel(project.health);
   const { date } = useDateFormat();
-  const chips = [
-    ...(health ? [{ name: health, className: `project-health project-health--${project.health}` }] : []),
-    ...(project.lifecycle !== "active" ? [{ name: lifecycleLabel(project.lifecycle), className: "project-lifecycle" }] : []),
-    ...project.labels.map(label => ({ name: label.name, className: "project-lifecycle" })),
-  ];
   return <Link className="project-row project-row--condensed" to="/app/projects/$projectId" params={{ projectId: project.id }} aria-label={`Open ${project.name}`}>
     <strong className="project-name"><ProjectAppearance color={project.color} icon={project.icon} />{project.name}</strong>
     <small className="project-row-meta">
       <span className="project-row__lead">{project.lead.name}</span>
-      {chips[0] && <span className={chips[0].className}>{chips[0].name}</span>}
-      {chips.length > 1 && <span aria-label={`${chips.length - 1} more labels and states`}>+{chips.length - 1}</span>}
+      <ProjectStatusBadge status={project.status} />
+      {health && <span className={`project-health project-health--${project.health}`}>{health}</span>}
+      {project.labels.length > 0 && <span aria-label={`${project.labels.length} project labels`}>+{project.labels.length}</span>}
       {project.priority !== "none" && <span>{lifecycleLabel(project.priority)}</span>}
       {project.startDate && <span>Starts {date(project.startDate)}</span>}
       {project.targetDate && <span>Target {date(project.targetDate)}</span>}

@@ -180,6 +180,11 @@ export function probes(w: Workspace): Record<RowId, Probe> {
     "projects.write": {
       session: async (_who, actor) => () => actor.call("/settings/projects", "POST", { name: `Created project ${unique()}`, leadOperatorId: actor.id }),
       api: async (_who, actor) => () => actor.api("/projects", "POST", { name: `Created project ${unique()}`, leadOperatorId: actor.id }) },
+    "project-statuses.manage": {
+      session: async (_who, actor) => () => actor.call("/settings/project-statuses", "POST", {
+        name: `Project status ${unique()}`, category: "backlog", color: "#64748b",
+      }),
+    },
     "projects.status": {
       session: async (_who, actor) => { const id = await project(); return () => actor.call(`/settings/projects/${id}`, "PATCH", { lifecycle: "active" }); },
       api: async (_who, actor) => { const id = await project(); return () => actor.api(`/projects/${id}`, "PATCH", { lifecycle: "active" }); } },

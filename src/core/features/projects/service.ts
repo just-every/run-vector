@@ -1,4 +1,5 @@
 import type { WorkspaceSnapshot } from "../streams";
+import { categoryForLifecycle, type ProjectStatus } from "./status";
 import { calculateHealth } from "./health";
 import { projectMilestones, type ProjectMilestone } from "./milestones";
 import { categoryByStatus, isTerminalCategory } from "./facts";
@@ -34,6 +35,7 @@ export type ProjectSummary = {
   name: string;
   description: string;
   lifecycle: string;
+  status: ProjectStatus;
   archived: boolean;
   startDate: string | null;
   targetDate: string | null;
@@ -224,9 +226,11 @@ function buildProjectSummary(
     (issue) =>
       !["canceled", "duplicate"].includes(categories.get(issue.statusId) ?? ""),
   );
+  const status = statusForProject(snapshot, project);
   const health = calculateHealth(
     snapshot,
     project,
+    status.category,
     projectIssues,
     now,
     categories,
@@ -236,7 +240,8 @@ function buildProjectSummary(
     id: project.id,
     name: project.name,
     description: project.description,
-    lifecycle: project.lifecycle,
+    lifecycle: status.category === "paused" || status.category === "backlog" ? status.category : project.lifecycle,
+    status,
     archived: project.archivedAt !== null,
     teamIds: [...new Set(projectIssues.map(issue=>issue.teamId))],
     teams: uniqueById(projectIssues.map(issue => requiredTeam(snapshot, issue.teamId, issue.identifier)))
@@ -265,6 +270,14 @@ function buildProjectSummary(
     },
     risks: health.risks,
   };
+}
+
+function statusForProject(snapshot: WorkspaceSnapshot, project: WorkspaceSnapshot["projects"][number]): ProjectStatus {
+  const status = snapshot.projectStatuses.find(status => status.workspaceId === project.workspaceId &&
+    (project.statusId ? status.id === project.statusId : status.category === categoryForLifecycle(project.lifecycle)));
+  if (!status) throw new Error(`Project ${project.id} has no workspace status`);
+  const { workspaceId: _workspaceId, ...visibleStatus } = status;
+  return visibleStatus;
 }
 
 function projectIssue(

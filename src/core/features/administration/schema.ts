@@ -1,3 +1,4 @@
+import { legacyLifecycles, projectStatus } from "../projects/status";
 import { roles } from "../roles/matrix";
 import { projectColor, projectIcon } from "../projects/appearance";
 import {
@@ -94,6 +95,7 @@ export const projectCreateSchema = z
     name,
     description: z.string().max(100000).default(""),
     leadOperatorId: administrationId,
+    statusId: administrationId.optional(),
     createSlackChannel: z.boolean().optional(),
     startDate: z.string().date().nullable().default(null),
     targetDate: z.string().date().nullable().default(null),
@@ -114,12 +116,13 @@ export const projectUpdateSchema = projectCreateSchema.omit({createSlackChannel:
     priority: projectPriority.optional(),
     labelIds: projectLabelIds.optional(),
     lifecycle: z
-      .enum(["planned", "active", "completed", "canceled"])
+      .enum(legacyLifecycles)
       .optional(),
     archived: z.boolean().optional(),
   })
   .strict()
-  .refine((v) => Object.keys(v).length > 0);
+  .refine((v) => Object.keys(v).length > 0)
+  .refine((v) => !(v.statusId && v.lifecycle), "Choose either a status ID or a lifecycle.");
 export const cycleCreateSchema = z
   .object({
     teamId: administrationId,
@@ -200,6 +203,7 @@ export const administrationSchema = z.object({
       projectsEnabled: z.boolean(),
     }),
   ),
+  projectStatuses: z.array(projectStatus),
   projects: z.array(
     z.object({
       id: z.string(),
@@ -212,7 +216,8 @@ export const administrationSchema = z.object({
       targetDate: z.string().nullable(),
       priority: projectPriority,
       labelIds: z.array(z.string()),
-      lifecycle: z.enum(["planned", "active", "completed", "canceled"]),
+      lifecycle: z.enum(legacyLifecycles),
+      statusId: z.string().nullable(),
       archivedAt: z.string().nullable(),
     }),
   ),

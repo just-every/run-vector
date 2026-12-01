@@ -1,3 +1,7 @@
+import {
+  createProjectStatus, updateProjectStatus, moveProjectStatus, removeProjectStatus,
+  projectStatusCreate, projectStatusUpdate, projectStatusMove, projectStatusRemove,
+} from "./project-statuses";
 import {changeHierarchy,hierarchySchema} from "../sub-teams/hierarchy";
 import {createSlackChannel} from '../integrations/channels/settings';
 import {integrationOwner} from '../integrations/authority';
@@ -80,6 +84,14 @@ export function addAdministrationRoutes(app: Hono<AppEnvironment>) {
       return respond(c);
     });
   app.get("/settings/administration", handle(read));
+  app.post("/settings/project-statuses", mutation(projectStatusCreate, (c, b) =>
+    createProjectStatus(c.env.DB, c.get("operatorId"), b)));
+  app.patch("/settings/project-statuses/:id", mutation(projectStatusUpdate, (c, b) =>
+    updateProjectStatus(c.env.DB, c.get("operatorId"), c.req.param("id")!, b)));
+  app.put("/settings/project-statuses/:id/order", mutation(projectStatusMove, (c, b) =>
+    moveProjectStatus(c.env.DB, c.get("operatorId"), c.req.param("id")!, b.direction)));
+  app.delete("/settings/project-statuses/:id", mutation(projectStatusRemove, (c, b) =>
+    removeProjectStatus(c.env.DB, c.get("operatorId"), c.req.param("id")!, b.destinationStatusId)));
   app.put('/settings/teams/:id/privacy',mutation(schema.teamPrivacySchema,(c,b)=>setTeamPrivacy(c.env.DB,c.get('operatorId'),c.req.param('id')!,b.isPrivate)));
   app.put("/settings/teams/creation", mutation(schema.teamCreationPermissionSchema, (c,b) => setTeamCreation(c.env.DB,c.get("operatorId"),b.membersMayCreate)));
   app.post(

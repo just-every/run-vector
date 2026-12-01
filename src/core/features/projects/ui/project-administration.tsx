@@ -1,3 +1,5 @@
+import { categoryForLifecycle } from "../status";
+import { ProjectStatusOptions } from "./project-status";
 import { useNavigate } from "@tanstack/react-router";
 import { fetchJson } from "../../../app/api-client";
 import { administrationSchema } from "../../administration/schema";
@@ -12,7 +14,7 @@ import { decide } from "../../roles/policy";
 import { useAdministrationAction } from "../../settings/ui/administration-action";
 import { AdministrationFeedback } from "../../settings/ui/administration-feedback";
 import "../../settings/ui/settings.css";
-type Props = { operators: Administration["operators"]; labels: Administration["labels"]; onChanged: () => void };
+type Props = { operators: Administration["operators"]; labels: Administration["labels"]; statuses: Administration["projectStatuses"]; onChanged: () => void };
 function fields(form: HTMLFormElement) {
   const data = new FormData(form);
   return {
@@ -25,12 +27,14 @@ function fields(form: HTMLFormElement) {
     targetDate: data.get("targetDate") || null,
     priority: data.get("priority"),
     labelIds: data.getAll("labelIds"),
+    statusId: data.get("statusId") || undefined,
   };
 }
 /** `channel`: whether the viewer may have the Slack bot create a channel (SLACK-003). */
 export function ProjectCreate({
   operators,
   labels,
+  statuses,
   channel,
   onChanged,
   onCancel,
@@ -63,6 +67,7 @@ export function ProjectCreate({
     <form aria-label="Create project" onSubmit={create}>
       <fieldset disabled={pending || !hydrated}>
         <ProjectFields operators={operators} labels={labels} defaultLead={viewerId} autoFocus />
+        <StatusChoice statuses={statuses} statusId={statuses.find(status => status.category === "planned")?.id} />
         {channel && <CreateSlackChannel />}
         <div className="admin-actions">
           <button>Create project</button>
@@ -80,6 +85,7 @@ export function ProjectAdministration({
   viewer,
   operators,
   labels,
+  statuses,
   onChanged,
   onDeleted,
 }: Props & { project: Administration["projects"][number]; viewer: Administration["viewer"]; onDeleted: () => void }) {
@@ -91,10 +97,7 @@ export function ProjectAdministration({
     { row: "projects.delete" }) === "allow";
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await action.run(`/api/settings/projects/${project.id}`, "PATCH", {
-      ...fields(event.currentTarget),
-      lifecycle: new FormData(event.currentTarget).get("lifecycle"),
-    });
+    await action.run(`/api/settings/projects/${project.id}`, "PATCH", fields(event.currentTarget));
   }
   return (
     <details>
@@ -105,16 +108,8 @@ export function ProjectAdministration({
       <form aria-label={`Edit project ${project.name}`} onSubmit={save}>
         <fieldset disabled={action.pending || !hydrated}>
           <ProjectFields key={project.id + project.color + project.icon + project.startDate + project.targetDate + project.priority + project.labelIds.join(",")} operators={operators} labels={labels} project={project} />
-          <label>
-            Project lifecycle
-            <select name="lifecycle" defaultValue={project.lifecycle}>
-              {["planned", "active", "completed", "canceled"].map((value) => (
-                <option key={value} value={value}>
-                  {value[0].toUpperCase() + value.slice(1)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <StatusChoice statuses={statuses} statusId={project.statusId ??
+            statuses.find(status => status.category === categoryForLifecycle(project.lifecycle))?.id} />
           <button>Save project</button>
           <button
             type="button"
@@ -149,6 +144,15 @@ export function ProjectAdministration({
     </details>
   );
 }
+function StatusChoice({ statuses, statusId }: { statuses: Administration["projectStatuses"]; statusId?: string }) {
+  return <label>
+    Project status
+    <select key={statusId} name="statusId" defaultValue={statusId} required>
+      <ProjectStatusOptions statuses={statuses} />
+    </select>
+  </label>;
+}
+
 function ProjectFields({
   operators,
   labels,

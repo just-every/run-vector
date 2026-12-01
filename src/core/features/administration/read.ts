@@ -1,3 +1,4 @@
+import { readProjectStatuses } from "./project-statuses";
 import { visibleDirectoryPerson, visibleTeam, requestableTeam } from '../roles/visibility-sql';
 import { readCycleSnapshot, readCycleFailure } from "../cycle-closure/read";
 import seed from "../../../../seed.json";
@@ -16,7 +17,7 @@ const cycleColumns =
   "c.id,c.team_id AS teamId,c.name,c.starts_at AS startsAt,c.ends_at AS endsAt,c.capacity,c.closed_at AS closedAt";
 export async function readAdministration(db: D1Database, actor: string) {
   const { workspace_id: workspaceId, role } = await settingsActor(db, actor);
-  const [workspace, teams, statuses, labels, projects, operators, cycles, projectLabels, schedules, housekeeping, members, departed, joinRequests, fieldRows] =
+  const [workspace, teams, statuses, labels, projects, operators, cycles, projectLabels, schedules, housekeeping, members, departed, joinRequests, fieldRows, projectStatuses] =
     await Promise.all([
       db
         .prepare("SELECT id,name,timezone,member_label_creation AS memberLabelCreation,member_team_creation AS memberTeamCreation FROM workspace_settings WHERE id=?")
@@ -46,7 +47,7 @@ export async function readAdministration(db: D1Database, actor: string) {
         .all<{ id: string; name: string; color: string; projectsEnabled: number }>(),
       db
         .prepare(
-          "SELECT id,name,description,lead_operator_id AS leadOperatorId,start_date AS startDate,target_date AS targetDate,color,icon,priority,lifecycle,archived_at AS archivedAt FROM projects WHERE workspace_id=? ORDER BY name,id",
+          "SELECT id,name,description,lead_operator_id AS leadOperatorId,start_date AS startDate,target_date AS targetDate,color,icon,priority,lifecycle,status_id AS statusId,archived_at AS archivedAt FROM projects WHERE workspace_id=? ORDER BY name,id",
         )
         .bind(workspaceId)
         .all(),
@@ -79,6 +80,7 @@ export async function readAdministration(db: D1Database, actor: string) {
           OR EXISTS(SELECT 1 FROM team_members own WHERE own.team_id=t.id AND own.operator_id=? AND own.role='owner')) ORDER BY r.created_at,r.requester_id`)
         .bind(workspaceId,actor,actor,actor).all<{teamId:string;requesterId:string;name:string;state:string}>(),
       teamFieldsStatement(db, workspaceId).all(),
+      readProjectStatuses(db, workspaceId),
     ]);
   const fields = fieldProjection(fieldRows.results);
   if ((await settingsActor(db, actor)).workspace_id !== workspaceId)
@@ -115,6 +117,7 @@ export async function readAdministration(db: D1Database, actor: string) {
       textColor: labelTextColor(l.color),
       projectsEnabled: Boolean(l.projectsEnabled),
     })),
+    projectStatuses,
     projects: projects.results.map(p => ({...p, labelIds: projectLabels.results.filter(l => l.projectId === p.id).map(l => l.labelId)})),
     operators: operators.results,
     cycles: cycles.results,
