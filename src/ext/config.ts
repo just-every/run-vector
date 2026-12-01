@@ -3,6 +3,10 @@ import type { ProductConfig } from '../core/shared/product-config'
 
 export const productConfig = {
   productName: 'Vector',
+  signIn: {
+    heading: 'Sign in to your workspace',
+    instructions: 'Use your invited email address to receive a single-use sign-in link.',
+  },
   showPoweredByCredit: true,
   theme: {
     light: {

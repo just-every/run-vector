@@ -112,6 +112,8 @@ The homepage, top to bottom: hero · Current (`#current`) · Free (`#free`, band
 
 ## The app
 
+Set the installed app name and ordinary sign-in heading and instructions in `src/ext/config.ts`. The installed entry pages use that name in their chrome, and the first-run page uses it in the setup heading. Set the native local chooser and confirmation branding in `src/branding.json` and the Lobby palette in `public/rer-theme.css`. See the [Northwind Freight example](../examples/northwind-freight/README.md).
+
 The operator app wears the same brand through `--app-*` tokens on `:root` (`src/core/app/app.css`) and the installation theme (`src/ext/config.ts`, accent cobalt `#2446dc` by default):
 
 - Paper page and sidebar, cards a shade lighter (`--app-card`) with an ink hairline and a small offset shadow, inputs on `--app-field`.

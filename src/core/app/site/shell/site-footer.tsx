@@ -4,15 +4,15 @@ import { links } from './links'
 
 /** The footer on every public page: the lockup, the same links as the header and the licence. Like the header, it drops
  *  Sign in on pages for someone already signed in. */
-export function SiteFooter({ signIn = true, contract = false }: { signIn?: boolean; contract?: boolean }) {
+export function SiteFooter({ signIn = true, contract = false, productName = 'Vector' }: { signIn?: boolean; contract?: boolean; productName?: string }) {
   return (
     <HydrationUnit>
       <footer className="vx-footer">
         <div className="vx-wrap">
           <div className="vx-footer-row">
-            <a className="vx-brand vx-brand--small" href={links.home} aria-label="Vector home">
+            <a className="vx-brand vx-brand--small" href={links.home} aria-label={`${productName} home`}>
               <BrandMark />
-              <span className="vx-brand-name">Vector</span>
+              <span className="vx-brand-name">{productName}</span>
             </a>
             <nav aria-label="Footer">
               <a href={links.docs}>Docs</a>

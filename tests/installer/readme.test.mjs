@@ -76,6 +76,26 @@ test('README literal clone, own frozen install, optional setup and dev automatic
   assert.equal((await page.request.get(settings.APP_ORIGIN+'/api/session')).status(),200);
   await page.getByRole('heading',{name:'Current',exact:true}).waitFor();
   for(const width of [1440,390]) {await page.setViewportSize({width,height:1000});await page.addScriptTag({content:axe});const serious=await page.evaluate(async()=>{const r=await axe.run();return r.violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id)});assert.deepEqual(serious,[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:join(evidence,'workspace-'+width+'.png'),fullPage:true});}
+  await page.goto(settings.APP_ORIGIN+'/app/settings/people');
+  await page.getByRole('button',{name:'Invite',exact:true}).click();
+  const invitation=page.getByRole('form',{name:'Invite someone'});
+  await invitation.getByLabel('Name',{exact:true}).fill('Dispatch reviewer');
+  await invitation.getByLabel('Email',{exact:true}).fill('dispatch-reviewer@example.test');
+  await invitation.getByLabel('Role',{exact:true}).selectOption('viewer');
+  await invitation.getByRole('button',{name:'Send invitation'}).click();
+  await invitation.getByRole('button',{name:'Confirm and send'}).click();
+  await page.locator('.people-notice').getByRole('link',{name:'Sign in'}).click();
+  await page.getByRole('link',{name:'Dispatch reviewer',exact:true}).click();
+  await page.waitForURL(settings.APP_ORIGIN+'/app');
+  const reviewer=await page.request.get(settings.APP_ORIGIN+'/api/session');
+  assert.equal(reviewer.status(),200);
+  assert.notEqual((await reviewer.json()).operatorId,owner.operatorId);
+  const readOnly=await page.request.post(settings.APP_ORIGIN+'/api/issues',{headers:{Origin:settings.APP_ORIGIN},data:{}});
+  assert.equal(readOnly.status(),403);
+  await page.goto(entry);
+  await page.waitForURL(settings.APP_ORIGIN+'/setup');
+  await page.getByRole('link',{name:'Open my workspace'}).click();
+  await page.waitForURL(settings.APP_ORIGIN+'/app');
   const denied=await page.request.post(settings.APP_ORIGIN+'/auth/confirm',{headers:{Origin:'https://foreign.example.test'},data:{token:'not-a-token'}});assert.notEqual(denied.status(),200);
   const identifier=await populateArchive(page,settings.APP_ORIGIN);
   await development.stop('Stop README development');

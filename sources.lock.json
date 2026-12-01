@@ -562,7 +562,7 @@
       "executable": false
     },
     "docs/ARCHIVES.md": {
-      "sha256": "fb5efff8a979f651c9ba05b790194e138a3b1c2d160377c1eb1bfc2ee0a02113",
+      "sha256": "8d6897ef19b92ceab2262a8e52c6bcea58c7ca60ae650b376500c2aa71d754fa",
       "executable": false
     },
     "docs/AUTHENTICATION.md": {
@@ -578,7 +578,7 @@
       "executable": false
     },
     "docs/BRAND.md": {
-      "sha256": "3cce2bc732af2e13edd12b6181968246eb8c526f54915bc8b83cc259ef661e1e",
+      "sha256": "bb14250b92bb9a8db53bf9fd9fb8a4ff87737599d3648eaa20563fbc38c201ea",
       "executable": false
     },
     "docs/BROWSING-RECOVERY.md": {
@@ -638,7 +638,7 @@
       "executable": false
     },
     "docs/guide/team.md": {
-      "sha256": "dcf0905b359b016b2ea31563d5f458d464ffa9f36417d5d247d0340fc1003fa1",
+      "sha256": "548ae7a31cf9b631f1df4f02788157b2e7f1b9a0c9fc47493c4ec3ceabee4081",
       "executable": false
     },
     "docs/guide/triage.md": {
@@ -2026,11 +2026,11 @@
       "executable": false
     },
     "examples/northwind-freight/branding.patch": {
-      "sha256": "cdbd9fc53836ac550f32550ddb3bc75e9298a475a045b5d4da155bb3aa393511",
+      "sha256": "b0293cbe532ee48d1013126aaa8222990b5093a8963786633e360ab2908693f5",
       "executable": false
     },
     "examples/northwind-freight/README.md": {
-      "sha256": "cc32c38be14a545073d1e07ba8b36d1c544bdbdbc9a76dad25a68e1649c2642f",
+      "sha256": "ef6849aaa9c6fd8982b3e5eed8dad7dd2a8fd27140c7bdd7a818b90c7888b017",
       "executable": false
     },
     "examples/northwind-freight/setup.answers.json": {
@@ -2762,7 +2762,7 @@
       "executable": false
     },
     "scripts/data/compare-archives.mjs": {
-      "sha256": "8b6399a5695b562a362e4c14ca945419303b01f51f166032cb1e05f9ba9603aa",
+      "sha256": "300646e20e3f925a7a108348fb18001655c5ad7c8f6068336a10bcfab27425b5",
       "executable": false
     },
     "scripts/data/import-issues.mjs": {
@@ -3862,7 +3862,7 @@
       "executable": false
     },
     "src/core/app/public/sign-in-page.tsx": {
-      "sha256": "a6f986c3a769d94e07f52cb5ee2c51c7c0f507bf262defc4192cc0130885f5ee",
+      "sha256": "2df13602f86c84f7e954b2f78fba87a328feff48d22e1c45e793969bdc9272fd",
       "executable": false
     },
     "src/core/app/read-lifecycle.ts": {
@@ -3970,7 +3970,7 @@
       "executable": false
     },
     "src/core/app/site/door/door.tsx": {
-      "sha256": "08bbd583ca27f0fec5b8a04985c0cb375c9c200b25f0fe396e3edce8c9a8141a",
+      "sha256": "d326add8ff74bab8e974985c36006f3cd0d4450c73d61971fc25e49eff1690a2",
       "executable": false
     },
     "src/core/app/site/home/copy/closing.ts": {
@@ -4162,15 +4162,15 @@
       "executable": false
     },
     "src/core/app/site/shell/site-footer.tsx": {
-      "sha256": "a79e140774779ea59e58efb8bd6e8448452dec13d10721d9471e5350e90b2c9e",
+      "sha256": "c9e88740202b9e1b6e0914649caee54cfd5b3cdc4f9af9f5f628ba6e4ccb43da",
       "executable": false
     },
     "src/core/app/site/shell/site-header.tsx": {
-      "sha256": "de2335aa1d2a159f585d53a8c4bd521d69461a3ccb1d15eae80d807f10673314",
+      "sha256": "3a63bec062a43688f818f3e3c7ae21f76506e123ec8eb0a49e1ff97864ea7b1b",
       "executable": false
     },
     "src/core/app/site/shell/site-page.tsx": {
-      "sha256": "ffbc843d8f44903fa80aa6825eb691bf6348cea6373024fd8c7e0d434f9cbd86",
+      "sha256": "2403b1461f38bba8b5675723becc3c8e3a61b30334e4ccd407e63f2c4eabddde",
       "executable": false
     },
     "src/core/app/stream-page-resources.server.ts": {
@@ -5298,7 +5298,7 @@
       "executable": false
     },
     "src/core/features/first-run/page.tsx": {
-      "sha256": "519810034fa5e5de9fa7720c1745dc73d77020dc4cd8b33fff65fda0fa94bff9",
+      "sha256": "50edddc09b3bb84ff332944ef9311644df638402dd08d419829b5b9b59280fde",
       "executable": false
     },
     "src/core/features/first-run/repository.ts": {
@@ -7506,7 +7506,7 @@
       "executable": false
     },
     "src/core/features/settings/ui/sections/people-section.tsx": {
-      "sha256": "5ef5c111f865ca579f5fa40906fac27ea207ff5549bbe1d418787807dbbfb9a4",
+      "sha256": "9fad823ee8df9507a481f7d1069d0e8f029ffa979ec83920ec4e5f06c724e6f3",
       "executable": false
     },
     "src/core/features/settings/ui/sections/profile-section.tsx": {
@@ -8078,7 +8078,7 @@
       "executable": false
     },
     "src/core/shared/product-config.ts": {
-      "sha256": "f7665b8e0434b471b3269fb014d8175ec1b29aa6311943e0c4b34af721a46b04",
+      "sha256": "20c2d08bb12a6425479f7dddc8361466f3f33dbb7d1b24a817ed54b00fbf9571",
       "executable": false
     },
     "src/core/shared/sql/stored-value.ts": {
@@ -8110,7 +8110,7 @@
       "executable": false
     },
     "src/ext/config.ts": {
-      "sha256": "af8a527f5f6f25eb6a7e83793d90060f05818aeb6a8dd145a7954e2cc11b51c1",
+      "sha256": "a4a331bb1c55ff603e56bb65f8ddf54e0cb1b49ff9559a0e865d2fdbdc27b428",
       "executable": false
     },
     "src/router.tsx": {
@@ -8118,7 +8118,7 @@
       "executable": false
     },
     "src/routes/__root.tsx": {
-      "sha256": "45a0c250b43a128f10db93b92b05fe742737aad3c494c9922b3a2802754f1b67",
+      "sha256": "25176476579dd6e53a09f4aa904805006a0c44a4a666e84cd4fbe8d49aea584b",
       "executable": false
     },
     "src/routes/app.board.$identifier.tsx": {
@@ -8466,7 +8466,7 @@
       "executable": false
     },
     "tests/e2e/admin-access-journey.mjs": {
-      "sha256": "bc0757db7310e25eeeb8f6d9a965475e6a2b9a055497d3a190577857024c62ca",
+      "sha256": "af8ad6b99b723682944e09e4fe383fbc18ca585177e78b83bc0edddc0bf9ea98",
       "executable": false
     },
     "tests/e2e/admin-archive-team-journey.mjs": {
@@ -8850,7 +8850,7 @@
       "executable": false
     },
     "tests/e2e/data-roundtrip.mjs": {
-      "sha256": "3693372192727ad188100cc3e5ae2d3dda3533b8fd798824912205018df4b22f",
+      "sha256": "6e39f51b3789170d40a0ac0317658ee00aa8d15f72658022629203671ebcec8a",
       "executable": false
     },
     "tests/e2e/data-runtime.mjs": {
@@ -9394,7 +9394,7 @@
       "executable": false
     },
     "tests/installer/readme.test.mjs": {
-      "sha256": "fed284467ad2c7cb666b9e505cd288a2e5b3b78ff421c060f0354334713807c3",
+      "sha256": "075e8d738cf6e68aa5f15dd3bd2d3c60873bec448acdce6fd09cb89743eb182c",
       "executable": false
     },
     "tests/installer/retained-archive.mjs": {

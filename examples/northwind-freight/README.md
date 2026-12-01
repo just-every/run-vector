@@ -4,19 +4,19 @@ Northwind Freight is a fictional 60-truck regional carrier based in Columbus, Oh
 
 ## Start the adaptation
 
-Apply the branding patch from a clean Vector checkout on your own branch.
+Apply the branding patch from a clean checkout of this seed revision on your own branch.
 
 ```sh
-git apply --check --unidiff-zero examples/northwind-freight/branding.patch
-git apply --unidiff-zero examples/northwind-freight/branding.patch
+git apply --check examples/northwind-freight/branding.patch
+git apply examples/northwind-freight/branding.patch
 rer install
-git add public/rer-theme.css src/branding.json src/ext/config.ts src/core/app/public/sign-in-page.tsx src/core/features/first-run/page.tsx
+git add public/rer-theme.css src/branding.json src/ext/config.ts
 rer run sources:lock
 git add sources.lock.json .edition
 rer run sources:check
 ```
 
-The brand patch changes the app palette and name via `src/ext/config.ts`, the local identity and confirmation color via `src/branding.json`, and the Lobby button color via `public/rer-theme.css`. It edits the installed sign-in and setup copy where the seed has no wording setting. The standalone Vector run site's marketing content stays with the seed. Commit the applied source separately from your installation data.
+The patch sets the app palette, name and installed sign-in copy in `src/ext/config.ts`. Setup uses the configured name. `src/branding.json` sets the local identity and confirmation color. `public/rer-theme.css` sets the Lobby button color. Commit the applied source separately from your installation data.
 
 On an empty checkout, copy the sample answers to a private, checkout-relative path. These example addresses use the reserved `.test` domain.
 
@@ -27,7 +27,7 @@ rer setup --owner-email erin@northwind-freight.test --answers exports/northwind.
 rer dev
 ```
 
-Open the private development entry and choose **Open my workspace**. The team is **Dispatch**, its issue prefix is **NWF**, and the workspace clock is **America/New_York**. The development sign-in chooser uses the local branding. Use a production build's `/signin` to review **Sign in to Northwind Dispatch** and its email instructions.
+Open the private development entry and choose **Open my workspace**. The team is **Dispatch**, its issue prefix is **NWF**, and the workspace clock is **America/New_York**. To review the ordinary sign-in page, stop development, run `rer preview`, then visit `/signin` at the ready address in a signed-out browser. Check **Sign in to Northwind Dispatch** and its email instructions. Stop Preview before resuming development.
 
 ## Configure Dispatch
 
@@ -42,6 +42,6 @@ The cycle switch, category and operator assignment are workspace settings that t
 
 Use [the archive rehearsal](../../docs/ARCHIVES.md#rehearse-a-local-restore) at the exact revision that produced the archive. Use Erin's email and a different port for the restored checkout. Re-export and compare before setup. After setup, rerun the exact label filter, download the attachment, confirm Dispatch cycles are still off and review Morgan in **Settings → Restore**. Allow Morgan to sign in again and repeat the role check with a fresh session. Leave future effects held.
 
-Use [the upgrade guide](../../docs/ADAPTED-UPGRADES.md) for the candidate. This example starts from v0.5.0 and merges v0.5.1, a release that changes hosted mail configuration without new migrations. The business source and the upstream release files merge cleanly, including Git's merge of the lock's separate entries. Regenerate and check the combined lock anyway. Repeat the archive restore and business checks on the candidate before adopting it.
+Use [the upgrade guide](../../docs/ADAPTED-UPGRADES.md) for your candidate. In the original rehearsal, Northwind's adaptation of v0.5.0 merged v0.5.1, which changes hosted mail configuration without new migrations. That rehearsal edited sign-in and setup directly because those tags predate the branding hook. The business and release source merged cleanly, including separate lock entries. Regenerate and check the combined lock after a clean merge too. Repeat the archive restore and business checks on the candidate before adopting it.
 
 A separate rehearsal added Northwind's SendGrid policy on the same line of `DEPLOY.md` that v0.5.1 changed. Git flagged that file. The resolution kept the release's provider choices and the business's narrower policy, then regenerated and checked the lock.

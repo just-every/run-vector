@@ -7,18 +7,19 @@ type SiteHeaderProps = {
   current?: 'docs'
   /** The Sign in pill; off on the sign-in page itself and on pages for a signed-in owner. */
   signIn?: boolean
+  productName?: string
 }
 
 /** The header on every public page: the lockup on the left; Docs, Source and Sign in on the right, in one row on phones too. */
-export function SiteHeader({ current, signIn = true }: SiteHeaderProps) {
+export function SiteHeader({ current, signIn = true, productName = 'Vector' }: SiteHeaderProps) {
   return (
     <HydrationUnit>
       <header className="vx-header">
         <div className="vx-wrap">
           <div className="vx-header-row">
-            <a className="vx-brand" href={links.home} aria-label="Vector home">
+            <a className="vx-brand" href={links.home} aria-label={`${productName} home`}>
               <BrandMark />
-              <span className="vx-brand-name">Vector</span>
+              <span className="vx-brand-name">{productName}</span>
             </a>
             <nav aria-label="Main">
               <a href={links.docs} aria-current={current === 'docs' ? 'page' : undefined}>Docs</a>

@@ -246,7 +246,10 @@ export async function exerciseWorkspaceRoles({ page, browser, runtime, clause, e
     const invited = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/settings/operators/invite");
     await page.getByRole("button", { name: "Confirm and send", exact: true }).click();
     assert.equal((await invited).status(), 202);
-    await page.getByText("Invitation submitted for delivery.").waitFor();
+    await form.waitFor({ state: "hidden" });
+    const receipt = page.getByRole("status").and(page.locator(".people-notice"));
+    await receipt.waitFor();
+    assert.equal(await receipt.getByRole("link", { name: "Sign in" }).count(), 0, "production output does not expose the dev chooser");
     const link = sql("SELECT json_extract(message,'$.text') AS text FROM rer_mail_development_outbox WHERE json_extract(message,'$.to[0]')='role-member@admin-runtime.test' ORDER BY created_at DESC,sequence DESC LIMIT 1")[0].text.match(/https?:\/\/[^\s]+/)[0];
     context = await browser.newContext({ viewport: page.viewportSize() });
     peer = await context.newPage();

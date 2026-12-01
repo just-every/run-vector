@@ -39,9 +39,10 @@ function Directory() {
     ? <button type="button" className="button-quiet" onClick={() => { setSent(null); setInviting(true); }}>Invite</button> : undefined;
   return <SectionPage title="People" action={opener}>
     {sent && <p className="people-notice" role="status">
-      {sent.delivery === 'local'
+      {sent.delivery === 'email' && 'Invitation submitted for email delivery. '}
+      {sent.delivery === 'local' && (import.meta.env.DEV
         ? <>Local invitation ready. Open <a href="/signin">Sign in</a> in this browser and choose the invitee’s name. </>
-        : 'Invitation submitted for email delivery. '}
+        : <>Local invitation ready. Start with <code>rer dev</code> and select the invitee in the private sign-in chooser. </>)}
       The new {roleLabels[sent.role]} appears here after accepting it.
     </p>}
     {inviting && <InviteForm roles={roles} teams={data.teams} onClose={() => setInviting(false)} onSent={setSent} />}

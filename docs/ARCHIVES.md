@@ -39,23 +39,26 @@ records and makes it ineligible for import. Run:
 ```sh
 rer import --target local --input exports/before-upgrade.jsonl --yes --non-interactive
 rer export --target local --output exports/after-restore.jsonl --non-interactive
-node scripts/data/compare-archives.mjs exports/before-upgrade.jsonl exports/after-restore.jsonl
+rer run --script scripts/data/compare-archives.mjs exports/before-upgrade.jsonl exports/after-restore.jsonl
 ```
 
 If the matching revision predates the comparison script, run it from the new
 source with two absolute archive paths. It verifies both archives, compares
-portable rows and file bytes and metadata, and allows the destination's one
-new restore audit receipt. It prints counts only. Re-export before setup so
+portable rows, file bytes, metadata and erasure history, and expects exactly
+one new restore audit receipt. It prints counts on success. Re-export before setup so
 later workspace activity does not change the comparison. If the target added
 migrations, use a matching-revision comparison first, then verify the migrated
 data through the candidate app.
 
 Run `rer setup --owner-email EMAIL --port PORT --non-interactive` with the
-historical owner's email and a free local port, then `rer dev`. Use the new
-checkout's private entry. Check an issue through Search, expand its **Files**
-section to download the attachment, and check a workspace setting. In
-**Settings → Restore**, review members before allowing fresh sign-ins. Keep future effects held during a
-rehearsal. Keep archive files and their checksums in private storage.
+historical owner's email and a free local port, then `rer preview`. Open the
+single-use `RER_OWNER_OPEN` link on the same computer for a fresh native owner
+session. Check an issue through Search, expand its **Files** section to download
+the attachment, and check a workspace setting. In **Settings → Restore**, review
+members before allowing fresh sign-ins. Keep future effects held during a rehearsal.
+To test an approved member locally, stop Preview, run `rer dev`, and select
+the member from the private sign-in chooser. Keep archive files and their
+checksums in private storage.
 
 ## Transfer behavior
 

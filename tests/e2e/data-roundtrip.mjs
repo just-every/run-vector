@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 import {mkdir,mkdtemp,writeFile,readFile,rm,stat,copyFile,unlink} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -6,7 +7,7 @@ import {populateIntegrationHistory,verifyIntegrationCategories,verifyRestoredInt
 import {dataInstallation} from './data-installation.mjs';
 import {assertArchiveHistory} from './archive-audit-history.mjs';
 import {populateRoundtrip,verifyRoundtripCategories} from './data-roundtrip-fixture.mjs';
-import {readArchive} from '@runeditrun/rer/modules/portability';
+import {canonicalJson,readArchive,sha256} from '@runeditrun/rer/modules/portability';
 import {chromium,expect} from '@playwright/test';
 import {openAuthenticatedPage} from './ui-runtime-auth.mjs';
 import {createRestoreReviewPerson,restoreAccessJourney} from './restore-ui-journey.mjs';
@@ -32,6 +33,16 @@ try{
  await destination.run('Import into independent empty installation',['import','--','--target','local','--input','input.jsonl','--yes','--non-interactive']);proof.commands.push('pnpm run import -- --target local');
  await destination.run('Export independent restored archive',['export','--','--target','local','--output','exports/second.jsonl','--non-interactive']);proof.commands.push('pnpm run export -- --target local');
  const before=await records(first),after=await records(second);assertArchiveHistory(before,after,['archive.import.completed']);
+ const compareArchives=path=>spawnSync(process.execPath,['scripts/data/compare-archives.mjs',first,path],{encoding:'utf8'});
+ const compared=compareArchives(second);assert.ifError(compared.error);assert.equal(compared.status,0,compared.stderr);
+ const changed=join(work,'different-erasure-epoch.jsonl');
+ const [manifest,...body]=after,closing=body.pop();
+ const changedManifest={...manifest,epoch:manifest.epoch+1};
+ const changedClosing={...closing,archiveHash:await sha256(canonicalJson({manifest:changedManifest,parts:body.map(part=>part.sha256)}))};
+ await writeFile(changed,[changedManifest,...body,changedClosing].map(record=>JSON.stringify(record)).join('\n')+'\n',{mode:0o600});
+ assert.equal((await records(changed)).length,after.length,'each archive validates independently');
+ const different=compareArchives(changed);assert.ifError(different.error);assert.equal(different.status,1,'changed erasure history fails the comparison');
+ const unrestored=compareArchives(first);assert.ifError(unrestored.error);assert.equal(unrestored.status,1,'the same archive supplies no destination receipt');
  proof.categories=[...verifyRoundtripCategories(before),...verifyIntegrationCategories(before)];proof.rows=before[0].tables.reduce((sum,row)=>sum+row.count,0);proof.objects=before[0].objects.length;assert.equal(proof.objects,2);proof.equality=true;
  assert.deepEqual(destination.sql('PRAGMA foreign_key_check'),[]);await destination.configure();
  await unlink(join(destination.root,'node_modules'));await destination.installDependencies();

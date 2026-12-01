@@ -17,7 +17,7 @@ type DoorProps = {
  */
 export function Door({ children, drawing, signIn = false }: DoorProps) {
   return (
-    <SitePage signIn={signIn} className="vx-door-page">
+    <SitePage signIn={signIn} productName={productConfig.productName} className="vx-door-page">
       <HydrationUnit>
         <section className={`vx-door${drawing ? '' : ' vx-door--plain'}`}>
           <div className="vx-wrap vx-door-grid">
