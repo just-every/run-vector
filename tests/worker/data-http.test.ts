@@ -19,16 +19,16 @@ import {freshTarget,targetCall,targetSignIn,httpExport,finalHash,finalBody,desti
 it('[AUTO-004 ISSUE-022 ISSUE-024 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 BASE-DATA-001 DATA-001 VIEW-006 REPORT-004 REPORT-002 PROJ-001] native archive HTTP requires current owner, origin and job identity; authenticated pristine bootstrap restores atomically and requires fresh historical owner authority',async()=>{
  const f=await populatedHttpSource();const peer=f.peerCookie;
  const screenshotIssue=await f.create({title:'Portable inline screenshot'});
- const screenshotIssuePath=`/api/issues/${screenshotIssue.identifier}`;
+ const screenshotIssuePath=`/issues/${screenshotIssue.identifier}`;
  const screenshotBytes=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jxL8AAAAASUVORK5CYII='),char=>char.charCodeAt(0));
- const screenshotUpload=await createServerApp().request(bindings.APP_ORIGIN+screenshotIssuePath+'/files',{
-  method:'POST',headers:{Origin:bindings.APP_ORIGIN,cookie:f.cookie,'content-type':'image/png','x-file-name':'screenshot.png','x-vector-inline-image':'1'},body:screenshotBytes,
+ const screenshotUpload=await createServerApp().request(bindings.APP_ORIGIN+'/api'+screenshotIssuePath+'/files',{
+  method:'POST',headers:{Host:new URL(bindings.APP_ORIGIN).host,Origin:bindings.APP_ORIGIN,cookie:f.cookie,'content-type':'image/png','x-file-name':'screenshot.png','x-vector-inline-image':'1'},body:screenshotBytes,
  },bindings);
  expect(screenshotUpload.status,await screenshotUpload.clone().text()).toBe(201);
  const {id:screenshotId}=await screenshotUpload.json<{id:string}>();
  const screenshotMarkdown=`Before ![Screenshot](attachment:${screenshotId}) after`;
- expect((await f.call(screenshotIssuePath.slice(4),'PATCH',{expectedVersion:screenshotIssue.version,description:screenshotMarkdown})).status).toBe(200);
- expect((await f.call(screenshotIssuePath.slice(4)+'/comments','POST',{body:screenshotMarkdown})).status).toBe(201);
+ expect((await f.call(screenshotIssuePath,'PATCH',{expectedVersion:screenshotIssue.version,description:screenshotMarkdown})).status).toBe(200);
+ expect((await f.call(screenshotIssuePath+'/comments','POST',{body:screenshotMarkdown})).status).toBe(201);
  // Create a real scheduled leadership intent before exporting an interrupted source.
  const leadershipRootResponse=await f.call('/initiatives','POST',{name:'synthetic-vector-4030',ownerOperatorId:f.owner});
  expect(leadershipRootResponse.status).toBe(201);
@@ -331,11 +331,11 @@ it('[AUTO-004 ISSUE-022 ISSUE-024 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001
  expect(await destination.ARCHIVE_TARGET_DB.prepare("SELECT writer_settled FROM detached_file_removals WHERE id='http-unsettled'").first<number>('writer_settled')).toBe(0);
  expect((await destination.ARCHIVE_TARGET_DB.prepare('PRAGMA foreign_key_check').all()).results).toEqual([]);
  const object=(await destination.ARCHIVE_TARGET_FILES.get('http-archive-file'))!;expect(new Uint8Array(await object.arrayBuffer())).toEqual(new Uint8Array([0,1,2,255]));expect(object.customMetadata).toEqual({evidence:'http-roundtrip'});
- expect(await (await targetCall(screenshotIssuePath,'GET',undefined,historical)).json()).toMatchObject({description:screenshotMarkdown});
- expect(await (await targetCall(screenshotIssuePath+'/discussion','GET',undefined,historical)).json()).toMatchObject({
+ expect(await (await targetCall('/api'+screenshotIssuePath,'GET',undefined,historical)).json()).toMatchObject({description:screenshotMarkdown});
+ expect(await (await targetCall('/api'+screenshotIssuePath+'/discussion','GET',undefined,historical)).json()).toMatchObject({
   comments:[{body:screenshotMarkdown}],files:[{id:screenshotId,name:'screenshot.png',contentType:'image/png',state:'ready'}],
  });
- const restoredScreenshot=await targetCall(screenshotIssuePath+'/files/'+screenshotId,'GET',undefined,historical);
+ const restoredScreenshot=await targetCall('/api'+screenshotIssuePath+'/files/'+screenshotId,'GET',undefined,historical);
  expect(restoredScreenshot.status).toBe(200);
  expect(new Uint8Array(await restoredScreenshot.arrayBuffer())).toEqual(screenshotBytes);
  expect((await destination.ARCHIVE_TARGET_DB.prepare("SELECT count(*) AS n FROM search_issues WHERE search_issues MATCH 'searchable'").first())?.n).toBe(1);

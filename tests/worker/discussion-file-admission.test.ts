@@ -132,5 +132,8 @@ contractWith(it, "ISSUE-024 ROLE-002", "accepts screenshots only within the issu
     const hidden = await callPrivate(url, cookie, {}, { FILES: observed.bucket });
     expectPrivateDenial(hidden, await hidden.text(), 404);
   }
+  await f.change("workspace");
+  const foreign = await callPrivate(`${path}/${id}`, f.bobCookie, {}, { FILES: observed.bucket });
+  expectPrivateDenial(foreign, await foreign.text(), 404);
   expect(observed.calls.get).toBe(0);
 });

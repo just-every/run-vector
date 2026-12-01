@@ -189,6 +189,10 @@ export function useMarkdownAuthoring({
     void images.upload(selectedFiles, text => {
       const current = latest.current;
       const { start, end } = projectRange(insertion, current);
+      if (text === undefined) {
+        if (textarea.current === document.activeElement) restore({ start, end });
+        return;
+      }
       const position = start + text.length;
       apply({ edits: [{ start, end, text }], selection: { start: position, end: position } }, current);
     }).finally(() => {

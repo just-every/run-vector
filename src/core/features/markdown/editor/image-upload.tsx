@@ -17,7 +17,7 @@ export function useImageUpload(uploadImage?: UploadImage, onUploadingChange?: (u
     return () => { mounted.current = false; };
   }, []);
 
-  async function upload(files: File[], insert: (markdown: string) => void) {
+  async function upload(files: File[], settle: (markdown: string | undefined) => void) {
     if (!uploadImage || pending.current) return;
     pending.current = true;
     onUploadingChange?.(true);
@@ -33,7 +33,7 @@ export function useImageUpload(uploadImage?: UploadImage, onUploadingChange?: (u
       }));
       if (!mounted.current) return;
       const inserted = results.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
-      if (inserted.length) insert(inserted.join(" "));
+      settle(inserted.length ? inserted.join(" ") : undefined);
       setErrors(results.flatMap((result, index) => result.status === "rejected"
         ? [`${files[index].name}: ${result.reason instanceof Error ? result.reason.message : "Upload failed."}`]
         : []));

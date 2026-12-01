@@ -6510,7 +6510,7 @@
       "executable": false
     },
     "src/core/features/markdown/editor/image-upload.tsx": {
-      "sha256": "304ab932a51e377e4b95d1bed6b006a54e82cc0e1883619bfadb5f7e2963f7b5",
+      "sha256": "bfda3dd3de6ed601ef82da47fd411fe6843737a0e7f8b29adbfc75962ff8f76a",
       "executable": false
     },
     "src/core/features/markdown/editor/paste.ts": {
@@ -6522,7 +6522,7 @@
       "executable": false
     },
     "src/core/features/markdown/editor/use-markdown-authoring.tsx": {
-      "sha256": "5c3d5c1d26a56affa7fea1da432a39d7b6b2bf2eaeb3c212ca270a9284ea8863",
+      "sha256": "24e425b45b38053a850f50e5ee05d2eac5e38375959d8a61ff468a527c7c8db9",
       "executable": false
     },
     "src/core/features/markdown/ui/formatting.css": {
@@ -8926,7 +8926,7 @@
       "executable": false
     },
     "tests/e2e/inline-screenshots-runtime.mjs": {
-      "sha256": "7c4903808f6db82796772270bf8546ca1a9b4bec6ee7b41e5b4d2296db1a31cb",
+      "sha256": "25b5495dac0ba27aa2ce4341d3dc5328d586179fb3e12abc6a831ef144931054",
       "executable": false
     },
     "tests/e2e/insights-journey.mjs": {
@@ -9650,7 +9650,7 @@
       "executable": false
     },
     "tests/worker/data-http.test.ts": {
-      "sha256": "cbe218ab9e3defc4727f03d4244c1a93955f4745e49ecf2aca43f08646faf64b",
+      "sha256": "da92de5b8f49691131adc99c3a103d43548036fc866e7520c8cf4bf06efe272d",
       "executable": false
     },
     "tests/worker/data-import-atomic.test.ts": {
@@ -9678,7 +9678,7 @@
       "executable": false
     },
     "tests/worker/discussion-file-admission.test.ts": {
-      "sha256": "f93530b867b89be639f91277572a25e3f34be0a300a8851858f256d1a7dd5f98",
+      "sha256": "3bfc4b69789ea5c4ba339a7024f5844411717c15202c8994da16df64841c7beb",
       "executable": false
     },
     "tests/worker/discussion-projection-fixture.ts": {

@@ -76,6 +76,8 @@ try {
   await sendFile(comment, "drop", "invalid.png", "image/png", "Not an image");
   assert.equal((await rejected).status(), 400);
   await expect(page.getByRole("alert").filter({ hasText: "invalid.png" })).toBeVisible();
+  await expect(comment).toHaveValue("Comment before after");
+  assert.deepEqual(await comment.evaluate(field => [field.selectionStart, field.selectionEnd]), [14, 14]);
   await comment.fill("`Comment before after`");
   await sendFile(comment, "drop", "in-code.png");
   await expect(page.getByRole("status").filter({ hasText: "Move the cursor" })).toBeVisible();
