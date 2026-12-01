@@ -628,8 +628,7 @@
     "created_at",
     "updated_at",
     "projects_enabled",
-    "team_id",
-    "team_label_name"
+    "team_id"
   ],
   "list_preferences": [
     "id",

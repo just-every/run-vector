@@ -58,8 +58,7 @@ async function insertLabel(
   const id = createUlid(new Date(ctx.at));
   const values = [id, ctx.workspace, input.name, input.color, Number(input.projectsEnabled), ctx.at, ctx.at];
   const insert = teamId
-    ? ctx.db.prepare(`INSERT INTO labels(id,workspace_id,name,color,projects_enabled,created_at,updated_at,team_id,team_label_name)
-        VALUES(?,?,CAST(? AS BLOB),?,0,?,?,?,?)`).bind(id, ctx.workspace, id, input.color, ctx.at, ctx.at, teamId, input.name)
+    ? ctx.db.prepare("INSERT INTO labels(id,workspace_id,name,color,projects_enabled,created_at,updated_at,team_id) VALUES(?,?,?,?,?,?,?,?)").bind(...values, teamId)
     : ctx.db.prepare("INSERT INTO labels(id,workspace_id,name,color,projects_enabled,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").bind(...values);
   await commit(ctx, [
     admission,

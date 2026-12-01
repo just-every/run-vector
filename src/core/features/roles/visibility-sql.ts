@@ -35,8 +35,8 @@ export function visibilityCtes(actor: string) {
       JOIN __vector_reader reader ON reader.workspace_id=r.workspace_id)`,
     scoped('issues', team()),
     // Pre-0142 rows are workspace labels. The real team_id takes precedence.
-    `labels AS (SELECT r.id,r.workspace_id,COALESCE(r.team_label_name,r.name) AS name,r.color,r.created_at,r.updated_at,r.projects_enabled,r.team_id
-      FROM (SELECT legacy.*,NULL AS team_id,NULL AS team_label_name FROM main.labels legacy) r JOIN __vector_reader reader ON reader.workspace_id=r.workspace_id
+    `labels AS (SELECT r.id,r.workspace_id,r.name,r.color,r.created_at,r.updated_at,r.projects_enabled,r.team_id
+      FROM (SELECT legacy.*,NULL AS team_id FROM main.labels legacy) r JOIN __vector_reader reader ON reader.workspace_id=r.workspace_id
       WHERE r.team_id IS NULL OR r.team_id IN (SELECT id FROM teams))`,
     scoped('projects', `r.workspace_id=(SELECT workspace_id FROM __vector_reader) AND (EXISTS(SELECT 1 FROM issues i WHERE i.project_id=r.id) OR (NOT (${guest}) AND NOT EXISTS(SELECT 1 FROM main.issues i WHERE i.project_id=r.id)))`),
     `__vector_hidden_refs AS (SELECT id AS ref FROM main.issues WHERE id NOT IN(SELECT id FROM issues) UNION SELECT identifier FROM main.issues WHERE id NOT IN(SELECT id FROM issues) UNION SELECT id FROM main.teams WHERE id NOT IN(SELECT id FROM teams) UNION SELECT id FROM main.projects WHERE id NOT IN(SELECT id FROM projects) UNION SELECT id FROM main.labels WHERE id NOT IN(SELECT id FROM labels))`,
