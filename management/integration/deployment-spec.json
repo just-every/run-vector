@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_recoverable_project_deletion.sql",
+      "sha256": "cb0b30b4906e8727606e6d0e6d39f7a623ff6c6df3452ddbb7fa13f9957ab267",
+      "sql": "ALTER TABLE workspace_settings ADD COLUMN project_retention_days INTEGER NOT NULL DEFAULT 30\n  CHECK(project_retention_days BETWEEN 7 AND 90);\n\nCREATE TABLE project_deletions (\n  project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,\n  deletion_id TEXT NOT NULL UNIQUE,\n  actor_id TEXT NOT NULL REFERENCES operators(id),\n  session_hash TEXT,\n  deleted_at TEXT NOT NULL,\n  purge_at TEXT NOT NULL\n);\nCREATE INDEX project_deletions_due ON project_deletions(purge_at,project_id);\n\nCREATE TABLE project_deleted_memberships (\n  issue_id TEXT PRIMARY KEY REFERENCES issues(id) ON DELETE CASCADE,\n  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,\n  milestone_id TEXT REFERENCES project_milestones(id) ON DELETE SET NULL\n);\nCREATE INDEX project_deleted_memberships_project ON project_deleted_memberships(project_id);\n\n-- Membership captured at deletion is eligible only until it is replaced.\nCREATE TRIGGER project_deleted_membership_reassigned AFTER UPDATE OF project_id ON issues\nWHEN NEW.project_id IS NOT NULL AND NEW.project_id IS NOT OLD.project_id BEGIN\n  DELETE FROM project_deleted_memberships WHERE issue_id=NEW.id;\nEND;\n\n-- Commit-time protection also applies to writers that do not have a private\n-- visibility projection, such as scheduled jobs and staged imports.\nCREATE TRIGGER project_deleted_issue_insert BEFORE INSERT ON issues\nWHEN EXISTS (SELECT 1 FROM project_deletions WHERE project_id=NEW.project_id) BEGIN\n  SELECT RAISE(ABORT,'project_deleted');\nEND;\nCREATE TRIGGER project_deleted_issue_update BEFORE UPDATE OF project_id ON issues\nWHEN NEW.project_id IS NOT OLD.project_id\nAND EXISTS (SELECT 1 FROM project_deletions WHERE project_id=NEW.project_id) BEGIN\n  SELECT RAISE(ABORT,'project_deleted');\nEND;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
