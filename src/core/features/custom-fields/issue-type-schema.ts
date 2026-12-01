@@ -25,6 +25,8 @@ export const issueTypeSettings = z.object({
     'Use the four issue types with distinct names.'),
 }).strict()
 
+export const updateIssueTypeSettings = z.object({ settings: issueTypeSettings, expected: issueTypeSettings }).strict()
+
 export type IssueTypeSettings = z.output<typeof issueTypeSettings>
 export const defaultIssueTypeSettings: IssueTypeSettings = {
   enabled: false,

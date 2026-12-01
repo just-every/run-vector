@@ -163,7 +163,7 @@ await contract(
         });
         await exerciseCycleList({ ...shared, issue, cycles });
         await severityFieldJourney({ ...shared, team, issue, evidence });
-        await clause("ISSUE-021", "team settings, issue picker, required Severity and list grouping", () => issueTypesJourney({ ...shared, team }));
+        await clause("ISSUE-021", "team settings, required Severity, grouped issues and Jira type mapping", () => issueTypesJourney({ ...shared, team }));
         await page.setViewportSize(viewport);
         await removeUsedStatus({ ...shared, team, issue });
         await deleteAppliedLabel({ ...shared, label, issue });

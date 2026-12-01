@@ -120,6 +120,7 @@ export function NewIssueForm() {
   const teamConfiguration = administration.data?.teams.find(team => team.id === values.teamId);
   const availableTypes = teamConfiguration?.issueTypes.enabled ? teamConfiguration.issueTypes.types : [];
   const requiredFields = availableTypes.find(type => type.key === values.issueType)?.requiredFieldIds ?? [];
+  const unavailableType = values.mode === "issue" && values.issueType !== null && !availableTypes.length;
 
   const changeTeam = (teamId: string) => {
     setTemplate(null);
@@ -163,6 +164,7 @@ export function NewIssueForm() {
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (unavailableType) return;
     setSubmissionError(null);
     setSubmitting(true);
     try {
@@ -174,7 +176,7 @@ export function NewIssueForm() {
           method: "POST",
           headers: { "content-type": "application/json", ...(!isIntake ? { 'x-vector-page': 'issue' } : {}) },
           body: JSON.stringify(
-            isIntake ? createIntakePayload(values, effectiveTimezone) : {...createIssuePayload({ ...values, issueType: availableTypes.some(type => type.key === values.issueType) ? values.issueType : null, cycleId: options.data?.teams.find(team => team.id === values.teamId)?.cyclesEnabled ? values.cycleId : "" }),...(template?{templateId:template.id,templateVersion:template.version}:{})},
+            isIntake ? createIntakePayload(values, effectiveTimezone) : {...createIssuePayload({ ...values, cycleId: options.data?.teams.find(team => team.id === values.teamId)?.cyclesEnabled ? values.cycleId : "" }),...(template?{templateId:template.id,templateVersion:template.version}:{})},
           ),
         },
       );
@@ -260,7 +262,7 @@ export function NewIssueForm() {
             <button
               className="new-issue-submit"
               type="submit"
-              disabled={submitting || templateLoading}
+              disabled={submitting || templateLoading || unavailableType}
             >
               {submitting
                 ? "Creating…"
@@ -346,10 +348,14 @@ export function NewIssueForm() {
               </select>
             </label>
             {values.mode === "issue" && availableTypes.length > 0 && (
-              <IssueTypePicker types={availableTypes} value={values.issueType}
+              <IssueTypePicker types={availableTypes} value={values.issueType} disabled={submitting}
                 onChange={issueType => setValues(current => ({ ...current, issueType }))} />
             )}
-            {values.mode === "issue" && availableTypes.length > 0 && teamConfiguration?.customFields.map(field => (
+            {unavailableType && <div>
+              <p role="status">This team’s issue types are unavailable. Remove the draft’s issue type to continue.</p>
+              <button type="button" onClick={() => setValues(current => ({ ...current, issueType: null }))}>Remove draft issue type</button>
+            </div>}
+            {values.mode === "issue" && teamConfiguration?.customFields.map(field => (
               <IssueFieldPicker key={field.id} field={field} value={values.customFields[field.id]}
                 required={requiredFields.includes(field.id)} disabled={submitting}
                 onChange={option => setValues(current => {

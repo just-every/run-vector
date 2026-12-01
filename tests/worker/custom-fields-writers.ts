@@ -6,6 +6,7 @@ import { origin } from './base-auth-fixture'
 import { json, refused, type Severity } from './custom-fields-journey'
 import { destination, finalBody, freshTarget, httpExport, stageArchive, targetCall } from './http-archive-fixture'
 import { resetLimits, type roleWorkspace } from './role-fixture'
+import type { IssueTypeSettings } from '../../src/core/features/custom-fields/issue-type-schema'
 
 type Workspace = Awaited<ReturnType<typeof roleWorkspace>>
 type Issue = { id: string; identifier: string; version: number }
@@ -77,7 +78,7 @@ export async function severityWriters(w: Workspace, severity: Severity, other: s
 }
 
 /** Definitions, options and issue values survive a native archive round-trip unchanged. */
-export async function severityArchive(w: Workspace, issueIds: string[]) {
+export async function severityArchive(w: Workspace, issueIds: string[], typedIssueId: string, typeSettings: IssueTypeSettings) {
   await resetLimits()
   const records = await httpExport(w.people.owner.call), cookie = await freshTarget()
   const job = await stageArchive(records, cookie)
@@ -89,4 +90,7 @@ export async function severityArchive(w: Workspace, issueIds: string[]) {
     expect(await rows(destination.ARCHIVE_TARGET_DB), table + ' restored').toEqual(await rows(env.DB))
   }
   for (const id of issueIds) expect(await fieldsOf(destination.ARCHIVE_TARGET_DB, id)).toEqual(await fieldsOf(env.DB, id))
+  const restored = destination.ARCHIVE_TARGET_DB
+  expect(await restored.prepare('SELECT issue_type FROM issues WHERE id=?').bind(typedIssueId).first('issue_type')).toBe('bug')
+  expect(await restored.prepare('SELECT issue_types_json FROM teams WHERE id=?').bind(w.team.id).first('issue_types_json')).toBe(JSON.stringify(typeSettings))
 }

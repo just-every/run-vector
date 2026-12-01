@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer'
+import { env } from 'cloudflare:workers'
 import { expect, it } from 'vitest'
 import { contractTitle } from '../contract-tags'
 import { json, severityOf } from './custom-fields-journey'
@@ -6,6 +7,7 @@ import { roleWorkspace, resetLimits } from './role-fixture'
 import type { ImportInput, ImportPreview } from '../../src/core/features/data/import/types'
 import type { ImportReport } from '../../src/core/features/data/import/report'
 import type { IssueListData } from '../../src/core/features/issues/list-schema'
+import { createUlid } from '../../src/core/shared/ids'
 
 it(contractTitle('ISSUE-021', 'team issue types require Severity, group the list and explicitly map Jira types'), async () => {
   const { team, people: { owner, member }, initial } = await roleWorkspace()
@@ -115,4 +117,26 @@ it(contractTitle('ISSUE-021', 'team issue types require Severity, group the list
   const undo = JSON.parse(moved.headers.get('x-vector-undo')!)
   await json(owner.call('/issues/undo', 'POST', { actionId: undo.actionId }))
   expect(await json(owner.call(issuePath))).toMatchObject({ team: { id: team.id }, issueType: 'bug', customFields: fields })
+
+  await resetLimits()
+  const foreign = (await json(owner.call('/settings/teams', 'POST', { name: 'Foreign fixture', identifierPrefix: 'FRTYPE' })))
+    .teams.find((entry: { name: string }) => entry.name === 'Foreign fixture')
+  const foreignPath = `/settings/teams/${foreign.id}/issue-types`
+  const foreignSettings = { enabled: true, types: expected.types.map(type => type.key === 'feature'
+    ? { ...type, name: 'Foreign feature name' } : type) }
+  await json(owner.call(foreignPath, 'PATCH', { expected, settings: foreignSettings }))
+  const foreignIssue = await json(create('Foreign typed issue', 'feature', undefined, foreign.id), 201)
+  const foreignWorkspace = createUlid(new Date())
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) VALUES(?,'Foreign workspace','UTC','now','now')").bind(foreignWorkspace),
+    env.DB.prepare('UPDATE teams SET workspace_id=? WHERE id=?').bind(foreignWorkspace, foreign.id),
+  ])
+  expect((await owner.call('/issues/' + foreignIssue.identifier)).status).toBe(404)
+  expect((await owner.call(foreignPath, 'PATCH', { expected: foreignSettings, settings: expected })).status).toBe(404)
+  const crossWorkspace = await json(owner.call('/issues?grouping=type')) as IssueListData
+  expect(crossWorkspace.issues.map(issue => issue.identifier)).not.toContain(foreignIssue.identifier)
+  expect(crossWorkspace.allGroups.map(group => group.name)).not.toContain('Foreign feature name')
+  const foreignReview = await preview({ ...completeInput, defaults: { team: foreign.id } })
+  expect(foreignReview.ready).toBe(false)
+  expect(foreignReview.errors).toContainEqual(expect.objectContaining({ field: 'team', code: 'invalid_field' }))
 }, 120_000)

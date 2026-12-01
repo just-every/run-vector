@@ -33,6 +33,7 @@ import {dependencyInputSchema} from '../../src/core/features/dependencies/input'
 import {moveManualOrderSchema} from '../../src/core/features/manual-order/schema';
 import {importInputSchema,importApplySchema} from '../../src/core/features/data/import/input';
 import {roadmapChange} from '../../src/core/features/roadmap/schema';
+import {updateIssueTypeSettings} from '../../src/core/features/custom-fields/issue-type-schema';
 
 type Workspace=Awaited<ReturnType<typeof roleWorkspace>>;
 type Surface='native'|'bearer';
@@ -225,6 +226,10 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
   const teamField=fieldTeam.customFields.find((row:any)=>row.name==='synthetic-vector-31130');
   native('POST','/settings/teams/:id/custom-fields',{name:'synthetic-vector-31132',type:'single_select',options:[{name:'synthetic-vector-31133'}]},tp);
   native('PATCH','/settings/teams/:id/custom-fields/:fieldId',{expectedVersion:teamField.version,name:'synthetic-vector-31134'},{...tp,fieldId:teamField.id});
+  const expectedIssueTypes = w.team.issueTypes;
+  native('PATCH','/settings/teams/:id/issue-types',updateIssueTypeSettings.parse({
+   expected:expectedIssueTypes,settings:{...expectedIssueTypes,enabled:true},
+  }),tp);
   native('POST','/settings/teams/:id/statuses',{name:'synthetic-vector-31046',category:'started'},tp);native('PUT','/settings/teams/:id/statuses/order',{statusIds:workflow.map((row:any)=>row.id)},tp);native('PATCH','/settings/teams/:id/statuses/:statusId',{name:'synthetic-vector-31047'},{...tp,statusId:workflowStatus.id});native('DELETE','/settings/teams/:id/statuses/:statusId',{destinationStatusId:w.team.statuses.find(row=>row.category==='unstarted')!.id},{...tp,statusId:workflowStatus.id});
   both('POST','/issues','/issues',{title:'synthetic-vector-31048',teamId:w.team.id,projectId:project.id,labelIds:[label.id]});both('PATCH','/issues/:identifier','/issues/:identifier',{expectedVersion:current.version,title:'synthetic-vector-31049',labelIds:[otherLabel.id]},ip);
   for(const method of ['POST','DELETE'] as const){const target=method==='POST'?newRelatedNow:relatedNow;native(method,'/issues/:identifier/dependencies',dependencyInputSchema.parse({expectedVersion:current.version,relatedIdentifier:target.identifier,relatedVersion:target.version,direction:'related'}),ip);}
