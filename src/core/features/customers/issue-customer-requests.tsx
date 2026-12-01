@@ -10,13 +10,27 @@ import {
   maxAnnualRevenue,
 } from "./schema";
 
-export function IssueCustomerRequests({ identifier, writable, onChanged }: {
+type Props = {
   identifier: string;
   writable: boolean;
   onChanged: () => void;
-}) {
+};
+
+export function IssueCustomerRequests(props: Props) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <details className="secondary-section" onToggle={event => {
+      if (event.currentTarget.open) setOpened(true);
+    }}>
+      <summary>Customer requests</summary>
+      {opened && <CustomerRequestsContent {...props} />}
+    </details>
+  );
+}
+
+function CustomerRequestsContent({ identifier, writable, onChanged }: Props) {
   const url = `/api/issues/${identifier}/customer-requests`;
-  const resource = useApiResource(url, issueCustomerRequestsSchema);
+  const resource = useApiResource(url, issueCustomerRequestsSchema, undefined, { abortPendingOnDispose: false });
   const hydrated = useHydrated();
   const [customerId, setCustomerId] = useState("");
   const [body, setBody] = useState("");
@@ -53,8 +67,7 @@ export function IssueCustomerRequests({ identifier, writable, onChanged }: {
   }
 
   return (
-    <details className="secondary-section">
-      <summary>Customer requests{resource.data ? ` · ${resource.data.requests.length}` : ""}</summary>
+    <>
       {resource.error && <p role="alert">Could not load customer requests. <button onClick={resource.reload}>Retry</button></p>}
       {resource.loading && !resource.data && <p role="status">Loading customer requests…</p>}
       {resource.data && (
@@ -75,7 +88,7 @@ export function IssueCustomerRequests({ identifier, writable, onChanged }: {
             <fieldset disabled={saving || !hydrated}>
               <legend>Add customer request</legend>
               <label>Customer
-                <select value={customerId} onChange={event => setCustomerId(event.target.value)}>
+                <select aria-label="Customer" value={customerId} onChange={event => setCustomerId(event.target.value)}>
                   <option value="">New customer</option>
                   {resource.data.customers.map(customer => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
                 </select>
@@ -83,7 +96,7 @@ export function IssueCustomerRequests({ identifier, writable, onChanged }: {
               {!customerId && <>
                 <label>Customer name <input name="name" required maxLength={120} /></label>
                 <label>Customer tier
-                  <select name="tier" defaultValue="starter">
+                  <select aria-label="Customer tier" name="tier" defaultValue="starter">
                     {customerTiers.map(tier => <option key={tier} value={tier}>{customerTierNames[tier]}</option>)}
                   </select>
                 </label>
@@ -98,6 +111,6 @@ export function IssueCustomerRequests({ identifier, writable, onChanged }: {
           </form>}
         </>
       )}
-    </details>
+    </>
   );
 }
