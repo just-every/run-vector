@@ -8,13 +8,14 @@ import {
   issueListQuerySchema,
   type IssueListQuery,
 } from "../issues/list-schema";
-import { createViewSchema, updateViewSchema, type SavedView } from "./schema";
+import { savedViewSchema, type createViewSchema, type updateViewSchema, type SavedView } from "./schema";
 import { ViewError, viewContext, writeViewState } from "./repository";
 
 type ViewRow = {
   id: string;
   name: string;
   owner_operator_id: string;
+  surface: string;
   is_shared: number;
   layout: "list" | "board";
   filters_json: string;
@@ -22,21 +23,27 @@ type ViewRow = {
   grouping: string;
 };
 function viewDto(row: ViewRow): SavedView {
-  return {
+  const metadata = {
     id: row.id,
     name: row.name,
     ownerOperatorId: row.owner_operator_id,
     isShared: row.is_shared === 1,
+  };
+  const query = { ...JSON.parse(row.filters_json), sort: row.sort };
+  if (row.surface === "projects") {
+    return savedViewSchema.parse({ ...metadata, surface: "projects", layout: row.layout, query });
+  }
+  return {
+    ...metadata,
     layout: row.layout,
     query: issueListQuerySchema.parse({
-      ...JSON.parse(row.filters_json),
-      sort: row.sort,
+      ...query,
       grouping: row.grouping,
       offset: 0,
     }),
   };
 }
-function filters(query: IssueListQuery) {
+function issueFilters(query: IssueListQuery) {
   const {
     sort: _sort,
     grouping: _grouping,
@@ -45,6 +52,13 @@ function filters(query: IssueListQuery) {
     ...filter
   } = query;
   return JSON.stringify(filter);
+}
+function storedControls(view: z.output<typeof createViewSchema>) {
+  if (view.surface === "projects") {
+    const { sort, ...filters } = view.query;
+    return { filters: JSON.stringify(filters), sort, grouping: "none" };
+  }
+  return { filters: issueFilters(view.query), sort: view.query.sort, grouping: view.query.grouping };
 }
 async function requireVisibleViews(
   db: D1Database,
@@ -93,6 +107,12 @@ export async function getView(db: D1Database, actor: string, id: string) {
   await requireVisibleViews(db, actor, access.workspace_id, [id]);
   return viewDto(row);
 }
+export async function getIssueView(db: D1Database, actor: string, id: string) {
+  const view = await getView(db, actor, id);
+  if (view.surface === "projects")
+    throw new ViewError("not_found", "The view is unavailable.", 404);
+  return view;
+}
 export async function createView(
   db: D1Database,
   actor: string,
@@ -102,10 +122,11 @@ export async function createView(
   const ctx = await viewContext(db, actor),
     id = createUlid(new Date(ctx.at));
   await requireGuestViewScope(ctx.db,actor,input.query);
+  const { filters, sort, grouping } = storedControls(input);
   const insert = ctx.db
     .prepare(
       `INSERT INTO saved_views(id,workspace_id,owner_operator_id,name,surface,is_shared,filters_json,sort,grouping,layout,created_at,updated_at)
- SELECT ?,?,?,?,'issues',?,?,?,?,?,?,? WHERE (SELECT count(*) FROM saved_views WHERE owner_operator_id=?)<?
+ SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM saved_views WHERE owner_operator_id=?)<?
  AND (? IS NULL OR EXISTS(SELECT 1 FROM saved_views source WHERE source.id=? AND source.workspace_id=? AND (source.owner_operator_id=? OR source.is_shared=1)))`,
     )
     .bind(
@@ -113,10 +134,11 @@ export async function createView(
       ctx.workspace,
       actor,
       input.name,
+      input.surface ?? "issues",
       Number(input.isShared),
-      filters(input.query),
-      input.query.sort,
-      input.query.grouping,
+      filters,
+      sort,
+      grouping,
       input.layout,
       ctx.at,
       ctx.at,
@@ -156,7 +178,12 @@ export async function updateView(
       "Only the owner can change this shared view.",
       403,
     );
-  if (input.query) await requireGuestViewScope(ctx.db,actor,input.query);
+  const next = savedViewSchema.parse({
+    ...old,
+    layout: input.layout ?? old.layout,
+    query: input.query === undefined ? old.query : input.query,
+  });
+  if (input.query !== undefined) await requireGuestViewScope(ctx.db, actor, next.query);
   const assignments: string[] = [],
     values: (string | number)[] = [];
   if (input.name !== undefined) {
@@ -169,11 +196,12 @@ export async function updateView(
   }
   if (input.layout !== undefined) {
     assignments.push("layout=?");
-    values.push(input.layout);
+    values.push(next.layout);
   }
   if (input.query !== undefined) {
+    const { filters, sort, grouping } = storedControls(next);
     assignments.push("filters_json=?", "sort=?", "grouping=?");
-    values.push(filters(input.query), input.query.sort, input.query.grouping);
+    values.push(filters, sort, grouping);
   }
   await writeViewState(ctx, [
     ctx.db
@@ -214,10 +242,9 @@ export async function duplicateView(
     db,
     actor,
     {
+      ...source,
       name,
       isShared: false,
-      layout: source.layout,
-      query: source.query,
     },
     id,
   );

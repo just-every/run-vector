@@ -7,6 +7,7 @@ import {
   useApiResource,
 } from "../../../app/api-client";
 import type { IssueListQuery } from "../../issues/list-schema";
+import type { ProjectViewQuery } from "../../projects/portfolio-query";
 import { savedViewSchema, type SavedView } from "../schema";
 import {
   savedViewsSchema,
@@ -15,6 +16,15 @@ import {
   useSavedViewNavigation,
 } from "./saved-view-resource";
 export { savedViewsSchema } from "./saved-view-resource";
+type ViewControls =
+  | { surface?: "issues"; layout: "list" | "board"; query: IssueListQuery }
+  | { surface: "projects"; layout: "list"; query: ProjectViewQuery };
+
+function viewControls(controls: ViewControls) {
+  return controls.surface === "projects"
+    ? controls
+    : { ...controls, query: { ...controls.query, offset: 0 } };
+}
 // Read once while the form is open: a receipt-subscribed reader here would re-read on Create
 // and be cut off by the navigation to the new view.
 function ViewLimit({ limit, ownerId }: { limit: number; ownerId: string }) {
@@ -23,15 +33,13 @@ function ViewLimit({ limit, ownerId }: { limit: number; ownerId: string }) {
   return owned !== undefined && owned >= limit - 5 ? <> {owned} of {limit} saved views used.</> : null;
 }
 export function SaveView({
-  query,
-  layout,
+  controls,
   canShare,
   limit,
   ownerId,
   onCreated,
 }: {
-  query: IssueListQuery;
-  layout: "list" | "board";
+  controls: ViewControls;
   canShare:boolean;
   limit?: number;
   ownerId?: string;
@@ -53,8 +61,7 @@ export function SaveView({
         body: JSON.stringify({
           name,
           isShared: shared,
-          layout,
-          query: { ...query, offset: 0 },
+          ...viewControls(controls),
         }),
       });
       if (publishReceipt(view, "created")) onCreated(view.id);
@@ -110,14 +117,12 @@ export function SavedViewActions({
   view,
   operatorId,
   canShare,
-  query,
-  layout,
+  controls,
 }: {
   view: SavedView;
   operatorId: string;
   canShare:boolean;
-  query: IssueListQuery;
-  layout: "list" | "board";
+  controls: ViewControls;
 }) {
   const navigate = useNavigate();
   const publishReceipt = useSavedViewReceiptPublisher();
@@ -150,7 +155,7 @@ export function SavedViewActions({
           });
         }
         denyReceipt(view.id, null);
-        void navigate({ to: "/app/issues" });
+        void navigate({ to: view.surface === "projects" ? "/app/projects" : "/app/issues" });
         return;
       }
       const receipt = await fetchJson(
@@ -167,8 +172,8 @@ export function SavedViewActions({
                 : {
                     name,
                     isShared: shared,
-                    query: { ...query, offset: 0 },
-                    layout,
+                    query: viewControls(controls).query,
+                    layout: controls.layout,
                   },
           ),
         },
@@ -251,7 +256,7 @@ export function SavedViewActions({
         {owner &&
           (deleteReady ? (
             <>
-              <span>Delete “{view.name}”? Issues stay unchanged.</span>
+              <span>Delete “{view.name}”?{view.surface !== "projects" && " Issues stay unchanged."}</span>
               <button disabled={busy} onClick={() => void mutate("delete")}>
                 Confirm delete
               </button>

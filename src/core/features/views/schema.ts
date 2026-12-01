@@ -1,32 +1,43 @@
 import { z } from "zod";
 import { issueListQuerySchema } from "../issues/list-schema";
+import { projectViewQuery } from "../projects/portfolio-query";
 
 export const viewIdSchema = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/);
 const name = z.string().trim().min(1).max(120);
 const layout = z.enum(["list", "board"]);
-export const savedViewSchema = z.object({
+const viewMetadata = z.object({
   id: viewIdSchema,
   name: z.string().min(1),
   ownerOperatorId: viewIdSchema,
   isShared: z.boolean(),
+});
+const issueControls = z.object({
+  surface: z.literal("issues").optional(),
   layout,
   query: issueListQuerySchema,
 });
+const projectControls = z.object({
+  surface: z.literal("projects"),
+  layout: z.literal("list"),
+  query: projectViewQuery,
+});
+export const savedViewSchema = z.union([
+  viewMetadata.extend(issueControls.shape),
+  viewMetadata.extend(projectControls.shape),
+]);
 export type SavedView = z.output<typeof savedViewSchema>;
-export const createViewSchema = z
-  .object({
-    name,
-    isShared: z.boolean().default(false),
-    layout: layout.default("list"),
-    query: issueListQuerySchema,
-  })
-  .strict();
+export type ProjectSavedView = Extract<SavedView, { surface: "projects" }>;
+const createMetadata = { name, isShared: z.boolean().default(false) };
+export const createViewSchema = z.union([
+  z.strictObject({ ...createMetadata, ...issueControls.shape, layout: layout.default("list") }),
+  z.strictObject({ ...createMetadata, ...projectControls.shape, layout: projectControls.shape.layout.default("list") }),
+]);
 export const updateViewSchema = z
   .object({
     name: name.optional(),
     isShared: z.boolean().optional(),
     layout: layout.optional(),
-    query: issueListQuerySchema.optional(),
+    query: z.json().optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0);

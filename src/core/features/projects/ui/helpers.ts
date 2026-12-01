@@ -1,14 +1,9 @@
 import type { ProjectHealthData, ProjectSummaryData } from './data'
 
-export type PortfolioFilters = {
-  lifecycle: string
-  health: 'all' | Exclude<ProjectHealthData, 'none'>
+import type { ProjectViewQuery } from '../portfolio-query'
+
+export type PortfolioFilters = Omit<ProjectViewQuery, 'includeArchived' | 'sort'> & {
   includeArchived: boolean
-  label: string
-  lead: string
-  team: string
-  targetFrom: string
-  targetTo: string
 }
 
 export const defaultPortfolioFilters: PortfolioFilters = {
@@ -20,24 +15,6 @@ export const defaultPortfolioFilters: PortfolioFilters = {
   team: 'all',
   targetFrom: '',
   targetTo: '',
-}
-
-export function filterProjects(
-  projects: ProjectSummaryData[],
-  filters: Pick<PortfolioFilters, 'lifecycle' | 'health' | 'label' | 'lead' | 'team' | 'targetFrom' | 'targetTo'>,
-  sort = 'newest',
-) {
-  return projects.filter(
-    (project) =>
-      (filters.lifecycle === 'all' ||
-        project.lifecycle === filters.lifecycle) &&
-      (filters.health === 'all' || project.health === filters.health) &&
-      (filters.label === 'all' || project.labels.some(label=>label.id===filters.label)) &&
-      (filters.lead === 'all' || project.lead.id===filters.lead) &&
-      (filters.team === 'all' || project.teamIds.includes(filters.team)) &&
-      (!filters.targetFrom || (project.targetDate !== null && project.targetDate >= filters.targetFrom)) &&
-      (!filters.targetTo || (project.targetDate !== null && project.targetDate <= filters.targetTo)),
-  ).sort((a,b)=>(sort==='priority' ? ['urgent','high','medium','low','none'].indexOf(a.priority)-['urgent','high','medium','low','none'].indexOf(b.priority) : 0)||a.name.localeCompare(b.name)||a.id.localeCompare(b.id))
 }
 
 export function portfolioMetrics(projects: ProjectSummaryData[]) {

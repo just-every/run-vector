@@ -196,8 +196,7 @@ export function IssueListView({
             (onCreateView && options && options.operator.role !== "viewer" && (
               <SaveView
                 canShare={!!options && options.operator.role !== "guest"}
-                query={query}
-                layout={layout}
+                controls={{ query, layout }}
                 limit={options?.savedViewsPerOperator}
                 ownerId={options?.operator.id}
                 onCreated={onCreateView}

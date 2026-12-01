@@ -18,7 +18,7 @@ type SearchResult = {
   documents: {id:string;title:string}[];
   issues: { id: string; identifier: string; title: string }[];
   projects: { id: string; name: string }[];
-  savedViews: { id: string; name: string; isShared: boolean }[];
+  savedViews: { id: string; name: string; isShared: boolean; surface?: "projects" }[];
 };
 
 // Treat every Unicode word as literal input, never as FTS syntax. Prefix matching
@@ -105,8 +105,11 @@ export async function searchWorkspace(
           AND (?=1 OR p.archived_at IS NULL)
         ORDER BY f.rank,p.name,p.id LIMIT ${SEARCH_RESULT_LIMIT}
       )) AS projects,
-      (SELECT json_group_array(json_object('id',id,'name',name,'isShared',json(CASE WHEN is_shared=1 THEN 'true' ELSE 'false' END))) FROM (
-        SELECT v.id,v.name,v.is_shared FROM search_views f JOIN saved_views v ON v.id=f.id
+      (SELECT json_group_array(json_patch(
+        json_object('id',id,'name',name,'isShared',json(CASE WHEN is_shared=1 THEN 'true' ELSE 'false' END)),
+        CASE WHEN surface='projects' THEN '{"surface":"projects"}' ELSE '{}' END
+      )) FROM (
+        SELECT v.id,v.name,v.is_shared,v.surface FROM search_views f JOIN saved_views v ON v.id=f.id
         WHERE search_views MATCH ? AND v.workspace_id=actor.workspace_id
           AND (v.is_shared=1 OR v.owner_operator_id=actor.id)
         ORDER BY f.rank,v.name,v.id LIMIT ${SEARCH_RESULT_LIMIT}

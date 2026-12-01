@@ -10,6 +10,7 @@ import { requestLedger } from './core-request-ledger.mjs';
 import { invitationConfirmationLedger } from './core-confirmation-budget.mjs';
 import { intakePolicyJourney } from './core-intake-policy-journey.mjs';
 import { projectMembershipJourney } from './core-project-membership-journey.mjs';
+import { projectViewJourney } from './core-project-view-journey.mjs';
 import { currentDisjointJourney } from './core-current-disjoint-journey.mjs';
 import { currentRecentlyDoneJourney } from './core-current-recently-done-journey.mjs';
 import { currentNextJourney } from './core-current-next-journey.mjs';
@@ -796,6 +797,7 @@ try {
   // Planning keeps the complete agent-role matrix without increasing its timeout.
   // Current runs this journey in the fresh projects child below, exactly once.
   if (['all', 'projects'].includes(journeyGroup)) {
+  await projectViewJourney({ page, context, base, state, sql, record });
   await withInvitedOperator(page, context, base, state, () => projectMembershipJourney(page, context, base, async (id, name, currentPage) => {
     await currentPage.screenshot({ path: evidence + '/' + name + '.png', fullPage: true });
     record(id, name);

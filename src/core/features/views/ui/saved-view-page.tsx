@@ -17,32 +17,13 @@ import {
 import { useSavedViewResource } from "./saved-view-resource";
 import { SavedViewActions } from "./saved-views";
 import type { IssueListQuery } from "../../issues/list-schema";
+import { SavedProjectPortfolio } from "../../projects/ui/projects-workspace";
+import type { ProjectSavedView, SavedView } from "../schema";
+
 export function SavedViewPage() {
   const { viewId } = useParams({ from: "/app/views/$viewId" });
-  const navigate = useNavigate();
-  const detail = useMatch({
-    from: "/app/views/$viewId/$identifier",
-    shouldThrow: false,
-  });
-  const opened = detail?.params.identifier ?? null;
-  const resource = useSavedViewResource(viewId),
-    options = useApiResource("/api/options", workspaceOptionsSchema);
-  const [local, setLocal] = useState<{
-    id: string;
-    query: IssueListQuery;
-    layout: "list" | "board";
-  } | null>(null);
-  const unavailable = isUnavailableResourceError(resource.error);
-  const view = unavailable ? null : resource.data;
-  // Metadata-only receipts preserve unsaved controls. A changed stored query
-  // or layout, a new view identity, or a denial reconciles the local draft.
-  const storedControls = view
-    ? JSON.stringify({ query: view.query, layout: view.layout })
-    : null;
-  useEffect(() => {
-    if (view) setLocal({ id: view.id, query: view.query, layout: view.layout });
-    else if (unavailable) setLocal(null);
-  }, [view?.id, storedControls, unavailable]);
+  const resource = useSavedViewResource(viewId);
+  const view = isUnavailableResourceError(resource.error) ? null : resource.data;
   if (isMissingResourceError(resource.error))
     return <MissingResource kind="saved view" back="/app/views" list="saved views" />;
   if (!view && resource.error)
@@ -54,6 +35,31 @@ export function SavedViewPage() {
         <p>Loading saved view…</p>
       </main>
     );
+  return view.surface === "projects"
+    ? <SavedProjectPortfolio key={view.id} view={view} />
+    : <SavedIssueView key={view.id} view={view} />;
+}
+
+function SavedIssueView({ view }: { view: Exclude<SavedView, ProjectSavedView> }) {
+  const viewId = view.id;
+  const navigate = useNavigate();
+  const detail = useMatch({
+    from: "/app/views/$viewId/$identifier",
+    shouldThrow: false,
+  });
+  const opened = detail?.params.identifier ?? null;
+  const options = useApiResource("/api/options", workspaceOptionsSchema);
+  const [local, setLocal] = useState<{
+    id: string;
+    query: IssueListQuery;
+    layout: "list" | "board";
+  } | null>(null);
+  // Metadata-only receipts preserve unsaved controls. A changed stored query
+  // or layout reconciles the local draft.
+  const storedControls = JSON.stringify({ query: view.query, layout: view.layout });
+  useEffect(() => {
+    setLocal({ id: view.id, query: view.query, layout: view.layout });
+  }, [view.id, storedControls]);
   const query = local?.id === view.id ? local.query : view.query,
     layout = local?.id === view.id ? local.layout : view.layout;
   return (
@@ -113,8 +119,7 @@ export function SavedViewPage() {
                 view={view}
                 operatorId={options.data.operator.id}
                 canShare={options.data.operator.role !== "guest"}
-                query={{ ...query, orderView: view.id }}
-                layout={layout}
+                controls={{ query: { ...query, orderView: view.id }, layout }}
               />
             )}
           </>

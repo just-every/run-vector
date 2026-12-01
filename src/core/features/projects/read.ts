@@ -10,6 +10,7 @@ import { readProjectForecast } from '../project-forecasts/read';
 import { visibilityDatabase } from '../roles/visibility-database';
 
 export async function projectPortfolio(db:D1Database, actor:string, query:ProjectPortfolioQuery) {
+  db=visibilityDatabase(db,actor);
   const access=await settingsActor(db,actor);
   const snapshot=await loadWorkspaceSnapshot(db);
   snapshot.projects=snapshot.projects.filter(project=>project.workspaceId===access.workspace_id);

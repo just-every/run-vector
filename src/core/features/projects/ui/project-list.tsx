@@ -1,4 +1,5 @@
 import { useDateFormat } from "../../../shared/date-format";
+import type { ReactNode } from "react";
 import {ProjectTemplateLauncher} from '../../project-templates/controls';
 import { ProjectAppearance } from "./project-appearance";
 import type { Administration } from "../../administration/schema";
@@ -6,6 +7,7 @@ import "./project-rows.css";
 import { useHydrated } from "../../../app/initial-resources";
 import { Link } from "@tanstack/react-router";
 import type { PortfolioFilters } from "./helpers";
+import type { ProjectViewQuery } from "../portfolio-query";
 import {
   ListPreferenceControls,
   type ListPreferenceControlsProps,
@@ -24,10 +26,11 @@ type ProjectListProps = {
   lifecycleOptions: string[];
   administration: Administration;
   onChanged: () => void;
-  sort: string;
-  onSortChange: (sort: string) => void;
+  sort: ProjectViewQuery["sort"];
+  onSortChange: (sort: ProjectViewQuery["sort"]) => void;
   onFiltersChange: (filters: PortfolioFilters) => void;
-  preferenceControls: ListPreferenceControlsProps;
+  preferenceControls?: ListPreferenceControlsProps;
+  viewActions?: ReactNode;
 };
 
 export function ProjectList({
@@ -41,11 +44,12 @@ export function ProjectList({
   onSortChange,
   onFiltersChange,
   preferenceControls,
+  viewActions,
 }: ProjectListProps) {
-  const ready = useHydrated() && preferenceControls.ready;
+  const ready = useHydrated() && (preferenceControls?.ready ?? true);
   return (
     <>
-      {!["guest","viewer"].includes(administration.viewer.role) && <ProjectTemplateLauncher onChanged={onChanged} />}
+      {preferenceControls && !["guest","viewer"].includes(administration.viewer.role) && <ProjectTemplateLauncher onChanged={onChanged} />}
       <div className="project-filters" aria-label="Filter project portfolio">
         <label>
           Lifecycle
@@ -54,7 +58,7 @@ export function ProjectList({
             disabled={!ready}
             value={filters.lifecycle}
             onChange={(event) =>
-              onFiltersChange({ ...filters, lifecycle: event.target.value })
+              onFiltersChange({ ...filters, lifecycle: event.target.value as PortfolioFilters["lifecycle"] })
             }
           >
             <option value="all">All lifecycles</option>
@@ -86,7 +90,10 @@ export function ProjectList({
           </select>
         </label>
         <label>Project lead<select aria-label="Filter project lead" disabled={!ready} value={filters.lead} onChange={event=>onFiltersChange({...filters,lead:event.target.value})}>
-          <option value="all">All leads</option>{administration.operators.map(operator=><option key={operator.id} value={operator.id}>{operator.name}</option>)}
+          <option value="all">All leads</option>
+          {filters.lead !== "all" && !administration.operators.some(operator => operator.id === filters.lead) &&
+            <option value={filters.lead}>Unavailable lead</option>}
+          {administration.operators.map(operator=><option key={operator.id} value={operator.id}>{operator.name}</option>)}
         </select></label>
         <label>Contributing team<select aria-label="Contributing team" disabled={!ready} value={filters.team} onChange={event=>onFiltersChange({...filters,team:event.target.value})}>
           <option value="all">All teams</option>{administration.teams.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}
@@ -96,11 +103,12 @@ export function ProjectList({
         <label>Project label<select aria-label="Project label" disabled={!ready} value={filters.label} onChange={event=>onFiltersChange({...filters,label:event.target.value})}>
           <option value="all">All project labels</option>{administration.labels.filter(label=>label.projectsEnabled).map(label=><option key={label.id} value={label.id}>{label.name}</option>)}
         </select></label>
-        <label>Sort projects<select aria-label="Sort projects" disabled={!ready} value={sort} onChange={event=>onSortChange(event.target.value)}><option value="newest">Name</option><option value="priority">Priority</option></select></label>
-        <ListPreferenceControls {...preferenceControls} ready={ready} />
+        <label>Sort projects<select aria-label="Sort projects" disabled={!ready} value={sort} onChange={event=>onSortChange(event.target.value as ProjectViewQuery["sort"])}><option value="newest">Name</option><option value="priority">Priority</option></select></label>
+        {preferenceControls && <ListPreferenceControls {...preferenceControls} ready={ready} />}
       </div>
+      {viewActions}
       <section className="project-list" aria-label="Projects">
-        {!hasProjects ? (
+        {preferenceControls && !hasProjects ? (
           <div className="projects-empty">
             <h2>{["guest","viewer"].includes(administration.viewer.role) ? "No visible projects" : "Create your first project"}</h2>
             {!["guest","viewer"].includes(administration.viewer.role) && <p>Choose New project to start planning your work.</p>}

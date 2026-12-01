@@ -1,5 +1,5 @@
 import { browseActor } from "../issues/browse-access";
-import { getView } from "../views/service";
+import { getIssueView } from "../views/service";
 import type { ManualOrderScope } from "./schema";
 import { unavailable } from "./errors";
 export type Scope = {
@@ -18,7 +18,7 @@ export async function resolveScope(
   const access = await browseActor(db, actor);
   let team = input.teamId;
   if (input.viewId) {
-    const view = await getView(db, actor, input.viewId);
+    const view = await getIssueView(db, actor, input.viewId);
     if (view.query.team !== "all") {
       if (team && team !== view.query.team) throw unavailable();
       team = view.query.team;
@@ -67,7 +67,7 @@ export function visibility(scope: Scope, actor: string) {
     values.push(scope.team, scope.workspace);
   }
   if (scope.view) {
-    clauses.push(`EXISTS(SELECT 1 FROM saved_views WHERE id=? AND workspace_id=? AND (owner_operator_id=? OR is_shared=1)
+    clauses.push(`EXISTS(SELECT 1 FROM saved_views WHERE surface<>'projects' AND id=? AND workspace_id=? AND (owner_operator_id=? OR is_shared=1)
       AND COALESCE(json_extract(filters_json,'$.team'),'all')=?)`);
     values.push(scope.view, scope.workspace, actor, scope.team ?? "all");
   }

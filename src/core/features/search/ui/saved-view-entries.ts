@@ -12,7 +12,7 @@ export function savedViewPaletteEntries(
     id: `view:${view.id}`,
     group: "Saved views",
     title: view.name,
-    detail: view.isShared ? "Shared saved view" : "Private saved view",
+    detail: `${view.isShared ? "Shared" : "Private"} ${view.surface === "projects" ? "project view" : "saved view"}`,
     destination: "/app/views/$viewId",
     params: { viewId: view.id },
   }));

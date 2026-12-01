@@ -1,13 +1,17 @@
 import { useHydrated } from "../../../app/initial-resources";
 import { useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useApiResource } from "../../../app/api-client";
 import type { ListPreferenceControlsProps } from "../../views/ui/list-preference-controls";
 import { useListPreferences } from "../../views/ui/use-list-preferences";
+import { SaveView, SavedViewActions } from "../../views/ui/saved-views";
+import type { ProjectSavedView } from "../../views/schema";
+import { selectPortfolio, type ProjectViewQuery } from "../portfolio-query";
 import { projectPortfolioSchema } from "./data";
 import {
   defaultPortfolioFilters,
-  filterProjects,
   portfolioMetrics,
+  type PortfolioFilters,
 } from "./helpers";
 import { administrationSchema } from "../../administration/schema";
 import { decide } from "../../roles/policy";
@@ -15,21 +19,12 @@ import { ProjectCreate } from "./project-administration";
 import { ProjectList } from "./project-list";
 
 export function ProjectsWorkspace() {
-  const hydrated = useHydrated();
-  const [creating, setCreating] = useState(false);
-  const createTrigger = useRef<HTMLButtonElement>(null);
-  const closeCreate = () => {
-    setCreating(false);
-    createTrigger.current?.focus();
-  };
   const preferences = useListPreferences("projects", {
     filters: defaultPortfolioFilters,
-    sort: "newest" as string,
+    sort: "newest" as ProjectViewQuery["sort"],
     grouping: "none",
   });
-  const filters = preferences.filters;
-  const includeArchived = filters.includeArchived;
-  const preferenceControls: ListPreferenceControlsProps = {
+  const preferenceControls = {
     ready: preferences.ready,
     loading: preferences.loading,
     saving: preferences.saving,
@@ -39,13 +34,62 @@ export function ProjectsWorkspace() {
     onRetrySave: preferences.retrySave,
     onReset: preferences.reset,
   };
+  return <ProjectPortfolio
+    filters={preferences.filters}
+    sort={preferences.sort}
+    onFiltersChange={filters => preferences.update({ filters })}
+    onSortChange={sort => preferences.update({ sort })}
+    preferenceControls={preferenceControls}
+  />;
+}
+
+export function SavedProjectPortfolio({ view }: { view: ProjectSavedView }) {
+  const signature = JSON.stringify(view.query);
+  const [draft, setDraft] = useState<{ signature: string; query: ProjectViewQuery }>();
+  const { includeArchived, sort, ...filters } = draft?.signature === signature ? draft.query : view.query;
+  const update = (next: PortfolioFilters, sort: ProjectViewQuery["sort"]) => setDraft({
+    signature,
+    query: { ...next, includeArchived: next.includeArchived ? "true" : "false", sort },
+  });
+  const visibleFilters = { ...filters, includeArchived: includeArchived === "true" };
+  return <ProjectPortfolio
+    view={view}
+    filters={visibleFilters}
+    sort={sort}
+    onFiltersChange={next => update(next, sort)}
+    onSortChange={next => update(visibleFilters, next)}
+  />;
+}
+
+function ProjectPortfolio({
+  view, filters, sort, onFiltersChange, onSortChange, preferenceControls,
+}: {
+  view?: ProjectSavedView;
+  filters: PortfolioFilters;
+  sort: ProjectViewQuery["sort"];
+  onFiltersChange: (filters: PortfolioFilters) => void;
+  onSortChange: (sort: ProjectViewQuery["sort"]) => void;
+  preferenceControls?: ListPreferenceControlsProps;
+}) {
+  const hydrated = useHydrated();
+  const navigate = useNavigate();
+  const [creating, setCreating] = useState(false);
+  const createTrigger = useRef<HTMLButtonElement>(null);
+  const closeCreate = () => {
+    setCreating(false);
+    createTrigger.current?.focus();
+  };
+  const includeArchived = filters.includeArchived;
+  const pollMs = view ? 10_000 : undefined;
   const administration = useApiResource(
     "/api/metadata",
     administrationSchema,
+    pollMs,
   );
   const portfolio = useApiResource(
     `/api/projects${includeArchived ? "?includeArchived=true" : ""}`,
     projectPortfolioSchema,
+    pollMs,
   );
   const changed = () => {
     administration.reload();
@@ -87,18 +131,30 @@ export function ProjectsWorkspace() {
         </button>
       </main>
     );
-  const canCreate = decide({role:administration.data.viewer.role, memberInvites:false,teams:new Map()}, {row:"projects.write"}) === "allow";
-  const projects = filterProjects(portfolio.data.projects, filters, preferences.sort);
+  const { id: operatorId, role } = administration.data.viewer;
+  const actor = { role, memberInvites: false, teams: new Map() };
+  const canCreate = !view && decide(actor, { row: "projects.write" }) === "allow";
+  const canShare = decide(actor, { row: "views.share" }) === "allow";
+  const canSave = decide(actor, { row: "views.private" }) === "allow";
+  const controls = {
+    surface: "projects",
+    layout: "list",
+    query: { ...filters, includeArchived: includeArchived ? "true" : "false", sort },
+  } as const;
+  const projects = selectPortfolio(portfolio.data.projects, controls.query);
   const metrics = portfolioMetrics(projects);
   const lifecycleOptions = [
-    ...new Set(portfolio.data.projects.map((project) => project.lifecycle)),
+    ...new Set([
+      ...portfolio.data.projects.map((project) => project.lifecycle),
+      ...(filters.lifecycle === "all" ? [] : [filters.lifecycle]),
+    ]),
   ].sort();
   return (
     <main className="projects-workspace" aria-labelledby="projects-title">
       <header className="projects-header">
         <div>
           <p className="stream-overline">Portfolio</p>
-          <h1 id="projects-title">Projects</h1>
+          <h1 id="projects-title">{view?.name ?? "Projects"}</h1>
         </div>
         {canCreate && <button
           ref={createTrigger}
@@ -137,12 +193,8 @@ export function ProjectsWorkspace() {
         <input
           type="checkbox"
           checked={includeArchived}
-          disabled={!hydrated || !preferences.ready}
-          onChange={(event) =>
-            preferences.update({
-              filters: { ...filters, includeArchived: event.target.checked },
-            })
-          }
+          disabled={!hydrated || preferenceControls?.ready === false}
+          onChange={(event) => onFiltersChange({ ...filters, includeArchived: event.target.checked })}
         />{" "}
         Include archived projects
       </label>
@@ -161,10 +213,15 @@ export function ProjectsWorkspace() {
         lifecycleOptions={lifecycleOptions}
         administration={administration.data}
         onChanged={changed}
-        sort={preferences.sort}
-        onSortChange={sort=>preferences.update({sort})}
-        onFiltersChange={(next) => preferences.update({ filters: next })}
+        sort={sort}
+        onSortChange={onSortChange}
+        onFiltersChange={onFiltersChange}
         preferenceControls={preferenceControls}
+        viewActions={hydrated && preferenceControls?.ready !== false && canSave && (
+          view ? <SavedViewActions view={view} operatorId={operatorId} canShare={canShare} controls={controls} />
+            : <SaveView canShare={canShare} controls={controls}
+                onCreated={viewId => void navigate({ to: "/app/views/$viewId", params: { viewId } })} />
+        )}
       />
     </main>
   );

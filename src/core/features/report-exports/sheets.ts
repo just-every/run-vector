@@ -1,7 +1,7 @@
 import type { WorkerBindings } from '../../app/bindings';
 import type { IssueListData } from '../issues/list-schema';
 import { listIssues } from '../issues/list';
-import { getView } from '../views/service';
+import { getIssueView } from '../views/service';
 import { visibilityDatabase } from '../roles/visibility-database';
 import { IntegrationError } from '../integrations/errors';
 import type { sheetsConfiguration, sheetsCredentials } from './schedule-schema';
@@ -21,8 +21,8 @@ const columns:[string,(row:Row)=>string][]=[
 
 export async function sheetSnapshot(env:WorkerBindings,actor:string,viewId:string,now:Date) {
   const db=visibilityDatabase(env.DB,actor);
-  let view:Awaited<ReturnType<typeof getView>>;
-  try{view=await getView(db,actor,viewId);}catch{throw new IntegrationError(403,'export_view_unavailable');}
+  let view:Awaited<ReturnType<typeof getIssueView>>;
+  try{view=await getIssueView(db,actor,viewId);}catch{throw new IntegrationError(403,'export_view_unavailable');}
   // List properties are implemented; board-specific property selection remains
   // a VIEW-008 receiving duty, rather than an invented export configuration.
   if(view.layout!=='list')throw new IntegrationError(409,'export_view_layout_unavailable');

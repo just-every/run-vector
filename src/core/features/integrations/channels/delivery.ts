@@ -50,7 +50,7 @@ export async function channelMatches(env:WorkerBindings,workspace:string,id:stri
  if(issue.is_private && (channel.scope!=='team'||channel.object_id!==issue.team_id||!await env.DB.prepare("SELECT 1 FROM operators WHERE id=? AND removed_at IS NULL AND role IN('owner','admin')").bind(channel.created_by).first()))return false;
  if(channel.scope==='team')return issue.team_id===channel.object_id;
  if(channel.scope==='project')return issue.project_id===channel.object_id&&Boolean(await env.DB.prepare('SELECT 1 FROM projects WHERE id=? AND workspace_id=?').bind(channel.object_id,workspace).first());
- const view=await env.DB.prepare('SELECT filters_json,sort,grouping FROM saved_views WHERE id=? AND workspace_id=? AND (owner_operator_id=? OR is_shared=1)').bind(channel.object_id,workspace,channel.created_by).first<{filters_json:string;sort:string;grouping:string}>();
+ const view=await env.DB.prepare("SELECT filters_json,sort,grouping FROM saved_views WHERE surface<>'projects' AND id=? AND workspace_id=? AND (owner_operator_id=? OR is_shared=1)").bind(channel.object_id,workspace,channel.created_by).first<{filters_json:string;sort:string;grouping:string}>();
  if(!view)return false;
  const timezone=await env.DB.prepare('SELECT timezone FROM workspace_settings WHERE id=?').bind(workspace).first<string>('timezone');
  const query=issueListQuerySchema.parse({...JSON.parse(view.filters_json),sort:view.sort,grouping:view.grouping});

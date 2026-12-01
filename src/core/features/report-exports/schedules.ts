@@ -5,7 +5,7 @@ import { guardedSql, ownerPredicate, type IntegrationOwner } from '../integratio
 import { IntegrationError } from '../integrations/errors';
 import { sealSecret } from '../integrations/secrets';
 import { bucketEndpoint, type createSchedule, type changeSchedule } from './schedule-schema';
-import { getView } from '../views/service';
+import { getIssueView } from '../views/service';
 import { visibleTeam } from '../roles/visibility-sql';
 import type { z } from 'zod';
 
@@ -27,7 +27,7 @@ export async function createScheduledExport(env:WorkerBindings,owner:Integration
   const now=new Date(),at=now.toISOString(),id=createUlid(now);
   const configuration=input.kind==='bucket'?{...input.configuration,endpoint:bucketEndpoint(input.configuration.endpoint)}:input.configuration;
   if(input.kind==='sheets') {
-    try{await getView(env.DB,owner.id,input.configuration.viewId);}
+    try{await getIssueView(env.DB,owner.id,input.configuration.viewId);}
     catch{throw new IntegrationError(404,'export_view_unavailable');}
   }
   const encrypted=await sealSecret(env,scheduleIdentity(id),JSON.stringify(input.credentials));

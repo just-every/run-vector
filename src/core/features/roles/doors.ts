@@ -85,10 +85,13 @@ const othersComment = async ({ db, actor, params }: DoorRequest) => Boolean(awai
 const commentDeletion: Resolve<RowId> = async request => await othersComment(request) ? 'comments.delete-others' : 'comments.delete-own'
 /** Only a comment's author edits it or ticks its checklists; anyone else acts under its own row. */
 const commentEdit = (own: RowId): Resolve<RowId> => async request => await othersComment(request) ? 'comments.edit-others' : own
-const view = ({ db, params }: DoorRequest) => db.prepare('SELECT is_shared AS shared,filters_json AS query FROM saved_views WHERE id=?').bind(params.id).first<{ shared: number; query: string }>()
+const view = ({ db, params }: DoorRequest) => db.prepare('SELECT is_shared AS shared,filters_json AS query,surface FROM saved_views WHERE id=?').bind(params.id).first<{ shared: number; query: string; surface: string }>()
 const viewTeams: Resolve<string[] | null> = async request => {
   const row = await view(request)
   const teamId = row ? text((JSON.parse(row.query) as { team?: unknown }).team) : undefined
+  // A project portfolio across visible teams names no specific team.
+  // The saved-view reader and the copy transaction still enforce definition visibility.
+  if (row?.surface === 'projects' && (!teamId || teamId === 'all')) return null
   // A view across every team covers every team, so only a Guest in all of them opens it.
   return teamsOf(request.db, request.actor, teamId && teamId !== 'all' ? [teamId] : row ? 'all' : [])
 }

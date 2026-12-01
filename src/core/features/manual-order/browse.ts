@@ -1,4 +1,4 @@
-import { getView } from "../views/service";
+import { getIssueView } from "../views/service";
 import { ViewError } from "../views/repository";
 import { IssueAccessError } from "../issues/access";
 import type { IssueListQuery } from "../issues/list-schema";
@@ -12,7 +12,7 @@ export async function manualBrowseOrder(
   if (query.sort !== "manual") return null;
   if (query.orderView) {
     try {
-      await getView(db, actor, query.orderView);
+      await getIssueView(db, actor, query.orderView);
     } catch (error) {
       if (error instanceof ViewError)
         throw new IssueAccessError("not_found", "View is unavailable.", 404);

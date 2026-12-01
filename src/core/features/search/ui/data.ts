@@ -7,7 +7,7 @@ export const workspaceSearchSchema = z.object({
   ),
   projects: z.array(z.object({ id: z.string(), name: z.string() })),
   savedViews: z.array(
-    z.object({ id: z.string(), name: z.string(), isShared: z.boolean() }),
+    z.object({ id: z.string(), name: z.string(), isShared: z.boolean(), surface: z.literal('projects').optional() }),
   ),
 })
 
