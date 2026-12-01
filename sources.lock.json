@@ -2605,6 +2605,10 @@
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "executable": false
     },
+    "migrations/core/0142_recurring_issues.sql": {
+      "sha256": "7b7fbae5a1b5f3ef31826f66525e398a64d006639b37b16f326a5fcfbc802709",
+      "executable": false
+    },
     "OPERATIONS.json": {
       "sha256": "205c69bba11ed08ccfe98cf2cfa74d621cc5631015d3dc8176a5bb60dc51161e",
       "executable": false
@@ -3770,7 +3774,7 @@
       "executable": false
     },
     "src/core/app/api.ts": {
-      "sha256": "5b9004d60a3a9ccfca36c42b1b1d9ef6f9491c45a0bd57d79bc76daad5b87fa7",
+      "sha256": "6beb86ac9c2b1b3f88d3421455f35963e7be20d1da2dabb8efa00f2a88aad6b8",
       "executable": false
     },
     "src/core/app/app.css": {
@@ -3866,7 +3870,7 @@
       "executable": false
     },
     "src/core/app/scheduled.ts": {
-      "sha256": "a01b250bbd822ce9a8c7f76bde208cdbb41df64b2632d696ca02746be8f396ac",
+      "sha256": "ccd134868da6074afd41e57bea15a87a46d158eff29b930b0eb824a73f7a140a",
       "executable": false
     },
     "src/core/app/secondary-refresh.ts": {
@@ -4750,7 +4754,7 @@
       "executable": false
     },
     "src/core/features/data/archive-inventory.json": {
-      "sha256": "830e521bb236df5378f4c036cb7dd29087ade76f9772582a1d3dfc8fc0e958b0",
+      "sha256": "4000dac718c4bf3400278acd2094d0a6db473a55df47c061cd6e4438db682122",
       "executable": false
     },
     "src/core/features/data/archive-inventory.mjs": {
@@ -4762,7 +4766,7 @@
       "executable": false
     },
     "src/core/features/data/archive-policy.mjs": {
-      "sha256": "cdca27d990d5672880f3ea88db5c291dc537893a039f69787285598aac47717a",
+      "sha256": "6fb339d926bb8bd513c668b6910b592f7b4deabf5e42cd1b4b7f300bfb257925",
       "executable": false
     },
     "src/core/features/data/archive-routes.ts": {
@@ -5994,7 +5998,7 @@
       "executable": false
     },
     "src/core/features/issue-templates/application.ts": {
-      "sha256": "4177a7ca24c6f40b8802e321a43345a138a7bdaf321fc1569571d6bbe9826807",
+      "sha256": "ef934e01ef457691455247a9771199c424c110d897c16522334378633193c405",
       "executable": false
     },
     "src/core/features/issue-templates/authority.ts": {
@@ -7037,6 +7041,26 @@
       "sha256": "2f4bd4e27da3f4e45f24c1a735c53313af1334bc37e5ee721798c72589281697",
       "executable": false
     },
+    "src/core/features/recurring-issues/calendar.ts": {
+      "sha256": "0baf876f8f73d1fdd1b465a3ba337f885435ad7ef67fa12150e7bfc364474b6b",
+      "executable": false
+    },
+    "src/core/features/recurring-issues/repository.ts": {
+      "sha256": "2f9b6a10bd80d360773502635ac45ce42d34b57a9016a628e2bb3c9cefa89792",
+      "executable": false
+    },
+    "src/core/features/recurring-issues/routes.ts": {
+      "sha256": "71367beb799cf4d19d885d9045caaec68c9a2e6cf0c63d475cebe7ad5212dcb2",
+      "executable": false
+    },
+    "src/core/features/recurring-issues/scheduled.ts": {
+      "sha256": "97bd9d3657dfc45a751ba38e7a5b843af48182d6e3091a2e538dd0f4c47b3388",
+      "executable": false
+    },
+    "src/core/features/recurring-issues/schema.ts": {
+      "sha256": "56f14a49ebf58602ea1cadcd8323efdf13cbc76d451292b8d41faf298cd3ae9c",
+      "executable": false
+    },
     "src/core/features/related/repository.ts": {
       "sha256": "22411440349b8cf836868eb368f68b8ce7b3bb56ea6b7e535c5fd4e238317531",
       "executable": false
@@ -7182,7 +7206,7 @@
       "executable": false
     },
     "src/core/features/roles/doors.ts": {
-      "sha256": "968d04d447e26aa1f957b8259dde7ea941bf497a9d2038995131a08f387bbe5a",
+      "sha256": "c0afc7d584af9496e9b763fd187df4b10f102e9993da4e22dd8423f149f526cf",
       "executable": false
     },
     "src/core/features/roles/enforcement.ts": {
@@ -7190,7 +7214,7 @@
       "executable": false
     },
     "src/core/features/roles/matrix.ts": {
-      "sha256": "ab8a28be335ab794ab08603cec16420734fa40808751d3ae52241fdbdc4658c0",
+      "sha256": "d1ca5204f69c7313df88ea6d103e8408c4b7a6a6177bb2d0dc5b46b1d6ee781f",
       "executable": false
     },
     "src/core/features/roles/policy.ts": {
@@ -10126,7 +10150,7 @@
       "executable": false
     },
     "tests/worker/role-matrix.test.ts": {
-      "sha256": "43cf48be1d085d54767fae0730e0c68b220ebb3b2cba18a302a2be8796b5b233",
+      "sha256": "ad0070ece48f0a7af5de93987bc1bc1c19d62a80b9b35c659375a55bcc26dbee",
       "executable": false
     },
     "tests/worker/role-private-journey.ts": {
@@ -10134,7 +10158,7 @@
       "executable": false
     },
     "tests/worker/role-probes.ts": {
-      "sha256": "c00a538486d1e55178cc3dffe160a37095dfbd95d510bd4ad101507b84ee193f",
+      "sha256": "9987942ede7e79ef5af2f5e9f92f673feb1d0dbbd56c1ac7d05942c9cd83841e",
       "executable": false
     },
     "tests/worker/role-viewer-census.ts": {

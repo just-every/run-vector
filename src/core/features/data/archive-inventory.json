@@ -2470,5 +2470,24 @@
     "digest",
     "invite",
     "erasure_id"
+  ],
+  "recurring_issue_series": [
+    "id",
+    "workspace_id",
+    "team_id",
+    "operator_id",
+    "configuration_json",
+    "state",
+    "version",
+    "anchor_day",
+    "starts_at",
+    "last_slot",
+    "last_issue_id",
+    "last_outcome",
+    "created_at",
+    "updated_at"
+  ],
+  "recurring_issue_restore_holds": [
+    "series_id"
   ]
 }

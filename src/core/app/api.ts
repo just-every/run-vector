@@ -1,3 +1,4 @@
+import { addRecurringIssueRoutes } from '../features/recurring-issues/routes';
 import {addRoadmapRoutes} from '../features/roadmap/routes';
 import {addAutomationRuleRoutes} from '../features/automation-rules/routes';
 import {addSlaRoutes} from '../features/slas/routes';
@@ -412,6 +413,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
   addWorkloadRoutes(app);
   addMonthCalendarRoutes(app);
   addIssueTemplateRoutes(app);
+  addRecurringIssueRoutes(app);
   addProjectTemplateRoutes(app);
   addSettingsRoutes(app);
   addAuditRoutes(app);

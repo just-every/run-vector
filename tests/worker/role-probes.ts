@@ -86,6 +86,13 @@ export function probes(w: Workspace): Record<RowId, Probe> {
     "members.reactivate": { session: async (_who, actor) => { const target = await w.fresh('member'); expect((await owner.call(`/settings/operators/${target.id}/suspend`,'POST',{assignments:'keep'})).status).toBe(200); return () => actor.call(`/settings/operators/${target.id}/reactivate`,'POST',{}); } },
     "leaders.reactivate": { session: async (_who, actor) => { const target = await w.fresh('admin'); expect((await owner.call(`/settings/operators/${target.id}/suspend`,'POST',{assignments:'keep'})).status).toBe(200); return () => actor.call(`/settings/operators/${target.id}/reactivate`,'POST',{}); } },
     "workspace.leave": { session: async (who) => { const leaving = await w.fresh(who); return () => leaving.call(`/settings/operators/${leaving.id}`, "DELETE"); } },
+    "recurring-issues.manage": {session: async (_who, actor, team) => {
+      const template = await json<{id:string}>(owner.call('/issue-templates','POST',{name:`Recurring probe ${unique()}`}));
+      return () => actor.call(`/settings/teams/${team}/recurring-issues`,'POST',{
+        name:'Recurring probe',templateId:template.id,time:'09:00',cadence:{kind:'daily'},
+        projectId:null,assigneeOperatorId:null,dueOffsetDays:null,skipWhileOpen:false,
+      });
+    }},
     "workspace.settings": { session: async (_who, actor) => () => actor.call("/settings", "PATCH", { timezone: "UTC" }) },
     "teams.creation-setting": { session: async (_who, actor) => () => actor.call("/settings/teams/creation", "PUT", {membersMayCreate: false}) },
     "teams.create": { creates: true, api: async (_who, actor) => () => actor.api("/teams", "POST", {name:`API team ${unique()}`,identifierPrefix:prefix("API")}), session: async (_who, actor) => { const name = `Probe team ${unique()}`, identifierPrefix = prefix("PRB"); return () => actor.call("/settings/teams", "POST", { name, identifierPrefix }); } },

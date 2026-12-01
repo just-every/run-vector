@@ -1,3 +1,4 @@
+import { runRecurringIssues } from '../features/recurring-issues/scheduled';
 import { sendLeadershipDigests, type LeadershipDependencies } from '../features/leadership-digests/scheduled';
 import {reconcileRuleDeliveries} from '../features/automation-rules/failures';
 import {evaluateRules} from '../features/automation-rules/evaluation';
@@ -38,6 +39,7 @@ export async function scheduled(
     runHousekeeping(env, now),
     settleInterruptedEmailIntake(env, now),
   ]);
+  await runRecurringIssues(env, now);
   await evaluateRules(env,now);
   await processSubscriptionQueue(env);
   // Route notifications after scheduled Inbox producers finish, including SQL automation.

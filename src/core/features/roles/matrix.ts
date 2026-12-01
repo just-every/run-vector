@@ -22,6 +22,7 @@ type Row = { action: string; cells: Record<Role, Cell> }
 const row = (action: string, owner: Cell, admin: Cell, member: Cell, guest: Cell, viewer: Cell = 'no'): Row => ({ action, cells: { owner, admin, member, guest, viewer } })
 
 export const matrix = {
+  'recurring-issues.manage': row('Create, pause or end a recurring issue (AUTO-001)', 'yes', 'yes', 'teams', 'no'),
   'automation.workspace': row('Build or change workspace automation rules (AUTO-002, AUTO-006)', 'yes', 'yes', 'no', 'no'),
   'automation.team': row("Build or change a team's automation rules and SLAs (AUTO-002, AUTO-004)", 'yes', 'yes', 'team-setting', 'no'),
   'work.read': row('Read visible work (OPS-001, ROLE-002, ROLE-003, ROLE-013)', 'yes', 'yes', 'yes', 'invited-teams', 'yes'),

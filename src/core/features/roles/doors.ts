@@ -122,6 +122,10 @@ const issueTemplateDoors: Door[] = [
 ]
 
 export const doors: Door[] = [
+  ...(['GET','POST','PUT','PATCH'] as const).map((method): Door => ({
+    method, path:'/settings/teams/:id/recurring-issues'+(method==='PUT'||method==='PATCH'?'/:seriesId':''),
+    row:'recurring-issues.manage', teams:team('id'),
+  })),
   {method:'PUT',path:'/settings/teams/:id/hierarchy',row:'teams.hierarchy',teams:team('id')},
   ...(['GET','POST'] as const).map((method): Door => ({method,path:'/settings/automation-rules',row:'automation.workspace'})),
   {method:'POST',path:'/settings/automation-rules/dry-run',row:'automation.workspace'},

@@ -9,6 +9,7 @@ import { guard, SettingsError } from '../administration/transaction'
 import { reconcileParent } from '../subissues/reconcile'
 import { createUlid } from '../../shared/ids'
 import { readTemplate } from './repository'
+import type { IssueTemplate } from './schema'
 import { applicationFence,templateVisibility } from './authority'
 import { templateCreateSchema } from './schema'
 
@@ -19,6 +20,18 @@ export async function createIssueFromRequest(db:D1Database,actor:string,raw:unkn
   const {templateId,templateVersion,...typed}=templateCreateSchema.parse(raw)
   const template=await readTemplate(db,actor,templateId)
   if(template.version!==templateVersion)throw new SettingsError('stale_template','Template changed. Choose it again before creating.',409)
+  const parent=await applyIssueTemplate(db,actor,template,typed,now)
+  const [issue]=await Promise.all([getIssueDetail(db,parent.identifier,now),onCommitted?.()])
+  if(!issue)throw new Error('Created issue is unavailable.')
+  return issue
+}
+
+/** A caller may add its receipt to the same transaction as the entire issue graph. */
+export async function applyIssueTemplate(
+  db:D1Database,actor:string,template:IssueTemplate,typed:Record<string,unknown>&{teamId:string},now:Date,
+  receipt?:(db:D1Database,parent:{issueId:string;identifier:string})=>D1PreparedStatement[],
+) {
+  const {id:templateId,version:templateVersion}=template
   if(template.teamId&&template.teamId!==typed.teamId)throw new SettingsError('invalid_request','Choose the template’s team.',400)
   const fence=await applicationFence(db,actor,typed.teamId)
   db=mutationDatabase(db,actor)
@@ -33,13 +46,12 @@ export async function createIssueFromRequest(db:D1Database,actor:string,raw:unkn
   )
   writes.push(db.prepare("INSERT INTO issue_activity(id,issue_id,actor_operator_id,kind,next_value_json,created_at,updated_at) VALUES(?,?,?,'issue.template_applied',?,?,?)").bind(createUlid(now),parent.issueId,actor,JSON.stringify({templateId,templateVersion}),at,at))
   if(plans.length>1)writes.push(reconcileParent(db,parent.issueId,at))
+  if(receipt)writes.push(...receipt(db,parent))
   try { await db.batch(writes) } catch(error) {
     if(isMutationAccessError(error))throw error
     const current=await readTemplate(db,actor,templateId)
     if(current.version!==templateVersion)throw new SettingsError('stale_template','Template changed. Choose it again before creating.',409)
     return creationError(db,typed.teamId,error)
   }
-  const [issue]=await Promise.all([getIssueDetail(db,parent.identifier,now),onCommitted?.()])
-  if(!issue)throw new Error('Created issue is unavailable.')
-  return issue
+  return parent
 }
