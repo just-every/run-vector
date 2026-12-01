@@ -73,6 +73,7 @@ it('direct project graph uses native and scoped doors, stable identity, attribut
     expect((await body(await f.call('/projects/'+b.id))).directDependencies.blockedBy).toEqual([]);
     expect((await f.lead[surface](path(b.id,a.id),'DELETE')).status).toBe(200);
     expect(await snapshot(watched)).toEqual(removed);
+    await body(await f.member.call('/notifications/read-all','POST',{}));
   }
   // A shared lead receives one notice, and the acting lead never receives one.
   await f.mutate('/settings/projects/'+b.id,'PATCH',{leadOperatorId:f.lead.id});

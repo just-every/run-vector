@@ -163,7 +163,7 @@ try {
   }
   assert.equal((await submitted).status(), 200)
   await expect(sidebar(second).getByRole('textbox', { name: 'Folder name' })).toHaveCount(0)
-  await expect(sidebar(second).getByText('Later review', { exact: true })).toBeVisible()
+  await expect(sidebar(second).locator('.favorites-folder > summary').filter({ hasText: /^Later review$/ })).toBeVisible()
   assert.equal(await second.evaluate(() => window.revokedFavoriteShown), false)
   await expect(second.locator('.favorites-navigation').getByText(project.name, { exact: true })).toHaveCount(0)
   const receipt = await api(second, '/favorites')

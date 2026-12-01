@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "af240c3a409fdc110349b9965a0cf2fb261f3a8f7094d13f063819259da19ed7",
+      "sha256": "f6252a030bca051792a44395e304be039163f419b5760ced721430d709a44cb5",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "f0c8569d1aa4b11af0963976a08fc007b37c1c9abfb39b8ee83a1d3091a06438",
+      "sha256": "70e95a20876eb493928f3142e598722cc8c10c219a271d3190846a0dd04595e5",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "9d0b22915db5645ae4fd82fcdcb0de6f2b771374b595ff9ca025b0bdbcdc7bac",
+      "sha256": "6dad1e4eeee64b040a051af53596c575ef605a776b4fab0e9cf02432371ffb70",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -9222,7 +9222,7 @@
       "executable": false
     },
     "tests/e2e/sidebar-favorites-runtime.mjs": {
-      "sha256": "4d37ec72a49d962e663c6b2a980ed9c168d58eab2adac9595adb0deef2d56106",
+      "sha256": "cbbc5f05c508a390f933de35a5c71d6ec8c8a17d7bd40cefce3014ec837e476b",
       "executable": false
     },
     "tests/e2e/signout-read-audit.mjs": {
@@ -9622,7 +9622,7 @@
       "executable": false
     },
     "tests/worker/data-archive-failure.test.ts": {
-      "sha256": "cf8c4dc3d2581ebd2b2da47f7faee757af490d03c3458fd779401ba98692bc57",
+      "sha256": "b226400d98a3db00c7880974a3acd912a418900d036e917f3882b705cb520e53",
       "executable": false
     },
     "tests/worker/data-http-audit-recovery.test.ts": {
@@ -10042,7 +10042,7 @@
       "executable": false
     },
     "tests/worker/project-dependencies.test.ts": {
-      "sha256": "c64cb2a27ec61aec7f44a29045f0a570cc2041a8ac77014a11f1b6523bb8c5f6",
+      "sha256": "c88afc0af2e6d46de1101ec33b680687d162151e64ef3fab9564cf1fd30a4359",
       "executable": false
     },
     "tests/worker/project-fields-upgrade.test.ts": {
@@ -10205,8 +10205,12 @@
       "sha256": "9cff455604717cebd7bb417378a164545139305170d1f100855776a7984e91ca",
       "executable": false
     },
+    "tests/worker/sidebar-favorites-archive.test.ts": {
+      "sha256": "eb72ede6e36460e043d5576be026bcbaff66cf5c328d1e2fa611433d94c04221",
+      "executable": false
+    },
     "tests/worker/sidebar-favorites.test.ts": {
-      "sha256": "a5b101bccbef8767d95c723978ee7a442d1d4ae278f823fd4ed5ead61d3d767e",
+      "sha256": "e9018af84d98ec01caf30552b5382e87faf63db3f4eee080928ce4398f0c5fb1",
       "executable": false
     },
     "tests/worker/slack-app-recovery-scenario.ts": {
