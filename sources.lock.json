@@ -10066,7 +10066,7 @@
       "executable": false
     },
     "tests/worker/project-roster.test.ts": {
-      "sha256": "8b0a131eca800ab407ea0eb7a022e04c29cf998d20ca413eee0d6712df5017f7",
+      "sha256": "ab1524190a9db75939241b260308b85de01356c859f1ad71dbf487a294b37ca3",
       "executable": false
     },
     "tests/worker/project-template-proof.ts": {

@@ -120,12 +120,13 @@ it("[PROJ-014] persists an editable roster, filters both project APIs and follow
   // Use the native router directly because installation bootstrap is single-workspace.
   const isolated = new Hono().route("/api", createApiApp());
   const asOwner = (route: string, method = "GET") => isolated.request(bindings.APP_ORIGIN + "/api" + route, {
-    method, headers: { Cookie: f.cookie, Origin: bindings.APP_ORIGIN },
+    method, headers: { Cookie: f.cookie, Origin: bindings.APP_ORIGIN, Host: new URL(bindings.APP_ORIGIN).host },
   }, bindings);
   await read(await asOwner(membership + foreignOperator, "PUT"), 400);
   await read(await asOwner("/settings/projects/" + foreignProject + "/members/" + foreignOperator, "DELETE"), 404);
   await read(await asOwner("/projects/" + foreignProject), 404);
   expect((await read(await asOwner("/projects?member=" + foreignOperator))).projects).toEqual([]);
-  expect(await env.DB.prepare("SELECT project_id,operator_id FROM project_members WHERE operator_id=?").bind(foreignOperator).all()
-    .then(result => result.results)).toEqual([{ project_id: foreignProject, operator_id: foreignOperator }]);
+  const foreignRoster = await env.DB.prepare("SELECT project_id,operator_id FROM project_members WHERE operator_id=?")
+    .bind(foreignOperator).all();
+  expect(foreignRoster.results).toEqual([{ project_id: foreignProject, operator_id: foreignOperator }]);
 });
