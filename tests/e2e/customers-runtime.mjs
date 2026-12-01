@@ -62,6 +62,11 @@ try {
   assert.equal((await duplicate).status(), 409)
   await page.getByRole('alert').filter({ hasText: 'A domain is already assigned' }).waitFor()
 
+  await page.getByRole('button', { name: 'Search' }).filter({ visible: true }).click()
+  await palette.getByRole('textbox').fill('Open Customers')
+  await palette.getByRole('option', { name: /Open Customers/ }).click()
+  await page.waitForURL(base + '/app/customers')
+
   const teamId = sql('SELECT id FROM teams ORDER BY name LIMIT 1')[0].id
   const email = 'customer-guest@roles.example'
   const invite = await page.request.post(base + '/api/settings/operators/invite', {

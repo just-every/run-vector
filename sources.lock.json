@@ -8842,7 +8842,7 @@
       "executable": false
     },
     "tests/e2e/customers-runtime.mjs": {
-      "sha256": "bc6f40687391af909992ee29e59430133a56fe2ab56d2b4de1b56714c485df9c",
+      "sha256": "a85e640aad8f25107f3af3f7ce75723e4e324724ef10c7ee676e06ab690e578c",
       "executable": false
     },
     "tests/e2e/cycle-report-journey.mjs": {
@@ -9622,7 +9622,7 @@
       "executable": false
     },
     "tests/worker/customers.test.ts": {
-      "sha256": "7287e66c08b22c251ebf200c9cb5c36747b70334d8a83d51bf61aaf2684dabed",
+      "sha256": "87b2e19edbb170c562a22d8e886514d087bb4f431a0e4c8e66bcd5f9fd5e2a0c",
       "executable": false
     },
     "tests/worker/cycle-closure-fixture.ts": {
@@ -10202,7 +10202,7 @@
       "executable": false
     },
     "tests/worker/role-viewer-census.ts": {
-      "sha256": "08f6e04494397bc6f8ce818e800c2e45327a779ef96fa2d790b8a0522aa535bd",
+      "sha256": "e6489ef6d10b9eba7b459cdf64616d1410b9725e1e4f78efd38b406116598006",
       "executable": false
     },
     "tests/worker/role-viewer-journey.ts": {

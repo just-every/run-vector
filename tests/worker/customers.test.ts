@@ -1,7 +1,10 @@
 import { env } from 'cloudflare:workers'
+import { Hono } from 'hono'
 import { expect, it } from 'vitest'
+import { createApiApp } from '../../src/core/app/api'
+import type { AppEnvironment } from '../../src/core/app/bindings'
 import type { Customer } from '../../src/core/features/customers/schema'
-import { request } from './base-auth-fixture'
+import { bindings, request } from './base-auth-fixture'
 import { roleWorkspace } from './role-fixture'
 
 async function json<T>(response: Response, status = 200) {
@@ -81,7 +84,7 @@ it('[CUST-005] native customer doors record changes, reserve domains atomically 
 })
 
 it('[CUST-005] the same company domain can exist in an independent workspace without exposing its customer or owner', async () => {
-  const { people } = await roleWorkspace()
+  const { cookie } = await roleWorkspace()
   // This seed has a single-workspace bootstrap. Seed the second workspace only as a scope fixture.
   const workspace = 'customer-isolation-fixture'
   const customer = '01J00000000000000000000090'
@@ -93,12 +96,21 @@ it('[CUST-005] the same company domain can exist in an independent workspace wit
     env.DB.prepare("INSERT INTO customers VALUES (?,?,'Outside',?,'Active','Starter',NULL,10,'[]',1)").bind(customer, workspace, operator),
     env.DB.prepare("INSERT INTO customer_domains VALUES (?,?,'scope.example')").bind(workspace, customer),
   ])
+  // Enter at the native API mount so the installed app's single-workspace
+  // bootstrap does not reject the isolation fixture before the feature runs.
+  const api = new Hono<AppEnvironment>().route('/api', createApiApp())
+  const call = (path: string, method = 'GET', data?: unknown) => api.request(bindings.APP_ORIGIN + '/api' + path, {
+    method,
+    headers: { Cookie: cookie, Origin: bindings.APP_ORIGIN, Host: new URL(bindings.APP_ORIGIN).host, 'Content-Type': 'application/json' },
+    body: data === undefined ? undefined : JSON.stringify(data),
+  }, bindings)
   const isolated = { name: 'Synthetic Inside', domains: ['scope.example'] }
-  expect((await people.owner.call('/customers', 'POST', { ...isolated, ownerOperatorId: operator })).status).toBe(400)
-  const created = await json<Customer>(await people.owner.call('/customers', 'POST', isolated), 201)
-  const list = await json<{ customers: Array<{ id: string }> }>(await people.owner.call('/customers'))
+  expect(await json(await call('/customers', 'POST', { ...isolated, ownerOperatorId: operator }), 400))
+    .toMatchObject({ error: 'invalid_customer_owner' })
+  const created = await json<Customer>(await call('/customers', 'POST', isolated), 201)
+  const list = await json<{ customers: Array<{ id: string }> }>(await call('/customers'))
   expect(list.customers.map(row => row.id)).toContain(created.id)
   expect(list.customers.map(row => row.id)).not.toContain(customer)
-  expect((await people.owner.call('/customers/' + customer)).status).toBe(404)
-  expect((await people.owner.call('/customers/' + customer, 'PATCH', { expectedVersion: 1, name: 'Attempt' })).status).toBe(404)
+  expect((await call('/customers/' + customer)).status).toBe(404)
+  expect((await call('/customers/' + customer, 'PATCH', { expectedVersion: 1, name: 'Attempt' })).status).toBe(404)
 })
