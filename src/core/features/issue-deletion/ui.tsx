@@ -1,10 +1,7 @@
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { fetchJson, useApiResource } from "../../app/api-client";
+import { fetchJson } from "../../app/api-client";
 import type { IssueDetailData } from "../issues/ui/data";
-import { roles } from "../roles/matrix";
-import { decide } from "../roles/policy";
-const viewerSchema = z.object({ role: z.enum(roles) });
 export const deletionReceiptSchema = z.object({
   identifier: z.string(),
   deleted: z.literal(true),
@@ -20,10 +17,9 @@ export function DeleteIssue({
   onRefresh,
 }: {
   issue: IssueDetailData;
-  onDeleted: (receipt: DeletionReceipt) => void;
+  onDeleted: () => void;
   onRefresh: () => void;
 }) {
-  const viewer = useApiResource("/api/session", viewerSchema, 5000, { abortPendingOnDispose: false });
   const trigger = useRef<HTMLButtonElement>(null),
     [version, setVersion] = useState<number | null>(null),
     [busy, setBusy] = useState(false),
@@ -38,17 +34,12 @@ export function DeleteIssue({
     setBusy(true);
     setError("");
     try {
-      onDeleted(
-        await fetchJson(
-          `/api/issues/${issue.identifier}`,
-          deletionReceiptSchema,
-          {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ expectedVersion: version, confirmed: true }),
-          },
-        ),
-      );
+      await fetchJson(`/api/issues/${issue.identifier}/trash`, z.object({ identifier: z.string() }), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedVersion: version, confirmed: true }),
+      });
+      onDeleted();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Deletion could not complete.");
       onRefresh();
@@ -56,10 +47,6 @@ export function DeleteIssue({
       setBusy(false);
     }
   }
-  if (!viewer.data || viewer.error || decide(
-    { role: viewer.data.role, memberInvites: false, teams: new Map() },
-    { row: "issues.delete-permanent" },
-  ) !== "allow") return null;
   return (
     <section className="detail-section issue-deletion">
       <button
@@ -86,7 +73,7 @@ export function DeleteIssue({
           }}
         >
           <p>
-            Delete {issue.identifier}? Its children will become separate issues. This issue cannot be brought back.
+            Move {issue.identifier} to Recently deleted?
           </p>
           {issue.duplicates.length > 0 && (
             <p role="alert">

@@ -7,6 +7,8 @@ import { IssueAccessError, issueAccessStatement, issueAccessProjection, type Iss
 import { subscriptionStatement, subscriptionFromRow, type SubscriptionRow } from '../features/notifications/read'
 import { githubIssueStatement, githubIssueFromRows } from '../features/integrations/github-read'
 
+import { trashAccessStatement } from '../features/issue-deletion/recovery-sql'
+
 type Operator = AppEnvironment['Variables']['operator']
 
 /** Only the stream's fresh graph may replace the normal read-route admission. */
@@ -32,11 +34,12 @@ export async function selectedStreamResources(db: D1Database, snapshot: Workspac
 
   const detail = buildIssueDetail(snapshot, identifier, new Date())
   if (!detail) return null
-  const [metadata, actors, parents, duplicates, provenance, related, specification, fields, comments, files, links, subscription, github, admission] = await db.batch([
+  const [metadata, actors, parents, duplicates, provenance, related, specification, fields, comments, files, links, subscription, github, deletionAccess, admission] = await db.batch([
     ...issueDetailReadStatements(db, issue.id),
     ...discussionReadStatements(db, issue.id, operator.id),
     subscriptionStatement(db, issue.id, operator.id),
     githubIssueStatement(db, issue.id),
+    trashAccessStatement(db, operator.id, identifier),
     // Keep admission last in the same transaction as all selected-detail reads.
     issueAccessStatement(db, identifier, operator.id),
   ])
@@ -51,7 +54,10 @@ export async function selectedStreamResources(db: D1Database, snapshot: Workspac
   }
   const base = '/api/issues/' + encodeURIComponent(identifier)
   return {
-    [base]: enrichIssueDetail(detail, [metadata, actors, parents, duplicates, provenance, related, specification, fields]),
+    [base + '?deletionAccess=true']: {
+      ...enrichIssueDetail(detail, [metadata, actors, parents, duplicates, provenance, related, specification, fields]),
+      canTrash: deletionAccess.results.length > 0,
+    },
     [base + '/discussion']: discussionProjection([comments, files, links]),
     [base + '/subscription']: subscriptionFromRow(subscription.results[0] as SubscriptionRow),
     [base + '/github']: githubIssueFromRows(github.results),

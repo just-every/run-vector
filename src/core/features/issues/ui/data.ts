@@ -32,6 +32,7 @@ const evidenceSchema = z.object({
 export const issueDetailSchema = z.object({
   id: z.string(),
   identifier: z.string(),
+  canTrash: z.boolean().optional(),
   title: z.string(),
   description: z.string(),
   checklist: z.object({ completed: z.number(), total: z.number() }).optional(),

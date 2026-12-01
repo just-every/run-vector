@@ -29,7 +29,8 @@ import { projectPortfolioQuery } from "../features/projects/portfolio";
 import { projectPortfolio,projectDetail } from "../features/projects/read";
 import { addManualOrderRoutes } from '../features/manual-order/routes';
 import { addWorkloadRoutes } from '../features/workload/routes';
-import { addIssueRecoveryRoutes, canTrashIssue, issueDeletionStatus } from '../features/issue-deletion/recovery-routes';
+import { addIssueRecoveryRoutes, issueDeletionStatus } from '../features/issue-deletion/recovery-routes';
+import { trashAccessStatement } from '../features/issue-deletion/recovery-sql';
 import { addIssueDeletionRoutes } from '../features/issue-deletion/routes';
 import { addDescriptionHistoryRoutes } from '../features/description-history/routes';
 import { addDuplicateRoutes } from '../features/duplicates/routes';
@@ -107,6 +108,7 @@ import type { WorkspaceProjection } from '../features/streams/snapshot';
 const timeQuerySchema = z.object({
   at: z.string().datetime({ offset: true }).optional(),
 });
+const issueDetailQuery = timeQuerySchema.extend({ deletionAccess: z.literal("true").optional() });
 const issueParamSchema = z.object({
   identifier: z.string().max(128).regex(/^(?:[A-Z][A-Z0-9_]{0,99}-[1-9][0-9]*|[0-9]+)$/i),
 });
@@ -196,10 +198,11 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
     // ROLE-001: the door's role-matrix row, on the actor's current role.
     const authority = await initiativeAuthority(context,operator.id,context.env.DB) ?? await releaseAuthority(context,operator.id,context.env.DB) ?? await doorAuthority(context, 'api', operator.id, context.env.DB);
     if (authority.denied) return authority.denied;
-    // Archive and imported-person erasure operate on physical schema inventory.
-    // Their matrix doors admit only Owners/Admins; retain the mutation fence below.
-    const archiveDoor = context.req.path.startsWith('/api/portability/') || context.req.path.startsWith('/api/data/erasure');
-    context.env = { ...context.env, DB: archiveDoor ? context.env.DB : visibilityDatabase(context.env.DB, operator.id) };
+    // Archive, imported-person erasure, and permanent removal from trash need physical custody.
+    // Keep the native role and team transaction fences on those doors below.
+    const fullCustodyDoor = context.req.path.startsWith('/api/portability/') || context.req.path.startsWith('/api/data/erasure')
+      || (context.req.method === 'DELETE' && /^\/api\/issues\/[^/]+\/trash$/.test(context.req.path));
+    context.env = { ...context.env, DB: fullCustodyDoor ? context.env.DB : visibilityDatabase(context.env.DB, operator.id) };
     if (!["GET", "HEAD"].includes(context.req.method)) {
       // Context owns this bindings object; never change the shared Worker env.
       context.env = { ...context.env, DB: mutationDatabase(context.env.DB, operator.id, operator.fence, undefined, authority.fence) };
@@ -338,7 +341,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
         { error: "invalid_request", issues: parameters.error.issues },
         400,
       );
-    const query = parseQuery(context, timeQuerySchema);
+    const query = parseQuery(context, issueDetailQuery);
     if (!query.success) return query.response;
     try {
       const actor = context.get("operatorId");
@@ -349,14 +352,13 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
         toNow(query.data.at),
         document?.workspace?.snapshot,
       );
-      await requireIssueAccess(
-        context.env.DB,
-        identifier,
-        actor,
-      );
+      const deletionAccess = query.data.deletionAccess
+        ? { canTrash: Boolean(await trashAccessStatement(context.env.DB, actor, identifier).first()) }
+        : {};
+      await requireIssueAccess(context.env.DB, identifier, actor);
       if (!issue)
         throw new IssueAccessError("not_found", "Issue is unavailable.", 404);
-      return context.json({ ...issue, canTrash: await canTrashIssue(context.env.DB, actor, identifier) });
+      return context.json({ ...issue, ...deletionAccess });
     } catch (error) {
       if (!(error instanceof IssueAccessError)) throw error;
       if (error.status === 404) {

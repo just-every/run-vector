@@ -22,13 +22,13 @@ export async function confirmInviter(page,context,base,state) {
 }
 
 /** Independent jobs use genuine invited operators and their own rate budgets.
- * They predate roles and act as their inviter could, so each is invited as an Owner. */
-export async function withInvitedOperator(page,context,base,state,journey,displayName='Stream planning teammate'){
+ * Owner is the default for the existing administrative journeys. */
+export async function withInvitedOperator(page,context,base,state,journey,displayName='Stream planning teammate',role='owner'){
  resetInvitationConfirmationBudget(state);
  await confirmInviter(page,context,base,state);
  const original=await context.cookies(),email=`stream-planning-${Date.now()}@vector.test`;
  await navigate(page,base+'/app/settings/people');
- const response=await invitePerson(page,{name:displayName,email,role:'owner'});
+ const response=await invitePerson(page,{name:displayName,email,role});
  assert.equal(response.status(),202);assert.equal(await response.finished(),null);
  const link=await readDevelopmentLink(base,context.request,email,state);
  await beforePrivateNavigation(page,link);await page.goto(link);await page.waitForLoadState('networkidle');

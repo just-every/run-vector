@@ -5,7 +5,7 @@ import { guardedSql, ownerPredicate } from './authority';
 import { auditStatement } from '../audit/producer';
 import { IntegrationError } from './errors';
 
-export const webhookEvents = ['issue.created', 'issue.updated', 'issue.completed', 'comment.created', 'comment.updated', 'comment.deleted'] as const;
+export const webhookEvents = ['issue.created', 'issue.updated', 'issue.completed', 'issue.deleted', 'issue.restored', 'comment.created', 'comment.updated', 'comment.deleted'] as const;
 export const legacyWebhookEvents = ['issue.created', 'issue.updated', 'issue.completed'] as const;
 export const subscriptionInput = z.object({
   events: z.array(z.enum(webhookEvents)).min(1).max(webhookEvents.length).refine(values => new Set(values).size === values.length),

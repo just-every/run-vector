@@ -19,6 +19,7 @@ export async function closeEndedCycles(
   let closed = 0;
   for (const { id } of candidates) {
     const token = createUlid(now);
+    const active = "NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=issues.id)";
     const owns = `EXISTS(SELECT 1 FROM cycle_snapshots s JOIN cycles c ON c.id=s.cycle_id WHERE s.cycle_id=? AND s.close_token=? AND c.closed_at IS NULL)`;
     const destination = `CASE WHEN (SELECT category FROM workflow_statuses WHERE id=issues.status_id) IN ('unstarted','started') THEN (SELECT next_cycle_id FROM cycle_snapshots WHERE cycle_id=?) ELSE NULL END`;
     const results = await db.batch([
@@ -27,20 +28,21 @@ export async function closeEndedCycles(
         .prepare(
           `INSERT INTO issue_activity(id,issue_id,actor_operator_id,actor_name,kind,previous_value_json,next_value_json,created_at,updated_at)
     SELECT ?||':'||id,id,NULL,'Cycle rollover automation','issue.updated',json_object('cycleId',cycle_id),json_object('cycleId',${destination}),?,?
-    FROM issues WHERE cycle_id=? AND ${owns}`,
+    FROM issues WHERE cycle_id=? AND ${active} AND ${owns}`,
         )
         .bind(token, id, at, at, id, id, token),
       db
         .prepare(
           `INSERT INTO cycle_closure_failures(cycle_id,identifiers_json,created_at)
     SELECT ?,json_group_array(identifier),? FROM (SELECT i.identifier FROM issues i JOIN workflow_statuses s ON s.id=i.status_id
-    WHERE i.cycle_id=? AND s.category IN ('unstarted','started') ORDER BY i.identifier)
+    WHERE i.cycle_id=? AND s.category IN ('unstarted','started')
+      AND NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=i.id) ORDER BY i.identifier)
     WHERE ${owns} AND (SELECT next_cycle_id FROM cycle_snapshots WHERE cycle_id=?) IS NULL HAVING count(*)>0`,
         )
         .bind(id, at, id, id, token, id),
       db
         .prepare(
-          `UPDATE issues SET cycle_id=${destination},version=version+1,updated_at=? WHERE cycle_id=? AND ${owns}`,
+          `UPDATE issues SET cycle_id=${destination},version=version+1,updated_at=? WHERE cycle_id=? AND ${active} AND ${owns}`,
         )
         .bind(id, at, id, id, token),
       db

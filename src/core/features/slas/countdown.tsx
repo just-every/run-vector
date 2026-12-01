@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useApiResource } from "../../app/api-client";
 import { slaProjection } from "./schema";
 import "./slas.css";
@@ -16,11 +16,14 @@ export function SlaCountdown({
     undefined,
     { abortPendingOnDispose: false },
   );
+  const lastVersion = useRef({ identifier, version });
   useEffect(() => {
-    resource.reload();
+    if (lastVersion.current.identifier === identifier && lastVersion.current.version !== version)
+      resource.reload();
+    lastVersion.current = { identifier, version };
     const timer = setInterval(resource.reload, 60000);
     return () => clearInterval(timer);
-  }, [version, resource.reload]);
+  }, [identifier, version, resource.reload]);
   const sla = resource.data;
   if (resource.error)
     return (

@@ -1,7 +1,7 @@
 import { opensSettingsPage, type Role } from '../../../roles/matrix';
 
 export type SectionKey = 'profile' | 'notifications' | 'workspace' | 'people' | 'teams' | 'labels'
-  | 'connections' | 'developers' | 'move-in' | 'audit' | 'restore';
+  | 'connections' | 'developers' | 'move-in' | 'audit' | 'recently-deleted' | 'restore';
 export type SectionGroup = 'You' | 'Workspace' | 'Connect' | 'Data';
 
 /** The section list, in the order it is shown. One list serves the rail and the phone index. */
@@ -16,6 +16,7 @@ export const sections = [
   { key: 'developers', label: 'Developers', group: 'Connect', path: '/app/settings/developers' },
   { key: 'move-in', label: 'Move in', group: 'Data', path: '/app/settings/move-in' },
   { key: 'audit', label: 'Audit log', group: 'Data', path: '/app/settings/audit' },
+  { key: 'recently-deleted', label: 'Recently deleted', group: 'Data', path: '/app/settings/recently-deleted' },
   { key: 'restore', label: 'Restore', group: 'Data', path: '/app/settings/restore' },
 ] as const satisfies readonly { key: SectionKey; label: string; group: SectionGroup; path: string }[];
 export type SectionPath = typeof sections[number]['path'];
@@ -35,6 +36,7 @@ export function openSections(role: Role | null, restorePending: boolean): Sectio
       case 'teams': return opensSettingsPage(role, 'teams');
       case 'labels': return opensSettingsPage(role, 'labels');
       case 'developers': return opensSettingsPage(role, 'personal-integrations');
+      case 'recently-deleted': return role === 'owner' || role === 'admin' || role === 'member';
       case 'restore': return role === 'owner' && restorePending;
     }
   };

@@ -97,12 +97,12 @@ type Context = { inTeam: boolean; settings: string; planning: string; memberInvi
 function promised(cell: string, who: Kind, c: Context) {
   const text = cell.toLowerCase();
   if(text.startsWith('public teams'))return 'allow';
-  // Recovery-dependent grants remain refused until recoverable deletion ships.
+  // Project lead grants depend on recoverable project deletion.
   if (text.includes("after recoverable delete")) return "forbidden";
   if (text.startsWith("no (yes when the workspace permits Members".toLowerCase())) return c.memberTeamCreation ? "allow" : "forbidden";
   if (text.startsWith("no (yes when the invite setting is on")) return c.memberInvites ? "allow" : "forbidden";
   if (text.startsWith("where request is visible")) return "allow";
-  if (text.startsWith("yes") || text === "own" || text.startsWith("member's teams")) return "allow";
+  if (text.startsWith("yes") || text === "own" || text.startsWith("own issues") || text === "issues they deleted" || text.startsWith("member's teams")) return "allow";
   // The probe gives every Member an editable initiative and an Owner-approved destination (INIT-001).
   if (text === "editable initiative and approved destination only") return "allow";
   if (text.startsWith("no") || text === "apply only") return "forbidden";
@@ -114,7 +114,7 @@ function promised(cell: string, who: Kind, c: Context) {
   throw new Error("The journey cannot read this cell yet: " + cell);
 }
 const outcome = (status: number) => status >= 200 && status < 300 ? "allow" : status === 403 ? "forbidden" : status === 404 ? "hidden" : `status ${status}`;
-const watched = ["custom_field_definitions","custom_field_options","issue_templates","documents","document_revisions","document_comments","issue_specifications","operators", "oa_operators", "oa_tokens", "vector_invitation_roles", "workspace_settings", "teams", "team_members", "team_departures", "team_join_requests",
+const watched = ["recently_deleted_issues", "issue_deletion_settings", "custom_field_definitions","custom_field_options","issue_templates","documents","document_revisions","document_comments","issue_specifications","operators", "oa_operators", "oa_tokens", "vector_invitation_roles", "workspace_settings", "teams", "team_members", "team_departures", "team_join_requests",
   "workflow_statuses", "team_cycle_schedules", "issues", "issue_comments", "issue_files", "intake_decisions", "cycles", "labels", "projects",
   "project_milestones", "saved_views", "issue_reactions", "issue_aliases", "issue_alias_prefixes", "audit_records", "vector_integration_sources", "vector_integration_tokens", "rer_portability_jobs",
   "initiative_graph", "initiatives", "initiative_projects", "releases", "release_issues", "release_projects", "github_automation_rules", "vector_slack_allowed_channels", "vector_channel_bindings", "vector_initiative_destination_approvals", "vector_initiative_scoped_bindings", "vector_initiative_channel_bindings", "vector_webhook_destinations", "vector_restore_operator_grants",

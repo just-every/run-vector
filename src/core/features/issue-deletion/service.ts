@@ -7,9 +7,12 @@ import {
   isMutationAccessError,
 } from "../auth/mutation-database";
 import { requireIssueAccess, IssueAccessError } from "../issues/access";
+import { wireDatabase } from "../data/import/wire";
 import { importContext, type ImportActor } from "../data/import/authority";
 import { deletionTargets } from "./target";
 import { deletionStatements } from "./statements";
+import type { ErasureOperation } from "./postcondition";
+import type { D1ImportContext } from "../../../../vendor/base/import-kit/src/d1/index";
 export class DeletionConflict extends Error {
   constructor(
     readonly code: string,
@@ -19,7 +22,7 @@ export class DeletionConflict extends Error {
     super(message);
   }
 }
-export async function canonicalGuard(db: D1Database, id: string) {
+export async function canonicalGuard(db: D1Database, id: string, disclose = true) {
   const duplicates = (
     await db
       .prepare(
@@ -31,17 +34,18 @@ export async function canonicalGuard(db: D1Database, id: string) {
   if (duplicates.length)
     throw new DeletionConflict(
       "canonical_has_duplicates",
-      "This canonical issue still has duplicates: " +
-        duplicates.map((d) => d.identifier).join(", ") +
-        ". Repoint or undo them before deleting.",
+      disclose
+        ? "This canonical issue still has duplicates: " + duplicates.map((d) => d.identifier).join(", ") + ". Repoint or undo them before deleting."
+        : "Repoint or undo the duplicates before deleting this issue.",
     );
 }
-/** issue.can-delete.v1: any currently active operator in this workspace. */
+/** Permanent erasure requires the native leadership door. */
 export async function deleteIssue(
   source: D1Database,
   identifier: string,
   actor: ImportActor,
   expectedVersion: number,
+  fromTrash = false,
 ) {
   const db = mutationDatabase(source, actor.id, actor.fence),
     issue = await requireIssueAccess(db, identifier, actor.id);
@@ -51,32 +55,21 @@ export async function deleteIssue(
       "The issue changed. Review its current version before deleting.",
       issue.version,
     );
-  await canonicalGuard(db, issue.id);
+  const trash = await db.prepare("SELECT action_id FROM recently_deleted_issues WHERE issue_id=?")
+    .bind(issue.id).first<string>("action_id");
+  if (fromTrash !== Boolean(trash)) throw new IssueAccessError("not_found", "Issue is unavailable.", 404);
+  await canonicalGuard(db, issue.id, !fromTrash);
   const context = importContext(db, actor, "vector-deletion", "native-v1");
   const at = new Date().toISOString(),
     operationId = createUlid(new Date(at));
   // Close every due workspace day before erasure removes the source status rows.
   // This also covers a deletion between midnight and the first cron tick.
   await captureDailyReports({ DB: db },new Date(at),actor.workspace);
-  context.storage.targets = deletionTargets({
-    id: issue.id,
-    identifier: issue.identifier,
-    workspace: actor.workspace,
-    actor: actor.id,
-    at,
-    operationId,
-  });
-  context.originalErasurePolicy = "withdraw-affected-artifacts";
   try {
-    const writes = deletionStatements(
-      issue,
-      actor.id,
-      actor.workspace,
-      expectedVersion,
-      { at, operationId },
-    );
-    writes.splice(1, 0, ...(await sourceErasure(db, issue.id)));
-    await eraseD1ImportTarget("issue", issue.id, writes, context);
+    await eraseIssue(db, context, {
+      ...issue, workspace: actor.workspace, actor: actor.id, at, operationId,
+      trash: trash ? { actionId: trash } : undefined,
+    }, expectedVersion);
   } catch (error) {
     if (isMutationAccessError(error) || error instanceof IssueAccessError)
       throw error;
@@ -87,7 +80,7 @@ export async function deleteIssue(
         "The issue changed. Review its current version before deleting.",
         current.version,
       );
-    await canonicalGuard(db, current.id);
+    await canonicalGuard(db, current.id, !fromTrash);
     if (
       error instanceof Error &&
       /IMPORT_ERASURE|IMPORT_ATOMIC_GUARD|REQUEST_LIMIT|ASSERTION|constraint.*ik_d1_assertions/i.test(
@@ -101,4 +94,36 @@ export async function deleteIssue(
     throw error;
   }
   return issue.id;
+}
+
+async function eraseIssue(db: D1Database, context: D1ImportContext, operation: ErasureOperation, version: number) {
+  context.storage.targets = deletionTargets(operation);
+  context.originalErasurePolicy = "withdraw-affected-artifacts";
+  const writes = deletionStatements(operation, version);
+  writes.splice(1, 0, ...(await sourceErasure(db, operation.id)));
+  await eraseD1ImportTarget("issue", operation.id, writes, context);
+}
+
+export async function purgeExpiredIssue(db: D1Database, issue: {
+  id: string; identifier: string; workspace: string; actor: string; actionId: string; version: number;
+}, at: string) {
+  const operationId = 'retention:' + issue.actionId;
+  const operation = { ...issue, at, operationId, trash: { actionId: issue.actionId, expiredAt: at } };
+  const context: D1ImportContext = {
+    destination: issue.workspace, namespace: 'vector-deletion', mappingVersion: 'native-v1',
+    batchSize: 1000, maxBatches: 1,
+    storage: { database: wireDatabase(db), targets: deletionTargets(operation) },
+    authorization: {
+      principalId: issue.actor,
+      predicate: (_action, destination) => ({
+        sql: `?=? AND NOT EXISTS(SELECT 1 FROM vector_restore_status WHERE effects_held=1)
+          AND NOT EXISTS(SELECT 1 FROM vector_http_restore)
+          AND (EXISTS(SELECT 1 FROM recently_deleted_issues d JOIN issues i ON i.id=d.issue_id
+            JOIN teams t ON t.id=i.team_id WHERE d.action_id=? AND d.issue_id=? AND t.workspace_id=? AND d.purge_at<=?)
+          OR EXISTS(SELECT 1 FROM audit_records WHERE id=? AND workspace_id=? AND subject_id=? AND action='issue.purged'))`,
+        params: [destination, issue.workspace, issue.actionId, issue.id, issue.workspace, at, operationId, issue.workspace, issue.id],
+      }),
+    },
+  };
+  await eraseIssue(db, context, operation, issue.version);
 }

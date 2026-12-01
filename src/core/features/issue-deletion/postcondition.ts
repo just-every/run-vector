@@ -16,6 +16,7 @@ export type ErasureOperation = {
   actor: string;
   at: string;
   operationId: string;
+  trash?: { actionId: string; expiredAt?: string };
 };
 
 /** Everything is absent unless deliberately retained below. Only immutable,
@@ -38,15 +39,16 @@ export async function erasedSnapshot(
       requested_at: at,
     }),team_id:before.issues[0].team_id},
   ];
+  const scheduled = operation.trash?.expiredAt !== undefined;
   after.audit_records = [
     ...before.audit_records,
     storedRow({
       id: operationId,
-      actor_operator_id: actor,
-      action: "issue.deleted",
+      actor_operator_id: scheduled ? null : actor,
+      action: scheduled ? "issue.purged" : "issue.deleted",
       workspace_id: workspace,
-      actor_kind: "person",
-      actor_reference: `person:${actor}`,
+      actor_kind: scheduled ? "automation" : "person",
+      actor_reference: scheduled ? "automation:issue-retention" : `person:${actor}`,
       subject_identifier: identifier,
       subject_id: operation.id,
       created_at: at,

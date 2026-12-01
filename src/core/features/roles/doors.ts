@@ -291,6 +291,7 @@ export const doors: Door[] = [
   { method: 'PATCH', path: '/settings/recently-deleted/retention', row: 'issues.retention' },
   { method: 'PATCH', path: '/settings/recently-deleted/member-deletion', row: 'workspace.settings' },
   { method: 'DELETE', path: '/issues/:identifier', row: 'issues.delete-permanent', teams: issue },
+  { method: 'DELETE', path: '/issues/:identifier/trash', row: 'issues.delete-permanent', teams: issue },
   { method: 'PUT', path: '/settings/labels/creation', row: 'workspace.settings' },
   { method: 'POST', path: '/settings/labels', row: 'labels.create' },
   { method: 'POST', path: '/settings/labels/:id/merge', row: 'labels.manage' },

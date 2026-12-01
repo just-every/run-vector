@@ -13,3 +13,8 @@ export const canTrash = `(reader.role IN ('owner','admin') OR (reader.role='memb
   settings.members_delete_team_issues=1 OR EXISTS(SELECT 1 FROM main.issue_activity created
   WHERE created.issue_id=i.id AND created.kind IN ('issue.created','issue.copied_from') AND created.actor_operator_id=reader.id))))`;
 export const canRestore = "(reader.role IN ('owner','admin') OR (reader.role='member' AND deleted.deleted_by=reader.id))";
+
+export function trashAccessStatement(db: D1Database, actor: string, identifier: string) {
+  return db.prepare(`SELECT 1 allowed ${recoverySubject}
+    AND i.identifier=? AND deleted.issue_id IS NULL AND ${canTrash}`).bind(actor, identifier);
+}

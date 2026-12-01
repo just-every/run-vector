@@ -1,5 +1,5 @@
 import {TeamProjectsSection} from '../../projects/ui/team-projects';
-import {useNavigate} from '@tanstack/react-router';
+import {Link,useNavigate} from '@tanstack/react-router';
 import {useApiResource} from '../../../app/api-client';
 import {administrationSchema} from '../../administration/schema';
 import {documentList,type ParentKind} from '../schema';
@@ -13,5 +13,6 @@ export function DocumentsSection({parentKind,parentId,inspector=false}:{parentKi
 }
 export function TeamDocumentsPage({teamId}:{teamId:string}){
  const data=useApiResource('/api/documents?parentKind=team&parentId='+teamId,documentList,undefined,{abortPendingOnDispose:false});
- return <main className="document-page">{data.error?<DocumentUnavailable/>:data.data?<><header><h1>{data.data.parent?.name}</h1></header><TeamProjectsSection teamId={teamId}/><DocumentsSection parentKind="team" parentId={teamId}/></>:<p role="status">Loading team…</p>}</main>;
+ const options=useApiResource('/api/metadata',administrationSchema,undefined,{abortPendingOnDispose:false});
+ return <main className="document-page">{data.error?<DocumentUnavailable/>:data.data?<><header><h1>{data.data.parent?.name}</h1>{documentWritable(options.data?.viewer.role,"team")&&<Link to="/app/settings/recently-deleted" search={{team:teamId}}>Recently deleted</Link>}</header><TeamProjectsSection teamId={teamId}/><DocumentsSection parentKind="team" parentId={teamId}/></>:<p role="status">Loading team…</p>}</main>;
 }

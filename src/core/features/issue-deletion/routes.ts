@@ -9,6 +9,7 @@ import { operatorProjectionStatus } from "../auth/projection-admission";
 import { IssueAccessError } from "../issues/access";
 import { processDeletedIssueFiles } from "../file-removal/service";
 import type { ImportActor } from "../data/import/authority";
+import { recoverySubject } from "./recovery-sql";
 import { deleteIssue, DeletionConflict } from "./service";
 const identifierSchema = z.string().regex(/^[A-Z]{2,10}-[1-9][0-9]*$/);
 const input = z
@@ -89,10 +90,10 @@ async function receipt(
   };
 }
 export function addIssueDeletionRoutes(app: Hono<AppEnvironment>) {
-  app.delete("/issues/:identifier", async (c) => {
+  async function erase(c: Context<AppEnvironment>, fromTrash: boolean) {
     const identifier = c.req.param("identifier"),
       parsed = input.safeParse(await readRequestJson(c.req.raw));
-    if (!identifierSchema.safeParse(identifier).success || !parsed.success)
+    if (!identifier || !identifierSchema.safeParse(identifier).success || !parsed.success)
       return c.json({ error: "invalid_request" }, 400);
     try {
       const owner = await actor(c),
@@ -101,6 +102,7 @@ export function addIssueDeletionRoutes(app: Hono<AppEnvironment>) {
           identifier,
           owner,
           parsed.data.expectedVersion,
+          fromTrash,
         );
       await processDeletedIssueFiles(c.env, id);
       const result = await receipt(c, owner, identifier);
@@ -113,10 +115,15 @@ export function addIssueDeletionRoutes(app: Hono<AppEnvironment>) {
         );
       if (error instanceof DeletionConflict) {
         try {
-          const issue = error.version
+          const issue = error.version && !fromTrash
             ? await getIssueDetail(c.env.DB, identifier, new Date())
             : undefined;
-          await requireIssueProjection(c, identifier);
+          if (fromTrash) {
+            const current = await actor(c);
+            if (!await c.env.DB.prepare(`SELECT 1 ${recoverySubject} AND i.identifier=? AND deleted.issue_id IS NOT NULL`)
+              .bind(current.id, identifier).first())
+              throw new IssueAccessError("not_found", "Deleted issue is unavailable.", 404);
+          } else await requireIssueProjection(c, identifier);
           return c.json(
             {
               error: error.code,
@@ -136,7 +143,9 @@ export function addIssueDeletionRoutes(app: Hono<AppEnvironment>) {
       }
       throw error;
     }
-  });
+  }
+  app.delete("/issues/:identifier", c => erase(c, false));
+  app.delete("/issues/:identifier/trash", c => erase(c, true));
   app.get("/issues/:identifier/deletion", async (c) => {
     const identifier = c.req.param("identifier");
     if (!identifierSchema.safeParse(identifier).success)

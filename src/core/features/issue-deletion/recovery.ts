@@ -12,7 +12,7 @@ export async function trashIssue(db: D1Database, actor: string, identifier: stri
   const sessionHash = await undoSessionHash(db);
   if (!sessionHash) throw new IssueAccessError('unauthenticated', 'Sign in again.', 401);
   const id = createUlid(new Date());
-  const deadline = "strftime('%Y-%m-%dT%H:%M:%fZ','now','+10 seconds')";
+  const deadline = "strftime('%Y-%m-%dT%H:%M:%fZ',deleted_at,'+10 seconds')";
   const [inserted, updated] = await db.batch([
     db.prepare(`INSERT INTO recently_deleted_issues(issue_id,deleted_by,deleted_at,purge_at,action_id,version)
       SELECT i.id,reader.id,${databaseTime},
@@ -24,9 +24,9 @@ export async function trashIssue(db: D1Database, actor: string, identifier: stri
       WHERE id=(SELECT issue_id FROM recently_deleted_issues WHERE action_id=?) RETURNING version`).bind(id),
     db.prepare(`INSERT INTO issue_activity(id,issue_id,actor_operator_id,kind,next_value_json,created_at,updated_at)
       SELECT action_id,issue_id,deleted_by,'issue.trashed',
-        json_object('undo',json_object('workspaceId',?, 'sessionHash',?, 'expiresAt',${deadline})),
-        deleted_at,deleted_at FROM recently_deleted_issues WHERE action_id=?`)
-      .bind(await db.prepare('SELECT workspace_id FROM operators WHERE id=?').bind(actor).first<string>('workspace_id'), sessionHash, id),
+        json_object('undo',json_object('workspaceId',owner.workspace_id, 'sessionHash',?, 'expiresAt',${deadline})),
+        deleted_at,deleted_at FROM recently_deleted_issues JOIN main.operators owner ON owner.id=deleted_by
+        WHERE action_id=?`).bind(sessionHash, id),
   ]);
   const row = inserted.results[0] as { deletedAt: string; purgeAt: string } | undefined;
   if (!row) {
@@ -44,6 +44,9 @@ export async function trashIssue(db: D1Database, actor: string, identifier: stri
 
 export async function restoreIssue(db: D1Database, actor: string, selector: { identifier: string } | { actionId: string; sessionHash: string }) {
   const undo = 'actionId' in selector;
+  if (undo && !await db.prepare(`SELECT 1 FROM main.recently_deleted_issues d JOIN main.issue_activity a ON a.id=d.action_id
+    WHERE d.action_id=? AND d.deleted_by=? AND json_extract(a.next_value_json,'$.undo.sessionHash')=?`)
+    .bind(selector.actionId, actor, selector.sessionHash).first()) return null;
   const subject = undo ? 'deleted.action_id=?' : 'i.identifier=?';
   const key = undo ? selector.actionId : selector.identifier;
   const undoActivity = `main.issue_activity a WHERE a.id=deleted.action_id AND a.actor_operator_id=reader.id

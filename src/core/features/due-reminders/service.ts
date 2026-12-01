@@ -46,6 +46,7 @@ export async function sendDueReminders(
             `SELECT i.id,i.due_date,i.assignee_operator_id,i.status_id
       FROM issues i JOIN teams t ON t.id=i.team_id JOIN workflow_statuses s ON s.id=i.status_id
       WHERE t.workspace_id=? AND i.assignee_operator_id=? AND s.category NOT IN ('completed','canceled','duplicate')
+        AND NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=i.id)
         AND (i.due_date<? OR (i.due_date=? AND ?=1))
         AND NOT EXISTS(SELECT 1 FROM due_reminders r WHERE r.issue_id=i.id AND r.due_date=i.due_date
           AND r.kind=CASE WHEN i.due_date=? THEN 'due_today' ELSE 'overdue' END)

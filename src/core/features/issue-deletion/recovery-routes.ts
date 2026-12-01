@@ -4,7 +4,7 @@ import type { AppEnvironment } from '../../app/bindings';
 import { readRequestJson } from '../../app/input';
 import { IssueAccessError } from '../issues/access';
 import { RecoveryError, restoreIssue, trashIssue } from './recovery';
-import { canRestore, canTrash, databaseTime, recoverySubject } from './recovery-sql';
+import { canRestore, databaseTime, recoverySubject } from './recovery-sql';
 
 const identifier = z.string().regex(/^[A-Z]{2,10}-[1-9][0-9]*$/);
 const trashInput = z.object({ expectedVersion: z.number().int().positive(), confirmed: z.literal(true) }).strict();
@@ -72,10 +72,5 @@ function recoveryFailure(c: Context<AppEnvironment>, error: unknown) {
 export async function issueDeletionStatus(db: D1Database, actor: string, key: string) {
   return db.prepare(`SELECT deleted.purge_at AS purgeAt,${canRestore} AS canRestore
     ${recoverySubject} AND i.identifier=? AND deleted.purge_at>${databaseTime}`)
-    .bind(actor, key).first<{ purgeAt: string; canRestore: number }>();
-}
-
-export async function canTrashIssue(db: D1Database, actor: string, key: string) {
-  return Boolean(await db.prepare(`SELECT 1 ${recoverySubject} AND i.identifier=? AND deleted.issue_id IS NULL AND ${canTrash}`)
-    .bind(actor, key).first());
+    .bind(actor, key.toUpperCase()).first<{ purgeAt: string; canRestore: number }>();
 }

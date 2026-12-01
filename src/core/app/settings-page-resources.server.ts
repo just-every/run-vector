@@ -49,6 +49,9 @@ export async function readSettingsResources(path: string, read: Read) {
       if (leads(role)) reads.push(administration(), read('/api/settings/integrations'), read('/api/settings/integrations/tokens/usage'))
       else if (hasPersonalTokens(role)) reads.push(read('/api/settings/integrations/tokens'))
       break
+    case 'recently-deleted':
+      if (hasPersonalTokens(role)) reads.push(read('/api/settings/recently-deleted'))
+      break
     case 'move-in':
       if (leads(role)) reads.push(read('/api/data/import/runs'))
       break

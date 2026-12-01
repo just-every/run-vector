@@ -57,7 +57,7 @@ export async function readPageResources(env: WorkerBindings, request: Request, o
   }
   const detail = async (identifier: string) => {
     const base = '/api/issues/' + encodeURIComponent(identifier)
-    await Promise.all([read(base), read(base + '/discussion'), read(base + '/subscription'), read(base + '/github'), read(base + '/reminders'), read(base + '/references'), read(base + '/email-intake'), read(base + '/reactions')])
+    await Promise.all([read(base + '?deletionAccess=true'), read(base + '/discussion'), read(base + '/subscription'), read(base + '/github'), read(base + '/reminders'), read(base + '/references'), read(base + '/email-intake'), read(base + '/reactions')])
   }
   const shared = [read('/api/triage-responsibility'), read('/api/settings/personal-time'), read('/api/views'), read('/api/notifications/count'), read('/api/mentions/options')]
   const path = url.pathname

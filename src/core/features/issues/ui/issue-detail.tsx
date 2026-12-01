@@ -9,8 +9,8 @@ import {IssueReleases} from '../../releases/ui/releases';
 import { IssueCopyAction } from "../../issue-copy/ui";
 import { Subissues } from "../../subissues/ui/subissues";
 import { IssueDescription } from "../../description-history/ui/description";
-import { useNavigate } from '@tanstack/react-router';
-import { DeleteIssue,type DeletionReceipt } from '../../issue-deletion/ui';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { DeleteIssue } from '../../issue-deletion/ui';
 import { IssueDuplicates } from '../../duplicates/ui';
 import { GithubBranch } from '../../integrations/ui/github-branch';
 import { GithubLinks } from '../../integrations/ui/github-links';
@@ -28,7 +28,7 @@ import { Dependencies } from "./dependencies";
 import { Discussion } from "./discussion";
 import { isSafeHttpsUrl } from "../../links/schema";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { isMissingResourceError, useApiResource } from "../../../app/api-client";
+import { ApiError, isMissingResourceError, useApiResource } from "../../../app/api-client";
 import { MissingResource, FailedResource } from '../../../app/ui/resource-state';
 import { optionsSchema, type StreamOptions } from "../../streams/ui/data";
 import { relativeTime } from "../../streams/ui/helpers";
@@ -48,16 +48,20 @@ export function IssueDetail({
   onBack,
   onChanged,
 }: IssueDetailProps) {
-  const detail = useApiResource(`/api/issues/${identifier}`, documentIssueDetailSchema, undefined, { abortPendingOnDispose: false });
+  const detail = useApiResource(`/api/issues/${identifier}?deletionAccess=true`, documentIssueDetailSchema, undefined, { abortPendingOnDispose: false });
   const options = useApiResource("/api/options", optionsSchema);
   const navigate=useNavigate();
   const [committed,setCommitted]=useState<DocumentIssueDetailData|null>(null);
   const currentIdentifier = useRef(identifier);
   currentIdentifier.current = identifier;
   useEffect(() => {
-    window.addEventListener('vector:issues-changed', detail.refreshAfterMutation);
-    return () => window.removeEventListener('vector:issues-changed', detail.refreshAfterMutation);
-  }, [detail.refreshAfterMutation]);
+    const changed = (event: Event) => {
+      if (!(event instanceof CustomEvent && event.detail?.deletedIdentifier === identifier))
+        detail.refreshAfterMutation();
+    };
+    window.addEventListener('vector:issues-changed', changed);
+    return () => window.removeEventListener('vector:issues-changed', changed);
+  }, [identifier, detail.refreshAfterMutation]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -85,6 +89,14 @@ export function IssueDetail({
         Loading issue…
       </div>
     );
+  if (detail.error instanceof ApiError && detail.error.status === 410) {
+    const body = detail.error.body;
+    return <div className="issue-state">
+      <p>This issue is in Recently deleted.</p>
+      {typeof body === 'object' && body !== null && 'canRestore' in body && body.canRestore === 1 &&
+        <Link to="/app/settings/recently-deleted">Open Recently deleted</Link>}
+    </div>;
+  }
   if (detail.data === null)
     return isMissingResourceError(detail.error)
       ? <MissingResource kind="issue" back="/app/issues" list="Issues" />
@@ -123,7 +135,12 @@ export function IssueDetail({
         onBack={onBack}
         onRefresh={refresh}
         options={options.data}
-        onDeleted={receipt=>{onChanged?.();window.dispatchEvent(new Event("vector:issues-changed"));window.dispatchEvent(new CustomEvent("vector:issue-deleted",{detail:receipt}));if(onBack)onBack();else void navigate({to:"/app/issues"});}}
+        canTrash={detail.data.canTrash === true}
+        onDeleted={() => {
+          if (onBack) onBack();
+          else void navigate({to:"/app/issues"});
+          window.dispatchEvent(new CustomEvent("vector:issues-changed", { detail: { deletedIdentifier: identifier } }));
+        }}
         optionsError={options.error}
       /></IssueReferencesProvider>
     </>
@@ -137,9 +154,11 @@ function IssueInspector({
   options,
   optionsError,
   onDeleted,
+  canTrash,
 }: {
   issue: IssueDetailData;
-  onDeleted:(receipt:DeletionReceipt)=>void;
+  onDeleted: () => void;
+  canTrash: boolean;
   onBack?: () => void;
   onRefresh: (receipt?: IssueDetailData) => void;
   options: StreamOptions | null;
@@ -336,7 +355,7 @@ function IssueInspector({
           optionsError={optionsError}
           onRefresh={onRefresh}
         />}
-        {writable && <DeleteIssue issue={issue} onDeleted={onDeleted} onRefresh={onRefresh}/>}
+        {canTrash && <DeleteIssue issue={issue} onDeleted={onDeleted} onRefresh={onRefresh}/>}
         <div className="document-inspector-pair"><IssueSpecification scope={options?{workspaceId:options.workspace.id,operatorId:options.operator.id}:null} key={issue.identifier} identifier={issue.identifier} writable={writable} current={documentIssueDetailSchema.parse(issue).specification}/><DocumentsSection inspector parentKind="issue" parentId={issue.id}/></div><GithubLinks identifier={issue.identifier}/><Discussion writable={writable}
           key={issue.identifier + ":discussion"}
           identifier={issue.identifier}

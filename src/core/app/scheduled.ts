@@ -17,6 +17,7 @@ import { returnDueIntake } from "../features/intake-return/service";
 import { processFileRemovals } from "../features/file-removal/service";
 import { runHousekeeping } from "../features/housekeeping/service";
 import { settleInterruptedEmailIntake } from '../features/email-intake/recovery';
+import { purgeExpiredIssues } from "../features/issue-deletion/purge";
 import type { WorkerBindings } from "./server";
 /** Export shared by the emitted Worker and the scheduled public-door tests. */
 export async function scheduled(
@@ -38,6 +39,7 @@ export async function scheduled(
     runHousekeeping(env, now),
     settleInterruptedEmailIntake(env, now),
   ]);
+  await purgeExpiredIssues(env, now);
   await evaluateRules(env,now);
   await processSubscriptionQueue(env);
   // Route notifications after scheduled Inbox producers finish, including SQL automation.

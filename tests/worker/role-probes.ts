@@ -151,6 +151,17 @@ export function probes(w: Workspace): Record<RowId, Probe> {
         return () => actor.call(`/issues/${target.identifier}/comments/${theirs}`, "DELETE"); },
       api: async (who, actor) => { const target = await issue(w.team.id), theirs = await comment(who === "owner" ? w.people.admin : owner, target.identifier), expectedVersion = await commentVersion(theirs);
         return () => actor.api(`/comments/${theirs}`, "DELETE", { expectedVersion }); } },
+    "issues.trash": { session: async (_who, actor) => {
+      const target = await json<Issue>(actor.call("/issues", "POST", { title: `Own issue ${unique()}`, teamId: w.team.id }));
+      return () => actor.call(`/issues/${target.identifier}/trash`, "POST", { expectedVersion: target.version, confirmed: true });
+    } },
+    "issues.restore": { session: async (who, actor) => {
+      const deleter = who === "guest" ? owner : actor;
+      const target = await json<Issue>(deleter.call("/issues", "POST", { title: `Restore probe ${unique()}`, teamId: w.team.id }));
+      await json(deleter.call(`/issues/${target.identifier}/trash`, "POST", { expectedVersion: target.version, confirmed: true }));
+      return () => actor.call(`/issues/${target.identifier}/restore`, "POST");
+    } },
+    "issues.retention": { session: async (_who, actor) => () => actor.call("/settings/recently-deleted/retention", "PATCH", { value: 30 }) },
     "issues.delete-permanent": { session: async (_who, actor) => { const target = await issue(w.team.id); return () => actor.call(`/issues/${target.identifier}`, "DELETE", { expectedVersion: target.version, confirmed: true }); } },
     "labels.create": { api: async (_who, actor) => () => actor.api("/labels", "POST", {name: `API label ${unique()}`,color: "#aa5522"}), session: async (_who, actor) => () => actor.call("/settings/labels", "POST", { name: `Created label ${unique()}`, color: "#aa5522" }) },
     "labels.manage": { session: async (_who, actor) => { const id = await label(), name = `Renamed label ${unique()}`; return () => actor.call(`/settings/labels/${id}`, "PATCH", { name }); } },

@@ -856,6 +856,18 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_recoverable_issue_deletion.sql",
+      "sha256": "4e50621476131eafae9131a3244870d245c0777b673dc36df7abad6333dfdc66",
+      "sql": "CREATE TABLE recently_deleted_issues (\n  issue_id TEXT PRIMARY KEY REFERENCES issues(id) ON DELETE CASCADE,\n  deleted_by TEXT NOT NULL REFERENCES operators(id),\n  deleted_at TEXT NOT NULL,\n  purge_at TEXT NOT NULL,\n  action_id TEXT NOT NULL UNIQUE,\n  version INTEGER NOT NULL\n);\nCREATE INDEX recently_deleted_issues_expiry ON recently_deleted_issues(purge_at, issue_id);\n\nCREATE TABLE issue_deletion_settings (\n  workspace_id TEXT PRIMARY KEY REFERENCES workspace_settings(id) ON DELETE CASCADE,\n  retention_days INTEGER NOT NULL DEFAULT 30 CHECK(retention_days BETWEEN 7 AND 90),\n  members_delete_team_issues INTEGER NOT NULL DEFAULT 0 CHECK(members_delete_team_issues IN (0,1))\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0143_issue_recovery_events.sql",
+      "sha256": "ac8069575117deadb3e08a81976d0f4955825893217971a8622ef373cf706b32",
+      "sql": "CREATE TRIGGER vector_issue_recovery_audit AFTER INSERT ON issue_activity\nWHEN NEW.kind IN ('issue.trashed','issue.restored') BEGIN\n  INSERT INTO audit_records(id,actor_operator_id,action,subject_identifier,subject_id,created_at,updated_at)\n  SELECT 'issue-recovery:'||NEW.id,NEW.actor_operator_id,NEW.kind,i.identifier,i.id,NEW.created_at,NEW.created_at\n  FROM issues i WHERE i.id=NEW.issue_id\n  ON CONFLICT(id) DO NOTHING;\nEND;\n\nCREATE TRIGGER vector_issue_recovery_webhook AFTER INSERT ON issue_activity\nWHEN NEW.kind IN ('issue.trashed','issue.restored')\n AND NOT EXISTS(SELECT 1 FROM vector_restore_status WHERE effects_held=1)\nBEGIN\n  INSERT INTO vector_webhook_events(id,workspace_id,destination_id,event,body,created_at)\n  SELECT NEW.id||':'||d.id,t.workspace_id,d.id,\n    CASE NEW.kind WHEN 'issue.trashed' THEN 'issue.deleted' ELSE 'issue.restored' END,\n    json_object('identifier',i.identifier,'issueId',i.id,'teamId',i.team_id,'occurredAt',NEW.created_at),NEW.created_at\n  FROM issues i JOIN teams t ON t.id=i.team_id\n  JOIN vector_webhook_destinations d ON d.workspace_id=t.workspace_id AND d.kind='webhook' AND d.enabled=1 AND d.revoked_at IS NULL\n  WHERE i.id=NEW.issue_id AND t.is_private=0\n    AND EXISTS(SELECT 1 FROM json_each(d.event_kinds)\n      WHERE value=CASE NEW.kind WHEN 'issue.trashed' THEN 'issue.deleted' ELSE 'issue.restored' END)\n    AND (json_array_length(d.team_ids)=0 OR EXISTS(SELECT 1 FROM json_each(d.team_ids) WHERE value=i.team_id))\n  ON CONFLICT(id) DO NOTHING;\nEND;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

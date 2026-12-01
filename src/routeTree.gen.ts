@@ -57,6 +57,7 @@ import { Route as AppSettingsLabelsRouteImport } from './routes/app.settings.lab
 import { Route as AppSettingsMoveInRouteImport } from './routes/app.settings.move-in'
 import { Route as AppSettingsNotificationsRouteImport } from './routes/app.settings.notifications'
 import { Route as AppSettingsProfileRouteImport } from './routes/app.settings.profile'
+import { Route as AppSettingsRecentlyDeletedRouteImport } from './routes/app.settings.recently-deleted'
 import { Route as AppSettingsRestoreRouteImport } from './routes/app.settings.restore'
 import { Route as AppSettingsWorkspaceRouteImport } from './routes/app.settings.workspace'
 import { Route as AppSettingsSectionRouteImport } from './routes/app.settings_.$section'
@@ -319,6 +320,12 @@ const AppSettingsProfileRoute = AppSettingsProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsRecentlyDeletedRoute =
+  AppSettingsRecentlyDeletedRouteImport.update({
+    id: '/recently-deleted',
+    path: '/recently-deleted',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 const AppSettingsRestoreRoute = AppSettingsRestoreRouteImport.update({
   id: '/restore',
   path: '/restore',
@@ -466,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/app/settings/move-in': typeof AppSettingsMoveInRoute
   '/app/settings/notifications': typeof AppSettingsNotificationsRoute
   '/app/settings/profile': typeof AppSettingsProfileRoute
+  '/app/settings/recently-deleted': typeof AppSettingsRecentlyDeletedRoute
   '/app/settings/restore': typeof AppSettingsRestoreRoute
   '/app/settings/workspace': typeof AppSettingsWorkspaceRoute
   '/app/settings/$section': typeof AppSettingsSectionRoute
@@ -530,6 +538,7 @@ export interface FileRoutesByTo {
   '/app/settings/move-in': typeof AppSettingsMoveInRoute
   '/app/settings/notifications': typeof AppSettingsNotificationsRoute
   '/app/settings/profile': typeof AppSettingsProfileRoute
+  '/app/settings/recently-deleted': typeof AppSettingsRecentlyDeletedRoute
   '/app/settings/restore': typeof AppSettingsRestoreRoute
   '/app/settings/workspace': typeof AppSettingsWorkspaceRoute
   '/app/settings/$section': typeof AppSettingsSectionRoute
@@ -600,6 +609,7 @@ export interface FileRoutesById {
   '/app/settings/move-in': typeof AppSettingsMoveInRoute
   '/app/settings/notifications': typeof AppSettingsNotificationsRoute
   '/app/settings/profile': typeof AppSettingsProfileRoute
+  '/app/settings/recently-deleted': typeof AppSettingsRecentlyDeletedRoute
   '/app/settings/restore': typeof AppSettingsRestoreRoute
   '/app/settings/workspace': typeof AppSettingsWorkspaceRoute
   '/app/settings_/$section': typeof AppSettingsSectionRoute
@@ -671,6 +681,7 @@ export interface FileRouteTypes {
     | '/app/settings/move-in'
     | '/app/settings/notifications'
     | '/app/settings/profile'
+    | '/app/settings/recently-deleted'
     | '/app/settings/restore'
     | '/app/settings/workspace'
     | '/app/settings/$section'
@@ -735,6 +746,7 @@ export interface FileRouteTypes {
     | '/app/settings/move-in'
     | '/app/settings/notifications'
     | '/app/settings/profile'
+    | '/app/settings/recently-deleted'
     | '/app/settings/restore'
     | '/app/settings/workspace'
     | '/app/settings/$section'
@@ -804,6 +816,7 @@ export interface FileRouteTypes {
     | '/app/settings/move-in'
     | '/app/settings/notifications'
     | '/app/settings/profile'
+    | '/app/settings/recently-deleted'
     | '/app/settings/restore'
     | '/app/settings/workspace'
     | '/app/settings_/$section'
@@ -1180,6 +1193,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsProfileRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/app/settings/recently-deleted': {
+      id: '/app/settings/recently-deleted'
+      path: '/recently-deleted'
+      fullPath: '/app/settings/recently-deleted'
+      preLoaderRoute: typeof AppSettingsRecentlyDeletedRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/app/settings/restore': {
       id: '/app/settings/restore'
       path: '/restore'
@@ -1416,6 +1436,7 @@ interface AppSettingsRouteChildren {
   AppSettingsMoveInRoute: typeof AppSettingsMoveInRoute
   AppSettingsNotificationsRoute: typeof AppSettingsNotificationsRoute
   AppSettingsProfileRoute: typeof AppSettingsProfileRoute
+  AppSettingsRecentlyDeletedRoute: typeof AppSettingsRecentlyDeletedRoute
   AppSettingsRestoreRoute: typeof AppSettingsRestoreRoute
   AppSettingsWorkspaceRoute: typeof AppSettingsWorkspaceRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
@@ -1436,6 +1457,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsMoveInRoute: AppSettingsMoveInRoute,
   AppSettingsNotificationsRoute: AppSettingsNotificationsRoute,
   AppSettingsProfileRoute: AppSettingsProfileRoute,
+  AppSettingsRecentlyDeletedRoute: AppSettingsRecentlyDeletedRoute,
   AppSettingsRestoreRoute: AppSettingsRestoreRoute,
   AppSettingsWorkspaceRoute: AppSettingsWorkspaceRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,

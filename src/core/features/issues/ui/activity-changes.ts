@@ -73,11 +73,13 @@ export function activityTitle(kind: string, nextValue?: unknown) {
   if (kind === "release.published") return "Released in " + String(record(nextValue).releaseName);
   if (kind === "issue.copied_from") return `Copied from ${String(record(nextValue).identifier ?? "an issue")}`;
   if (kind === "issue.copied_to") return `Copied to ${String(record(nextValue).identifier ?? "an issue")}`;
+  if (kind === "issue.restored") return "Restored the issue";
   if (typeof record(nextValue).undoOf === 'string') return 'Undid the previous change';
   if (kind === "issue.auto_closed") return `Closed automatically after ${String(record(nextValue).days ?? "")} days without activity`;
   if (kind === "issue.auto_archived") return `Archived automatically ${String(record(nextValue).days ?? "")} days after it closed`;
   const titles: Record<string, string> = {
     "issue.created": "Created the issue",
+    "issue.trashed": "Moved the issue to Recently deleted",
     "issue.updated": "Changed the issue",
     "issue.cycle_automatically_added": "Added to the active cycle automatically",
     "issue.team_moved": "Moved to another team",

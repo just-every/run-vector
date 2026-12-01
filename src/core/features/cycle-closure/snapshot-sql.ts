@@ -9,7 +9,8 @@ WITH closing AS (
 ), committed AS (
  SELECT i.identifier,i.project_id,p.name project_name,i.estimate,s.category FROM issues i
  JOIN workflow_statuses s ON s.id=i.status_id JOIN closing c ON c.id=i.cycle_id
- LEFT JOIN projects p ON p.id=i.project_id ORDER BY i.identifier
+ LEFT JOIN projects p ON p.id=i.project_id
+ WHERE NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=i.id) ORDER BY i.identifier
 ), scope AS (
  SELECT count(*) total_count,coalesce(sum(category='completed'),0) completed_count,
  coalesce(sum(estimate),0) total_points,coalesce(sum(CASE WHEN category='completed' THEN estimate ELSE 0 END),0) completed_points,

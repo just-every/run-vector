@@ -1,3 +1,4 @@
+import { issueRecoveryJourney } from './core-issue-recovery-journey.mjs';
 import { agentEventsJourney } from './core-agent-events.mjs';
 import { agentWriteRetryJourney } from './core-agent-write-retry.mjs';
 import { agentRoleParityJourney } from './core-agent-role-parity.mjs';
@@ -63,11 +64,11 @@ const port = await freePort();
 const root = process.cwd(),
   base = `http://127.0.0.1:${port}`,
   state = `.wrangler/vector-e2e/runs/${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`,
-  evidence = resolve(verificationDirectory, process.argv[2] === 'projects' ? 'project-runtime' : '');
+  evidence = resolve(verificationDirectory, process.argv[2] === 'projects' ? 'project-runtime' : process.argv[2] === 'issue-recovery' ? 'issue-recovery' : '');
 // CI partitions the independent invited-operator journeys; the public command
 // keeps the complete serial proof. Both partitions retain the shared doors.
 const journeyGroup = process.argv[2] ?? 'all';
-assert.ok(['all', 'current', 'planning', 'projects', 'agent-role-parity', 'agent-events'].includes(journeyGroup), 'Unknown runtime journey partition');
+assert.ok(['all', 'current', 'planning', 'projects', 'agent-role-parity', 'agent-events', 'issue-recovery'].includes(journeyGroup), 'Unknown runtime journey partition');
 const ids = {
   sarah: "01J00000000000000000000002",
   flow: "01J00000000000000000000010",
@@ -716,7 +717,16 @@ try {
     .waitFor();
   // Leaving Current unmounts the inspector; let its reads finish first.
   await settleReads(page);
-  if (journeyGroup === 'agent-events') {
+  const recovery = () => withInvitedOperator(page, context, base, state, () =>
+    issueRecoveryJourney({ page, context, base, teamId: ids.flow, started: ids.started, sql, record }),
+    'Issue recovery teammate', 'member');
+  if (journeyGroup === 'issue-recovery') {
+    await recovery();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(failed, []);
+    assert.deepEqual(externalRequests, []);
+    console.log(JSON.stringify({ passed: true, results }));
+  } else if (journeyGroup === 'agent-events') {
     await withInvitedOperator(page, context, base, state, () =>
       agentEventsJourney({page, context, base, evidence, record, restart:async()=>{await stop();start();await ready();}}), 'synthetic-vector-3700');
   } else if (journeyGroup === 'agent-role-parity') {
@@ -796,6 +806,7 @@ try {
   // Planning keeps the complete agent-role matrix without increasing its timeout.
   // Current runs this journey in the fresh projects child below, exactly once.
   if (['all', 'projects'].includes(journeyGroup)) {
+  await recovery();
   await withInvitedOperator(page, context, base, state, () => projectMembershipJourney(page, context, base, async (id, name, currentPage) => {
     await currentPage.screenshot({ path: evidence + '/' + name + '.png', fullPage: true });
     record(id, name);

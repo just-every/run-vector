@@ -33,6 +33,7 @@ export function dueIntakeQuery(db: ReturnType<typeof drizzle>, now: string) {
     decision_id: sql<string | null>`(SELECT decision_id FROM issue_deferral_origins WHERE issue_id=i.id)`,
   }).from(sql`issues i JOIN workflow_statuses s ON s.id=i.status_id`)
     .where(sql`s.category='intake' AND i.deferred_until IS NOT NULL
+      AND NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=i.id)
       AND julianday(i.deferred_until)<=julianday(${now})
       AND NOT EXISTS(SELECT 1 FROM vector_restore_status WHERE effects_held=1)
       AND NOT EXISTS(SELECT 1 FROM vector_http_restore)`)
@@ -53,6 +54,7 @@ export async function clearDeferral(
 ) {
   const eligibility =
     `id=? AND version=? AND deferred_until=?
+    AND NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=issues.id)
     AND status_id IN (SELECT id FROM workflow_statuses WHERE category='intake')
     AND COALESCE((SELECT decision_id FROM issue_deferral_origins WHERE issue_id=issues.id),'')=?` +
     (onlyWhenDue ? " AND julianday(deferred_until)<=julianday(?) AND NOT EXISTS(SELECT 1 FROM vector_restore_status WHERE effects_held=1) AND NOT EXISTS(SELECT 1 FROM vector_http_restore)" : "") +
@@ -100,7 +102,8 @@ export async function guardReturnedNoop(db: D1Database, issue: DeferredIntake, a
     .prepare(
       `UPDATE issues SET version=version
     WHERE id=? AND version=? AND deferred_until IS NULL
-      AND status_id IN (SELECT id FROM workflow_statuses WHERE category='intake')
+      AND NOT EXISTS(SELECT 1 FROM recently_deleted_issues d WHERE d.issue_id=issues.id)
+    AND status_id IN (SELECT id FROM workflow_statuses WHERE category='intake')
       AND EXISTS(SELECT 1 FROM teams t JOIN operators o ON o.workspace_id=t.workspace_id WHERE t.id=issues.team_id AND o.id=? AND o.removed_at IS NULL)
       RETURNING id`,
     )

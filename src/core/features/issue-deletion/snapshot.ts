@@ -90,6 +90,7 @@ for (const table of [
 Object.assign(relations, {
   issues: { table: "issues", where: "r.id=c.id" },
   issue_deletions: { table: "issue_deletions", where: "r.issue_id=c.id" },
+  recently_deleted_issues: { table: "recently_deleted_issues", where: "r.issue_id=c.id" },
   audit_records: {
     table: "audit_records",
     where: "r.subject_id=c.id OR r.subject_identifier=c.identifier",
