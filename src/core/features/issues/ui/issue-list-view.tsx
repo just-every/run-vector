@@ -11,7 +11,7 @@ import type { IssueListData, IssueListQuery } from "../list-schema";
 import { defaultIssueListQuery, issueListSearch } from "./issue-list-controls";
 import { IssueFilters } from "./issue-filters";
 import { IssueTimeline } from "../../calendar-view/timeline";
-import { IssueBoard } from "./issue-board";
+import { IssueBoard, type BoardMove } from "./issue-board";
 import { IssueTable } from "./issue-table";
 import { IssueBulk } from "./issue-bulk";
 import { IssueKeyboard } from "./issue-keyboard";
@@ -97,14 +97,7 @@ export function IssueListView({
   const ownedFocus = useIssueRowFocus(root);
   const [boardColumn, setBoardColumn] = useState("");
   const [boardNotices, setBoardNotices] = useState(new Map<string, string>());
-  const [move, setMove] = useState<{
-    identifier: string;
-    status: string;
-    version: number;
-    revision: string;
-    statusName: string;
-    rejected: boolean;
-  } | null>(null);
+  const [move, setMove] = useState<BoardMove | null>(null);
   useEffect(() => {
     if (denied) {
       setSelection(new Map());
@@ -264,6 +257,7 @@ export function IssueListView({
               <IssueBoard
                 column={boardColumn}
                 setColumn={setBoardColumn}
+                groupByAssignee={query.boardSwimlanes === "assignee"}
                 notices={boardNotices}
                 onBoardNotice={(identifier, message) =>
                   setBoardNotices((current) => {
@@ -275,11 +269,13 @@ export function IssueListView({
                 }
                 move={move}
                 onFocused={() => setMove(null)}
-                onMoved={(updated, rejected = false) => {
+                onMoved={(updated, field, rejected = false) => {
                   setMove({
                     identifier: updated.identifier,
                     status: updated.status.id,
                     statusName: updated.status.name,
+                    assigneeName: updated.assignee?.name ?? "Unassigned",
+                    field,
                     version: updated.version,
                     revision: visible.revision,
                     rejected,

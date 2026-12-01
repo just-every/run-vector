@@ -127,6 +127,20 @@ export function IssueFilters({
           "Unassigned",
         )}
         {choice("team", "Team", teams)}
+        {fixedGrouping && (
+          <label>
+            Swimlanes
+            <select
+              value={query.boardSwimlanes}
+              onChange={(event) =>
+                onChange({ boardSwimlanes: event.target.value === "assignee" ? "assignee" : "none" })
+              }
+            >
+              <option value="none">None</option>
+              <option value="assignee">Assignee</option>
+            </select>
+          </label>
+        )}
         {query.team !== "all" && (
           <label>
             <input

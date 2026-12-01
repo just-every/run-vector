@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { settleReads } from './collaboration-navigation.mjs';
+import { beforePrivateNavigation, settleReads } from './collaboration-navigation.mjs';
 import {
   boardApi, boardFixture, boardColumn, boardSnapshot, cardSelector,
   chooseSourceColumn, moveBoardCard, openBoard, ordinaryCategories, priorities,
@@ -215,5 +215,85 @@ export async function boardJourney(page, context, base, record, capture) {
   await settleReads(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   record('VIEW-005', '1440/390 browser board uses an explicit team, authored empty columns, matching full-result totals and 100-card paging; card moves are version checked, real stale409s preserve the server issue and restore destination focus/column, including a hidden completed receipt; decision cards open detail and completed work appears only when requested.');
+  await assigneeSwimlanesJourney(page, base, api, fixture, record, shot);
   return { moves, total: first.total, omittedPriority: fixture.omitted.identifier, hiddenVersion: hidden.version };
+}
+
+async function assigneeSwimlanesJourney(page, base, api, { marker, team, status, review }, record, shot) {
+  const options = await api('/options');
+  const assignee = options.operators.find(operator => operator.id === options.operator.id);
+  assert(assignee);
+  const backlog = status('backlog');
+  const q = marker + ' swimlane';
+  const issue = await api('/issues', 'POST', { teamId: team.id, statusId: backlog.id, title: q });
+  const swimlanes = page.getByRole('combobox', { name: 'Swimlanes', exact: true });
+  await openBoard(page, base, { q, team: team.id });
+  await swimlanes.selectOption('assignee');
+  await readyBoard(page, { boardSwimlanes: 'assignee' });
+  await page.getByRole('button', { name: 'Save view', exact: true }).click();
+  await page.getByRole('textbox', { name: 'View name', exact: true }).fill(q);
+  const [response] = await Promise.all([
+    page.waitForResponse(r => r.url() === base + '/api/views' && r.request().method() === 'POST'),
+    page.getByRole('button', { name: 'Create view', exact: true }).click(),
+  ]);
+  assert.equal(response.status(), 201);
+  const view = await response.json();
+  const viewUrl = base + '/app/views/' + view.id;
+  await page.waitForURL(viewUrl);
+  await readyBoard(page, { q, team: team.id, boardSwimlanes: 'assignee' });
+  await beforePrivateNavigation(page, viewUrl);
+  await page.reload();
+  await readyBoard(page, { q, team: team.id, boardSwimlanes: 'assignee' });
+  assert.equal(await swimlanes.inputValue(), 'assignee');
+  assert.equal((await api('/views/' + view.id)).query.boardSwimlanes, 'assignee');
+
+  const lane = name => page.getByRole('region', { name: name + ' lane', exact: true });
+  const card = '#issue-row-' + issue.identifier;
+  const source = boardColumn(lane('Unassigned'), backlog).locator('.board-card').filter({ has: page.locator(card) });
+  const destination = boardColumn(lane(assignee.name), review);
+  assert.equal(await destination.locator('.board-card').count(), 0);
+  const issueUrl = base + '/api/issues/' + issue.identifier;
+  const [move] = await Promise.all([
+    page.waitForResponse(r => r.url() === issueUrl && r.request().method() === 'PATCH'),
+    source.dragTo(destination, { sourcePosition: { x: 5, y: 15 } }),
+  ]);
+  assert.equal(move.status(), 200);
+  assert.deepEqual(move.request().postDataJSON(), {
+    expectedVersion: issue.version, statusId: review.id, assigneeOperatorId: assignee.id,
+  });
+  await destination.locator(card).waitFor();
+  assert.equal(await source.count(), 0);
+  const moved = await api('/issues/' + issue.identifier);
+  assert.equal(moved.version, issue.version + 1);
+  assert.equal(moved.status.id, review.id);
+  assert.equal(moved.assignee.id, assignee.id);
+  assert.equal(moved.activity.length, issue.activity.length + 1);
+  await shot('board-assignee-swimlanes', 1440);
+  await destination.locator(card).click();
+  await page.waitForURL(viewUrl + '/' + issue.identifier);
+  await page.getByText('History', { exact: true }).click();
+  const activity = page.locator('.issue-history .activity-list li').filter({
+    has: page.getByText(`Status: ${backlog.name} → ${review.name}`, { exact: true }),
+  });
+  await activity.getByText(`Assignee: Unassigned → ${assignee.name}`, { exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.waitForURL(viewUrl);
+  await readyBoard(page, { boardSwimlanes: 'assignee' });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await chooseSourceColumn(page, moved, 390);
+  await openCardMove(page, moved);
+  const assigneeControl = page.getByRole('combobox', { name: 'Assignee for ' + issue.identifier, exact: true });
+  await assigneeControl.focus();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Enter');
+  const unassigned = boardColumn(lane('Unassigned'), review);
+  await unassigned.locator(card).waitFor();
+  const returned = await api('/issues/' + issue.identifier);
+  assert.equal(returned.assignee, null);
+  assert.equal(returned.status.id, review.id);
+  assert.equal(returned.version, moved.version + 1);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  record('VIEW-008', 'The browser reloads a saved assignee board, drags an unassigned card to an empty assignee and status cell in one version-checked edit, finds both changes in the same activity entry, and unassigns the card by keyboard at 390px.');
 }

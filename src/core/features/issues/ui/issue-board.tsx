@@ -1,20 +1,53 @@
 import "./board-actions.css";
-import { ManualOrderControls } from '../../manual-order/ui/controls';
 import { useHydrated } from "../../../app/initial-resources";
-import { useLayoutEffect, useRef, useState } from "react";
-import { ApiError, fetchJson } from "../../../app/api-client";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { WorkspaceOptions } from "../../../shared/workspace-options";
-import { issueDetailSchema, type IssueDetailData } from "./data";
 import type { IssueRow } from "./issue-selection";
 import type { IssueListData } from "../list-schema";
+import {
+  BoardCard,
+  ordinaryCategories,
+  type BoardDrag,
+  type BoardMoveReceipt,
+} from "./board-card";
 
-const ordinaryCategories = new Set([
-  "backlog",
-  "unstarted",
-  "started",
-  "completed",
-  "canceled",
-]);
+export type BoardMove = {
+  identifier: string;
+  status: string;
+  statusName: string;
+  assigneeName: string;
+  field: "status" | "assignee" | "both";
+  version: number;
+  revision: string;
+  rejected: boolean;
+};
+
+type Lane = {
+  id: string | null;
+  name: string;
+  assignable: boolean;
+  rows: IssueRow[];
+};
+
+function assigneeLanes(rows: IssueRow[], operators: WorkspaceOptions["operators"]) {
+  const unassigned: Lane = { id: null, name: "Unassigned", assignable: true, rows: [] };
+  const lanes = new Map<string, Lane>(operators.map((operator) => [
+    operator.id, { ...operator, assignable: true, rows: [] },
+  ]));
+  for (const row of rows) {
+    if (!row.assignee) {
+      unassigned.rows.push(row);
+      continue;
+    }
+    let lane = lanes.get(row.assignee.id);
+    if (!lane) {
+      lane = { ...row.assignee, assignable: false, rows: [] };
+      lanes.set(row.assignee.id, lane);
+    }
+    lane.rows.push(row);
+  }
+  return [unassigned, ...lanes.values()];
+}
 
 export function IssueBoard({
   rows,
@@ -30,39 +63,33 @@ export function IssueBoard({
   refreshing,
   column,
   setColumn,
+  groupByAssignee,
   notices,
   onBoardNotice,
 }: {
-  move: {
-    identifier: string;
-    status: string;
-    statusName: string;
-    version: number;
-    revision: string;
-    rejected: boolean;
-  } | null;
+  move: BoardMove | null;
   revision: string;
   refreshing: boolean;
   column: string;
   setColumn: (column: string) => void;
+  groupByAssignee: boolean;
   notices: Map<string, string>;
   onBoardNotice: (identifier: string, message: string | null) => void;
-  onMoved: (updated: IssueDetailData, rejected?: boolean) => void;
+  onMoved: BoardMoveReceipt;
   onFocused: () => void;
   rows: IssueRow[];
   statusCounts: NonNullable<IssueListData["statusCounts"]>;
   team: string;
-  options: WorkspaceOptions | null;
+  options: WorkspaceOptions;
   onOpen: (id: string) => void;
   onRefresh: () => void;
 }) {
   const hydrated = useHydrated();
-  const statuses =
-    options?.statuses
-      .filter((s) => s.teamId === team)
-      .sort((a, b) => a.position - b.position) || [];
+  const statuses = options.statuses
+    .filter((status) => status.teamId === team)
+    .sort((a, b) => a.position - b.position);
   const region = useRef<HTMLDivElement>(null);
-  const dragged = useRef<{ change: (status: string) => Promise<void> } | null>(null);
+  const dragged = useRef<BoardDrag | null>(null);
   const noticesRegion = useRef<HTMLDivElement>(null);
   const [focusNotice, setFocusNotice] = useState<string | null>(null);
   useLayoutEffect(() => {
@@ -72,17 +99,21 @@ export function IssueBoard({
     if (row && row.version < move.version) return;
     setColumn(row?.status.id ?? move.status);
     if (row) {
-      const control = region.current?.querySelector(
+      const assigneeControl = move.field === "assignee" && region.current?.querySelector(
+        `[data-assignee-identifier="${move.identifier}"]`,
+      );
+      const control = (assigneeControl || region.current?.querySelector(
         `[data-status-identifier="${move.identifier}"], [data-decision-identifier="${move.identifier}"]`,
-      ) as unknown as HTMLSelectElement | HTMLButtonElement | null;
+      )) as unknown as HTMLSelectElement | HTMLButtonElement | null;
       if (!control || control.disabled) return;
       const disclosure = control.closest("details");
       if (disclosure) disclosure.open = true;
       control.focus();
     } else {
-      report(
+      const location = move.field === "status" ? move.statusName : `${move.statusName}, ${move.assigneeName}`;
+      onBoardNotice(
         move.identifier,
-        `${move.rejected ? "The requested move was not applied. Current server status is" : "Moved to"} ${move.statusName}. This issue is outside the current page or filters. Open issue to continue.`,
+        `${move.rejected ? "The requested move was not applied. Current server location is" : "Moved to"} ${location}. This issue is outside the current page or filters. Open issue to continue.`,
       );
       setFocusNotice(move.identifier);
     }
@@ -98,9 +129,6 @@ export function IssueBoard({
       setFocusNotice(null);
     }
   }, [focusNotice]);
-  function report(identifier: string, message: string | null) {
-    onBoardNotice(identifier, message);
-  }
   const reconciled = move &&
     rows.find(
       (row) => row.identifier === move.identifier && row.version >= move.version,
@@ -111,8 +139,58 @@ export function IssueBoard({
     : statuses[0]?.id;
   const count = (statusId: string) =>
     statusCounts.find((status) => status.key === statusId)?.count ?? 0;
-  const columnRows = (statusId: string) =>
-    rows.filter((row) => row.status.id === statusId);
+  const lanes = groupByAssignee ? assigneeLanes(rows, options.operators) : [];
+  function columns(lane?: Lane) {
+    const Heading = lane ? "h3" : "h2";
+    return statuses.map((status) => {
+      const cards = (lane?.rows ?? rows).filter((row) => row.status.id === status.id);
+      const total = count(status.id);
+      function acceptsDrag(source: BoardDrag) {
+        return ordinaryCategories.has(status.category) &&
+          (!lane || lane.assignable || source.assigneeId === lane.id) &&
+          (source.statusId !== status.id || (lane !== undefined && source.assigneeId !== lane.id));
+      }
+      return (
+        <section
+          key={status.id}
+          className={`board-column${status.id === active ? " is-current" : ""}`}
+          aria-label={`${status.name} column`}
+          onDragOver={(event) => {
+            if (!dragged.current || !acceptsDrag(dragged.current)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+          }}
+          onDrop={(event) => {
+            const source = dragged.current;
+            if (!source || !acceptsDrag(source)) return;
+            event.preventDefault();
+            dragged.current = null;
+            void source.change({
+              statusId: source.statusId === status.id ? undefined : status.id,
+              assigneeOperatorId: lane && source.assigneeId !== lane.id ? lane.id : undefined,
+            });
+          }}
+        >
+          <Heading>{status.name} {!lane && <span>{total}</span>}</Heading>
+          {!lane && cards.length < total && <p>Showing {cards.length} of {total}</p>}
+          {cards.map((row) => (
+            <BoardCard
+              key={row.id}
+              row={row}
+              statuses={statuses}
+              assignees={groupByAssignee ? options.operators : undefined}
+              canEdit={options.operator.role !== "viewer"}
+              onOpen={onOpen}
+              onRefresh={onRefresh}
+              onNotice={onBoardNotice}
+              onMoved={onMoved}
+              onDrag={(source) => { dragged.current = source; }}
+            />
+          ))}
+        </section>
+      );
+    });
+  }
   return (
     <section className="issues-board" aria-label="Issue board">
       <div ref={noticesRegion}>
@@ -125,7 +203,7 @@ export function IssueBoard({
             >
               Open issue
             </button>
-            <button onClick={() => report(identifier, null)}>Dismiss</button>
+            <button onClick={() => onBoardNotice(identifier, null)}>Dismiss</button>
           </div>
         ))}
       </div>
@@ -149,172 +227,26 @@ export function IssueBoard({
             </select>
           </label>
           <div
-            className="board-columns"
+            className={groupByAssignee ? "board-columns board-swimlanes" : "board-columns"}
+            style={groupByAssignee ? { "--board-column-count": statuses.length } as CSSProperties : undefined}
             ref={region}
             tabIndex={0}
             role="region"
             aria-label="Workflow columns"
           >
-            {statuses.map((status) => (
+            {groupByAssignee ? lanes.map((lane) => (
               <section
-                key={status.id}
-                className={`board-column${status.id === active ? " is-current" : ""}`}
-                aria-label={`${status.name} column`}
-                onDragOver={event => { if (dragged.current && ordinaryCategories.has(status.category)) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; } }}
-                onDrop={event => { if (!dragged.current || !ordinaryCategories.has(status.category)) return; event.preventDefault(); void dragged.current.change(status.id); dragged.current = null; }}
+                key={lane.id ?? "unassigned"}
+                className="board-lane"
+                aria-label={`${lane.name} lane`}
               >
-                <h2>
-                  {status.name} <span>{count(status.id)}</span>
-                </h2>
-                {columnRows(status.id).length < count(status.id) && <p>Showing {columnRows(status.id).length} of {count(status.id)}</p>}
-                {columnRows(status.id).map((row) => (
-                  <BoardCard
-                    key={row.id}
-                    row={row}
-                    statuses={statuses}
-                    onOpen={onOpen}
-                    onRefresh={onRefresh}
-                    onNotice={report}
-                    onMoved={onMoved}
-                    onDrag={change => { dragged.current = change ? { change } : null; }}
-                  />
-                ))}
-
+                <h2>{lane.name}</h2>
+                {columns(lane)}
               </section>
-            ))}
+            )) : columns()}
           </div>
         </>
       )}
     </section>
-  );
-}
-function BoardCard({
-  row,
-  statuses,
-  onOpen,
-  onRefresh,
-  onNotice,
-  onMoved,
-  onDrag,
-}: {
-  onDrag: (change: ((status: string) => Promise<void>) | null) => void;
-  onMoved: (updated: IssueDetailData, rejected?: boolean) => void;
-  row: IssueRow;
-  statuses: WorkspaceOptions["statuses"];
-  onOpen: (id: string) => void;
-  onRefresh: () => void;
-  onNotice: (identifier: string, message: string | null) => void;
-}) {
-  const hydrated = useHydrated();
-  const [receipt, setReceipt] = useState<IssueDetailData | null>(null),
-    [busy, setBusy] = useState(false);
-  const current = receipt && receipt.version > row.version ? receipt : row;
-  async function change(statusId: string) {
-    setBusy(true);
-    onNotice(row.identifier, null);
-    try {
-      const updated = await fetchJson(
-        `/api/issues/${row.identifier}`,
-        issueDetailSchema,
-        {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ expectedVersion: current.version, statusId }),
-        },
-      );
-      setReceipt(updated);
-      onMoved(updated);
-    } catch (error) {
-      const body =
-        error instanceof ApiError &&
-        typeof error.body === "object" &&
-        error.body !== null
-          ? (error.body as { error?: unknown; issue?: unknown })
-          : null;
-      if (
-        error instanceof ApiError &&
-        error.status === 409 &&
-        body?.error === "stale_version"
-      ) {
-        const parsed = issueDetailSchema.safeParse(body.issue);
-        onNotice(
-          row.identifier,
-          `This issue changed elsewhere. The requested move was not applied.${parsed.success ? ` Current server status is ${parsed.data.status.name}.` : ""} The board is refreshed from the server. Open this issue to review it, or choose a status again to retry.`,
-        );
-        if (parsed.success) {
-          setReceipt(parsed.data);
-          onMoved(parsed.data, true);
-        } else onRefresh();
-      } else
-        onNotice(
-          row.identifier,
-          error instanceof Error
-            ? error.message
-            : "Status could not be changed.",
-        );
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <article className="board-card"
-      draggable={hydrated && !busy && ordinaryCategories.has(current.status.category)}
-      onDragStart={event => { if ((event.target as HTMLElement).closest(".manual-order-controls")) return; event.dataTransfer.setData("text/x-vector-status", row.identifier); event.dataTransfer.effectAllowed = "move"; onDrag(change); }}
-      onDragEnd={() => onDrag(null)}
-    >
-      <button
-        disabled={!hydrated}
-        className="board-card-open"
-        id={`issue-row-${row.identifier}`}
-        onClick={() => onOpen(row.identifier)}
-      >
-        <small>{row.identifier}</small>
-        <strong>{current.title}</strong>
-        {row.checklist && row.checklist.total > 0 && <small aria-label="Checklist progress">{row.checklist.completed}/{row.checklist.total}</small>}
-      </button>
-      <p>
-        {current.priority === "none" ? "No priority" : current.priority} ·{" "}
-        {current.assignee?.name ?? "Unassigned"}
-      </p>
-      {(current.startDate||current.dueDate)&&<p>{current.startDate?`Starts ${current.startDate}`:""}{current.startDate&&current.dueDate?" · ":""}{current.dueDate?`Due ${current.dueDate}`:""}</p>}
-      {row.blocked && <span className="issue-blocked">Blocked</span>}
-      <div className="issue-labels">
-        {row.labels.map((label) => (
-          <span key={label.id}>{label.name}</span>
-        ))}
-      </div>
-      <ManualOrderControls issue={row} />
-      {ordinaryCategories.has(current.status.category) ? (
-        <details className="board-card-status"><summary aria-label={`Move ${row.identifier}`}>Move</summary>
-        <label>
-          Status
-          <select
-            data-status-identifier={row.identifier}
-            aria-label={`Status for ${row.identifier}`}
-            disabled={!hydrated || busy}
-            value={current.status.id}
-            onChange={(e) => void change(e.target.value)}
-          >
-            {statuses.filter((s) => ordinaryCategories.has(s.category)).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label></details>
-      ) : (
-        <>
-          <p>{current.status.name} requires a decision.</p>
-          <button
-            disabled={!hydrated}
-            data-decision-identifier={row.identifier}
-            aria-label={`Review decision for ${row.identifier}`}
-            onClick={() => onOpen(row.identifier)}
-          >
-            Review {current.status.category === "intake" ? "intake" : "duplicate"} decision
-          </button>
-        </>
-      )}
-    </article>
   );
 }

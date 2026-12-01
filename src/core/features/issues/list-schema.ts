@@ -77,6 +77,7 @@ export const issueListQuerySchema = z
         "team",
       ])
       .default("none"),
+    boardSwimlanes: z.enum(["none", "assignee"]).default("none"),
     revision: z.string().max(200).default(""),
     offset: z.coerce.number().int().min(0).max(250000).default(0),
     pageSize: z.coerce
