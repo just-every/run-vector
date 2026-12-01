@@ -719,7 +719,7 @@ try {
   // Leaving Current unmounts the inspector; let its reads finish first.
   await settleReads(page);
   if (journeyGroup === 'live-sync') {
-    await currentJourney(page, context, base, ids.flow, evidence, record, { state, sql });
+    await currentJourney(page, context, base, ids.flow, evidence, record, { state });
     assert.deepEqual(errors, []);
     assert.deepEqual(failed, []);
     assert.deepEqual(externalRequests, []);
@@ -747,7 +747,7 @@ try {
     await currentPage.screenshot({ path: evidence + '/' + name + '.png', fullPage: true });
     record(id, name);
   }), 'synthetic-vector-1904');
-  await currentJourney(page, context, base, ids.flow, evidence, record, { state, sql });
+  await currentJourney(page, context, base, ids.flow, evidence, record, { state });
   expectedBulkConflictUrl = `${base}/api/issues/bulk`;
   // Independent keyboard, board and stream fixtures retain their assertions
   // under real invited Owners, each with the ordinary operator request budget.

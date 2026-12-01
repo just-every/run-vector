@@ -4,6 +4,7 @@ import { beforePrivateNavigation, settleReads } from './collaboration-navigation
 import { boardApi } from './core-board-support.mjs';
 import { publicRequest, withOperatorClient } from './operator-request.mjs';
 import { inviteReader } from './role-reader-support.mjs';
+import { readLocalD1 } from './local-d1-read.mjs';
 
 const socketPath = '/api/issue-sync';
 const row = (page, issue) => page.locator('#issue-row-' + issue.identifier);
@@ -71,7 +72,7 @@ async function observeTitle(page, issue, title, inspector) {
   }), { id: 'issue-row-' + issue.identifier, title, inspector });
 }
 
-export async function currentJourney(owner, context, base, teamId, evidence, record, runtime) {
+export async function currentJourney(owner, context, base, teamId, evidence, record, { state }) {
   const api = boardApi(context, base);
   const suffix = Date.now().toString(36).toUpperCase().replace(/\d/g, digit => String.fromCharCode(65 + Number(digit)));
   const marker = 'Live Current ' + suffix;
@@ -80,8 +81,9 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
   assert.equal(await withOperatorClient(context, async client =>
     (await client.get(base + socketPath, { headers: { ...upgrade, Origin: 'https://other.vector.test' } })).status()), 403);
 
-  const member = await inviteReader({ owner, browser: context.browser(), runtime: { base, ...runtime },
+  const member = await inviteReader({ owner, browser: context.browser(), runtime: { base, state, sql: query => readLocalD1(state, query) },
     name: marker + ' Member', email: 'live-sync-' + suffix.toLowerCase() + '@vector.test', role: 'member' });
+  const ownerUrl = owner.url();
   try {
     const privateTeam = (await api('/settings/teams', 'POST', {
       name: marker + ' Private', identifierPrefix: 'LS' + suffix.slice(-6), isPrivate: true,
@@ -89,6 +91,10 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
     assert.ok(privateTeam);
     const hidden = await api('/intake', 'POST', { title: marker + ' secret', teamId: privateTeam.id });
     let issue = await api('/intake', 'POST', { title: marker + ' visible', teamId });
+    // The writer uses its native session and the normal edit endpoint. Keep
+    // the measured workspace views in the reader's context alone.
+    await beforePrivateNavigation(owner, base + '/docs');
+    await owner.goto(base + '/docs');
     const current = member.page;
     const currentUrl = base + '/app/current/' + issue.identifier;
     const surfaces = [
@@ -189,4 +195,6 @@ export async function currentJourney(owner, context, base, teamId, evidence, rec
   } finally {
     await member.context.close();
   }
+  await owner.goto(ownerUrl);
+  await settleReads(owner);
 }
