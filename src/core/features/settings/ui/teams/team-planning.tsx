@@ -16,11 +16,13 @@ export function TeamPlanning({ data, team }: { data: Administration; team: Admin
   const access = teamAccess(data, team);
   const open = !team.archivedAt;
   return <div className="team-planning">
-    <TeamCyclesSwitch team={team} editable={access.settings && open} />
-    {team.cyclesEnabled && <TeamSchedule data={data} team={team} editable={access.planning && open} />}
-    <TeamAutoAdd team={team} editable={access.settings && open} />
-    {!team.archivedAt && <IssueTemplateSettings teamId={team.id} />}
+    {access.opens && <>
+      <TeamCyclesSwitch team={team} editable={access.settings && open} />
+      {team.cyclesEnabled && <TeamSchedule data={data} team={team} editable={access.planning && open} />}
+      <TeamAutoAdd team={team} editable={access.settings && open} />
+      {open && <IssueTemplateSettings teamId={team.id} />}
+    </>}
     {access.recurringIssues && <RecurringIssueSettings key={team.id} teamId={team.id} archived={!open} />}
-    <TeamWhoManages data={data} team={team} />
+    {access.opens && <TeamWhoManages data={data} team={team} />}
   </div>;
 }

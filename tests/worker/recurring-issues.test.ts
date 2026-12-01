@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
 import { scheduled } from '../../src/core/app/scheduled';
+import { matchesCadence } from '../../src/core/features/recurring-issues/calendar';
+import { runRecurringIssues } from '../../src/core/features/recurring-issues/scheduled';
+import { createUlid } from '../../src/core/shared/ids';
 import { bindings } from './base-auth-fixture';
 import { json, refused } from './custom-fields-journey';
 import { roleWorkspace } from './role-fixture';
@@ -32,7 +35,7 @@ it('[AUTO-001] a Member schedules a template, creates one issue per workspace-lo
   await refused(() => member.call(`/settings/teams/${foreign.id}/recurring-issues`,'POST',input),404,'Private team is concealed');
   const series = await json(member.call(url,'POST',input),201);
   const read = async () => (await json(member.call(url))).series.find((item: {id:string}) => item.id === series.id);
-  const issues = async () => (await json(member.call(`/issues?team=${teamId}&scope=created&q=Weekly%20review%20occurrence`))).issues;
+  const issues = async () => (await json(member.call(`/issues?team=${teamId}&q=Weekly%20review%20occurrence`))).issues;
   const update = (method: 'PUT' | 'PATCH', body: unknown) => member.call(url+'/'+series.id,method,body);
 
   // The workspace’s Sunday slot runs on Monday in UTC.
@@ -47,6 +50,9 @@ it('[AUTO-001] a Member schedules a template, creates one issue per workspace-lo
     title:'Weekly review occurrence', description:'Review open work.', priority:'high',
     team:{id:teamId}, assignee:{id:member.id}, project:{id:project.id}, dueDate:'2030-03-05',
   });
+  expect(issue.activity).toEqual(expect.arrayContaining([
+    expect.objectContaining({kind:'issue.created',actor:expect.stringMatching(/^Recurring issue automation · Owner: /)}),
+  ]));
   expect((await json(member.call('/issues/'+issue.identifier+'/subissues'))).children)
     .toMatchObject([{title:'Collect the review inputs'}]);
   expect(await read()).toMatchObject({lastSlot:'2030-03-03',lastOutcome:'created'});
@@ -81,3 +87,77 @@ it('[AUTO-001] a Member schedules a template, creates one issue per workspace-lo
   expect(await read()).toMatchObject({state:'ended',lastSlot:'2030-03-24'});
   expect(await issues()).toHaveLength(2);
 }, 90_000);
+
+it('[AUTO-001] overlapping daily slots recheck the previous occurrence before creating an issue', async () => {
+  const { team, people: { owner } } = await roleWorkspace();
+  await json(owner.call('/settings','PATCH',{timezone:'UTC'}));
+  const template = await json(owner.call('/issue-templates','POST',{
+    name:'Concurrent daily template', teamId:team.id, defaults:{title:'Concurrent daily occurrence'},
+  }),201);
+  const url = `/settings/teams/${team.id}/recurring-issues`;
+  await json(owner.call(url,'POST',{
+    name:'Concurrent daily',templateId:template.id,time:'00:00',cadence:{kind:'daily'},
+    projectId:null,assigneeOperatorId:null,dueOffsetDays:null,skipWhileOpen:true,
+  }),201);
+  const early = new Date('2031-02-01T23:59:00Z');
+  const late = new Date('2031-02-02T00:00:00Z');
+  await Promise.all([runRecurringIssues(bindings,early),runRecurringIssues(bindings,late)]);
+  await runRecurringIssues(bindings,late);
+  const list = await json(owner.call(`/issues?team=${team.id}&q=Concurrent%20daily%20occurrence`));
+  expect(list.issues).toHaveLength(1);
+  expect((await json(owner.call(url))).series[0]).toMatchObject({lastSlot:'2031-02-02'});
+}, 90_000);
+
+it('[AUTO-001 ROLE-002] series respect private projects and workspace boundaries', async () => {
+  const { team, people: { owner, member } } = await roleWorkspace();
+  const { teams } = await json(owner.call('/settings/teams','POST',{
+    name:'Confidential recurrence team',identifierPrefix:'CONFR',isPrivate:true,
+  }));
+  const hiddenTeam = teams.find((item: {identifierPrefix:string}) => item.identifierPrefix === 'CONFR');
+  const { projects } = await json(owner.call('/settings/projects','POST',{
+    name:'Confidential recurrence project',leadOperatorId:owner.id,
+  }));
+  const project = projects.find((item: {name:string}) => item.name === 'Confidential recurrence project');
+  await json(owner.call('/issues','POST',{teamId:hiddenTeam.id,projectId:project.id,title:'Private project issue'}),201);
+  const template = await json(owner.call('/issue-templates','POST',{name:'Workspace recurrence template'}),201);
+  const input = {
+    name:'Project recurrence',templateId:template.id,time:'09:00',cadence:{kind:'daily'},
+    projectId:project.id,assigneeOperatorId:null,dueOffsetDays:null,skipWhileOpen:false,
+  };
+  const hiddenUrl = `/settings/teams/${hiddenTeam.id}/recurring-issues`;
+  await json(owner.call(hiddenUrl,'POST',input),201);
+  await refused(() => member.call(hiddenUrl),404,'Private team series remain hidden');
+  const url = `/settings/teams/${team.id}/recurring-issues`;
+  const series = await json(owner.call(url,'POST',input),201);
+  expect((await json(member.call(url))).series[0]).toMatchObject({id:series.id,projectId:null,projectUnavailable:true});
+  expect((await json(owner.call(url))).series[0]).toMatchObject({id:series.id,projectId:project.id,projectUnavailable:false});
+  await json(member.call(`${url}/${series.id}`,'PATCH',{action:'pause',expectedVersion:series.version}));
+
+  const now = new Date();
+  const [otherWorkspace, otherTeam, otherTemplate] = [createUlid(now),createUlid(now),createUlid(now)];
+  const at = now.toISOString();
+  const db = bindings.DB;
+  await db.batch([
+    db.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) VALUES(?,'Other company','UTC',?,?)").bind(otherWorkspace,at,at),
+    db.prepare("INSERT INTO teams(id,workspace_id,name,identifier_prefix,created_at,updated_at) VALUES(?,?,'Other team','OTHER',?,?)").bind(otherTeam,otherWorkspace,at,at),
+    db.prepare("INSERT INTO issue_templates(id,workspace_id,name,defaults_json,subissues_json,created_at,updated_at) VALUES(?,?,'Other template','{}','[]',?,?)").bind(otherTemplate,otherWorkspace,at,at),
+  ]);
+  const otherUrl = `/settings/teams/${otherTeam}/recurring-issues`;
+  await refused(() => owner.call(otherUrl),404,'Another workspace team is hidden');
+  await refused(() => owner.call(otherUrl,'POST',input),404,'Another workspace team cannot be scheduled');
+  await refused(() => owner.call(url,'POST',{...input,templateId:otherTemplate}),404,'Another workspace template is unavailable');
+}, 90_000);
+
+it('[AUTO-001] follows weekdays, alternate weeks and month boundaries on the local calendar', () => {
+  const anchor = '2030-01-01';
+  expect(matchesCadence('2030-02-01',anchor,{kind:'daily'})).toBe(true);
+  expect(matchesCadence('2030-02-01',anchor,{kind:'weekdays'})).toBe(true);
+  expect(matchesCadence('2030-02-02',anchor,{kind:'weekdays'})).toBe(false);
+  const weekly = {kind:'weekly',weekday:1,interval:2} as const;
+  expect(['2030-01-07','2030-01-14','2030-01-21'].map(day => matchesCadence(day,anchor,weekly))).toEqual([true,false,true]);
+  expect(matchesCadence('2030-02-28',anchor,{kind:'monthly_date',day:31})).toBe(false);
+  expect(matchesCadence('2030-03-31',anchor,{kind:'monthly_date',day:31})).toBe(true);
+  expect(matchesCadence('2030-02-19',anchor,{kind:'monthly_weekday',weekday:2,ordinal:3})).toBe(true);
+  expect(matchesCadence('2030-02-19',anchor,{kind:'monthly_weekday',weekday:2,ordinal:-1})).toBe(false);
+  expect(matchesCadence('2030-02-26',anchor,{kind:'monthly_weekday',weekday:2,ordinal:-1})).toBe(true);
+});

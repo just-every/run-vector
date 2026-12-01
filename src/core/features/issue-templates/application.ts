@@ -29,7 +29,10 @@ export async function createIssueFromRequest(db:D1Database,actor:string,raw:unkn
 /** A caller may add its receipt to the same transaction as the entire issue graph. */
 export async function applyIssueTemplate(
   db:D1Database,actor:string,template:IssueTemplate,typed:Record<string,unknown>&{teamId:string},now:Date,
-  receipt?:(db:D1Database,parent:{issueId:string;identifier:string})=>D1PreparedStatement[],
+  automation?:{
+    name:string;
+    receipt:(db:D1Database,parent:{issueId:string;identifier:string})=>D1PreparedStatement[];
+  },
 ) {
   const {id:templateId,version:templateVersion}=template
   if(template.teamId&&template.teamId!==typed.teamId)throw new SettingsError('invalid_request','Choose the template’s team.',400)
@@ -37,16 +40,18 @@ export async function applyIssueTemplate(
   db=mutationDatabase(db,actor)
   const inputs=[createIssueInputSchema.parse({...template.defaults,...typed}),...template.subissues.map(child=>createIssueInputSchema.parse({...child,teamId:typed.teamId}))]
   const plans=[]
-  for(const input of inputs)plans.push(await planIssueRecord(db,{actorOperatorId:actor,input,now}))
+  for(const input of inputs)plans.push(await planIssueRecord(db,{actorOperatorId:actor,input,now,automationName:automation?.name}))
   const writes=[guard(db,fence.sql,...fence.values),guard(db,`EXISTS(SELECT 1 FROM issue_templates t JOIN operators o ON o.workspace_id=t.workspace_id AND o.id=? AND o.removed_at IS NULL WHERE t.id=? AND t.version=? AND ${templateVisibility})`,actor,templateId,templateVersion),...plans.flatMap(plan=>plan.writes)]
   const at=now.toISOString(),parent=plans[0]
+  const activityActor=automation?null:actor
+  const owner=automation?{automationOwnerId:actor}:{}
   for(const [position,child] of plans.slice(1).entries())writes.push(
     db.prepare('INSERT INTO issue_parents(issue_id,parent_issue_id,created_at,position) VALUES(?,?,?,?)').bind(child.issueId,parent.issueId,at,position+1),
-    db.prepare("INSERT INTO issue_activity(id,issue_id,actor_operator_id,kind,next_value_json,created_at,updated_at) VALUES(?,?,?,'issue.parent_changed',?,?,?)").bind(createUlid(now),child.issueId,actor,JSON.stringify({parentIdentifier:parent.identifier}),at,at),
+    db.prepare("INSERT INTO issue_activity(id,issue_id,actor_operator_id,actor_name,kind,next_value_json,created_at,updated_at) VALUES(?,?,?,?,'issue.parent_changed',?,?,?)").bind(createUlid(now),child.issueId,activityActor,automation?.name??null,JSON.stringify({parentIdentifier:parent.identifier,...owner}),at,at),
   )
-  writes.push(db.prepare("INSERT INTO issue_activity(id,issue_id,actor_operator_id,kind,next_value_json,created_at,updated_at) VALUES(?,?,?,'issue.template_applied',?,?,?)").bind(createUlid(now),parent.issueId,actor,JSON.stringify({templateId,templateVersion}),at,at))
+  writes.push(db.prepare("INSERT INTO issue_activity(id,issue_id,actor_operator_id,actor_name,kind,next_value_json,created_at,updated_at) VALUES(?,?,?,?,'issue.template_applied',?,?,?)").bind(createUlid(now),parent.issueId,activityActor,automation?.name??null,JSON.stringify({templateId,templateVersion,...owner}),at,at))
   if(plans.length>1)writes.push(reconcileParent(db,parent.issueId,at))
-  if(receipt)writes.push(...receipt(db,parent))
+  if(automation)writes.push(...automation.receipt(db,parent))
   try { await db.batch(writes) } catch(error) {
     if(isMutationAccessError(error))throw error
     const current=await readTemplate(db,actor,templateId)

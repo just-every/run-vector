@@ -42,6 +42,7 @@ type CreateIssueRecordInput = {
   actorOperatorId: string
   input: CreateIssueInput
   now: Date
+  automationName?: string
   allocation?: { prefix: string; sequence: number; writes: D1PreparedStatement[] }
   commitStatements?: (db: D1Database, identifier: string) => D1PreparedStatement[]
 }
@@ -139,18 +140,22 @@ export async function planIssueRecord(binding: D1Database, request: CreateIssueR
       expectedOutcome: request.input.expectedOutcome,
       customerImpact: request.input.customerImpact,
       customFields: fields.values,
+      ...(request.automationName ? { automationOwnerId: request.actorOperatorId } : {}),
     },
     now,
   })
-  const activityWrite = db.insert(issueActivity).values(creationActivity)
-  const event = { id: creationActivity.id, issueId, actor: request.actorOperatorId, at: now }
+  const actor = request.automationName ? null : request.actorOperatorId
+  const actorName = request.automationName ?? creationActivity.actorName
+  const activityWrite = db.insert(issueActivity).values({ ...creationActivity, actorOperatorId: actor, actorName })
+  const event = { id: creationActivity.id, issueId, actor, actorName: request.automationName, at: now }
+  const referenceEvent = actor === null ? {...event,actor,authorizedBy:request.actorOperatorId} : {...event,actor}
   const labelWrites = request.input.labelIds.length === 0
     ? []
     : [db.insert(issueLabels).values(request.input.labelIds.map((labelId) => ({ issueId, labelId, createdAt: now })))]
   const writes = [...(request.allocation?.writes ?? []), creationGuard(binding, request.actorOperatorId, team.workspaceId, team.id, status.id, { ...request.input, fieldValues: fields.checked }, status.category, allocation.prefix), ...[issueWrite, ...labelWrites, activityWrite].map(query => {
       const { sql, params } = query.toSQL()
       return binding.prepare(sql).bind(...params)
-    }), ...followStatements(binding,event,[request.actorOperatorId]), ...assignmentStatements(binding,event,request.input.assigneeOperatorId), ...mentionStatements(binding,event,request.input.description), ...issueReferenceStatements(binding,event,request.input.description), ...finalizeEvent(binding,event), ...labelAddedStatements(binding,event,request.input.labelIds), ...(request.commitStatements?.(binding,identifier) ?? [])]
+    }), ...followStatements(binding,event,[actor]), ...assignmentStatements(binding,event,request.input.assigneeOperatorId), ...mentionStatements(binding,event,request.input.description), ...issueReferenceStatements(binding,referenceEvent,request.input.description), ...finalizeEvent(binding,event), ...(actor ? labelAddedStatements(binding,{...event,actor},request.input.labelIds) : []), ...(request.commitStatements?.(binding,identifier) ?? [])]
   if (request.input.assigneeOperatorId) writes.unshift(binding.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM operators WHERE id=? AND workspace_id=? AND removed_at IS NULL) THEN 1 ELSE json('assignee unavailable') END").bind(request.input.assigneeOperatorId,team.workspaceId))
   return { identifier, issueId, writes }
 }

@@ -32,6 +32,7 @@ export const seriesRecord = seriesInput.extend({
   version: z.number().int().positive(),
   state: z.enum(['active','paused','ended']),
   restoreHeld: z.boolean(),
+  projectUnavailable: z.boolean(),
   lastSlot: z.string().nullable(),
   lastOutcome: z.enum(['created','skipped_open','blocked']).nullable(),
 });

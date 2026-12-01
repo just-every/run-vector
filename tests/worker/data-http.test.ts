@@ -98,10 +98,15 @@ it('[AUTO-001 AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 
  const templateCreated=await f.call('/project-templates','POST',{name:'synthetic-vector-69',description:'Portable structure',cadence:'Weekly',milestones:[{name:'Launch',offsetDays:7}],labels:['synthetic-vector-70'],issues:[{title:'synthetic-vector-71',startOffsetDays:1,offsetDays:3,milestonePosition:0}]});expect(templateCreated.status).toBe(201);const portableTemplate=await templateCreated.json() as {id:string};
  const issueTemplateResponse=await f.call('/issue-templates','POST',{name:'synthetic-vector-1615',teamId:f.team.id,defaults:{title:'synthetic-vector-1616',description:'## Portable bug',priority:'high'},subissues:[{title:'synthetic-vector-1617'},{title:'synthetic-vector-1618'}]});expect(issueTemplateResponse.status).toBe(201);const portableIssueTemplate=await issueTemplateResponse.json() as any;
  const recurringPath = `/settings/teams/${f.team.id}/recurring-issues`;
- const portableSeries = await releaseJson(await f.call(recurringPath,'POST',{
+ const sourceSeries = await releaseJson(await f.call(recurringPath,'POST',{
   name:'Portable recurrence',templateId:portableIssueTemplate.id,time:'00:00',cadence:{kind:'daily'},
   projectId:null,assigneeOperatorId:null,dueOffsetDays:1,skipWhileOpen:true,
  }),201);
+ await runRecurringIssues(bindings,new Date('2034-02-01T12:00:00Z'));
+ const portableSeries = (await releaseJson(await f.call(recurringPath))).series.find((series:{id:string})=>series.id===sourceSeries.id);
+ expect(portableSeries).toMatchObject({lastSlot:'2034-02-01',lastOutcome:'created'});
+ const portableSeriesRow = await env.DB.prepare('SELECT * FROM recurring_issue_series WHERE id=?').bind(sourceSeries.id).first();
+ expect(portableSeriesRow).toMatchObject({last_issue_id:expect.any(String)});
  const referenceResponse=await f.call('/issues','POST',{teamId:f.team.id,title:'Portable reference source',description:'See '+f.issue.identifier});expect(referenceResponse.status).toBe(201);const referenceSource=await referenceResponse.json() as {identifier:string};
  const referenceBefore=await (await f.call('/issues/'+referenceSource.identifier+'/references')).json();
  const milestoneResponse=await f.call('/settings/projects/'+f.project.id+'/milestones','POST',{name:'Archive delivery',description:'Preserved project milestone',targetDate:'2027-04-01'});expect(milestoneResponse.status).toBe(200);
@@ -259,6 +264,7 @@ it('[AUTO-001 AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 
 
  const readRecurring = async () => releaseJson(await targetCall('/api'+recurringPath,'GET',undefined,historical));
  expect((await readRecurring()).series).toEqual([{...portableSeries,restoreHeld:true}]);
+ expect(await destination.ARCHIVE_TARGET_DB.prepare('SELECT * FROM recurring_issue_series WHERE id=?').bind(sourceSeries.id).first()).toEqual(portableSeriesRow);
 
  const restoredTemplate=await targetCall('/api/project-templates/'+portableTemplate.id,'GET',undefined,historical);expect(restoredTemplate.status).toBe(200);expect(await restoredTemplate.json()).toEqual(portableTemplate);
  const restoredDashboard=await targetCall('/api/dashboards/'+portableDashboard.id,'GET',undefined,historical);expect(restoredDashboard.status).toBe(200);expect((await restoredDashboard.json() as {dashboard:{widgets:unknown[]}}).dashboard.widgets).toEqual(portableDashboard.widgets);
@@ -417,13 +423,13 @@ it('[AUTO-001 AUTO-004 ISSUE-022 ISSUE-027 SLACK-003 SLACK-004 PROJ-011 SEC-001 
  const manifest=records[0];if(manifest.kind!=='manifest')throw Error('Archive manifest missing');
  const appliedIssueTemplate=await targetCall('/api/issues','POST',{teamId:f.team.id,templateId:portableIssueTemplate.id,templateVersion:1},historical);expect(appliedIssueTemplate.status,await appliedIssueTemplate.clone().text()).toBe(201);const restoredParent=await appliedIssueTemplate.json() as any;expect(restoredParent.title).toBe('synthetic-vector-1616');const restoredChildren=await targetCall('/api/issues/'+restoredParent.identifier+'/subissues','GET',undefined,historical);expect((await restoredChildren.json() as any).children.map((child:any)=>child.title)).toEqual(['synthetic-vector-1617','synthetic-vector-1618']);
  // Releasing the installation effects hold does not resume a restored series.
- const recurringAt = new Date('2034-02-01T12:00:00Z');
+ const recurringAt = new Date('2034-02-02T12:00:00Z');
  await runRecurringIssues(targetBindings,recurringAt);
- expect((await readRecurring()).series[0]).toMatchObject({restoreHeld:true,lastSlot:null});
+ expect((await readRecurring()).series[0]).toMatchObject({restoreHeld:true,lastSlot:'2034-02-01',lastOutcome:'created'});
  const resumed = await releaseJson(await targetCall('/api'+recurringPath+'/'+portableSeries.id,'PATCH',
   {action:'resume',expectedVersion:portableSeries.version},historical));
  expect(resumed).toMatchObject({restoreHeld:false,state:'active'});
  await runRecurringIssues(targetBindings,recurringAt);
- expect((await readRecurring()).series[0]).toMatchObject({lastOutcome:'created'});
+ expect((await readRecurring()).series[0]).toMatchObject({lastSlot:'2034-02-02',lastOutcome:'skipped_open'});
  console.info('http-restore-proof',JSON.stringify({tables:manifest.tables.length,rows:manifest.tables.reduce((n,table)=>n+table.count,0),objects:manifest.objects.length,frozenCommitted:f.closed.snapshot?.committed.length,canonicalRelations:1,deletionReceipts:1,unsettledFileCustody:1,contentHashEqual:true,originalFileBytes:true,bootstrapAuthorityRetired:true,freshOwner:true,historicalSendCalls:sent}));
 },180000);

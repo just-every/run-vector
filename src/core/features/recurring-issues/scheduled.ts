@@ -23,12 +23,12 @@ const previousOpen = `EXISTS(SELECT 1 FROM main.issues i JOIN main.teams t ON t.
   WHERE i.id=? AND t.workspace_id=? AND status.category NOT IN ('completed','canceled','duplicate'))`;
 
 function eligibility(row: SeriesRow, slot: string, open: boolean | null) {
-  const condition = `EXISTS(SELECT 1 FROM recurring_issue_series s JOIN main.teams t ON t.id=s.team_id
+  const condition = `EXISTS(SELECT 1 FROM recurring_issue_series s JOIN main.teams t ON t.id=s.team_id AND t.workspace_id=s.workspace_id
     JOIN workspace_settings w ON w.id=t.workspace_id WHERE s.id=? AND s.version=? AND s.state='active'
-    AND (s.last_slot IS NULL OR s.last_slot<?) AND t.archived_at IS NULL AND w.timezone=?
+    AND s.last_slot IS ? AND (s.last_slot IS NULL OR s.last_slot<?) AND t.archived_at IS NULL AND w.timezone=?
     AND NOT EXISTS(SELECT 1 FROM recurring_issue_restore_holds h WHERE h.series_id=s.id))
     AND NOT EXISTS(SELECT 1 FROM vector_http_restore)`;
-  const values: (string | number | null)[] = [row.id,row.version,slot,row.timezone];
+  const values: (string | number | null)[] = [row.id,row.version,row.last_slot,slot,row.timezone];
   if (open === null) return {condition,values};
   return {condition: condition + (open ? ' AND ' : ' AND NOT ') + previousOpen,
     values: [...values,row.last_issue_id,row.workspace_id]};
@@ -87,7 +87,7 @@ async function runSeries(env: WorkerBindings, row: SeriesRow, now: Date, clock: 
       teamId:row.team_id,title:template.defaults.title ?? input.name,projectId:input.projectId,
       assigneeOperatorId:input.assigneeOperatorId,
       dueDate:input.dueOffsetDays === null ? null : addDays(clock.day,input.dueOffsetDays),
-    },now,(binding, parent) => receipt(binding,row,clock.day,now,'created',open,parent.issueId));
+    },now,{name:'Recurring issue automation',receipt:(binding, parent) => receipt(binding,row,clock.day,now,'created',open,parent.issueId)});
   } catch (error) {
     if (!await isEligible(DB,row,clock.day,open) || error instanceof RestoreReservationError
       || (error instanceof SettingsError && error.code === 'stale_template')) return;

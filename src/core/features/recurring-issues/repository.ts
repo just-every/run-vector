@@ -23,14 +23,21 @@ export type SeriesRow = {
   timezone: string;
 };
 
+type VisibleSeriesRow = SeriesRow & { project_unavailable: number };
+
 const scopedSeries = `SELECT s.*,w.timezone,
+  (json_type(s.configuration_json,'$.projectId')='text' AND NOT EXISTS(
+    SELECT 1 FROM projects p WHERE p.id=json_extract(s.configuration_json,'$.projectId') AND p.workspace_id=s.workspace_id
+  )) AS project_unavailable,
   EXISTS(SELECT 1 FROM recurring_issue_restore_holds h WHERE h.series_id=s.id) AS restore_held
   FROM recurring_issue_series s JOIN workspace_settings w ON w.id=s.workspace_id`;
 
 export const seriesConfiguration = (row: SeriesRow) => seriesInput.parse(JSON.parse(row.configuration_json));
-const record = (row: SeriesRow): SeriesRecord => ({
+const record = (row: VisibleSeriesRow): SeriesRecord => ({
   ...seriesConfiguration(row), id: row.id, version: row.version, state: row.state,
   lastSlot: row.last_slot, lastOutcome: row.last_outcome, restoreHeld: Boolean(row.restore_held),
+  ...(row.project_unavailable ? { projectId: null } : {}),
+  projectUnavailable: Boolean(row.project_unavailable),
 });
 
 async function teamContext(db: D1Database, actor: string, team: string) {
@@ -44,7 +51,7 @@ async function teamContext(db: D1Database, actor: string, team: string) {
 
 async function readSeries(db: D1Database, workspace: string, team: string, id: string) {
   const row = await db.prepare(scopedSeries + ' WHERE s.workspace_id=? AND s.team_id=? AND s.id=?')
-    .bind(workspace, team, id).first<SeriesRow>();
+    .bind(workspace, team, id).first<VisibleSeriesRow>();
   if (!row) throw new SettingsError('not_found', 'Recurring series is unavailable.', 404);
   return row;
 }
@@ -52,7 +59,7 @@ async function readSeries(db: D1Database, workspace: string, team: string, id: s
 export async function listSeries(db: D1Database, actor: string, team: string) {
   const ctx = await teamContext(db, actor, team);
   const rows = (await db.prepare(scopedSeries + ` WHERE s.workspace_id=? AND s.team_id=?
-    ORDER BY s.created_at DESC,s.id DESC`).bind(ctx.workspace, team).all<SeriesRow>()).results;
+    ORDER BY s.created_at DESC,s.id DESC`).bind(ctx.workspace, team).all<VisibleSeriesRow>()).results;
   return { timezone: ctx.timezone, series: rows.map(record) };
 }
 

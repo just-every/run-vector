@@ -20,21 +20,23 @@ function TeamRow({ data, team }: { data: Administration; team: Team }) {
     <div className="row-main">
       {access.opens
         ? <Link className="row-name team-link" to="/app/settings/teams/$teamId" params={{ teamId: team.id }} onClick={() => rememberListScroll('teams')}>{team.name}</Link>
+        : access.recurringIssues
+        ? <Link className="row-name team-link" to="/app/settings/teams/$teamId/$tab" params={{ teamId: team.id, tab: 'planning' }} onClick={() => rememberListScroll('teams')}>{team.name}</Link>
         : <span className="row-name">{team.name}</span>}
       <span className="row-meta"><span className="key">{team.identifierPrefix}</span>{meta.map(part => <span key={part as string}> · {part}</span>)}</span>
     </div>
     {action && <button type="button" className="button-text row-action" disabled={pending} onClick={action.run}>{action.label}</button>}
-    <span className="row-chevron" aria-hidden="true">{access.opens ? '›' : ''}</span>
+    <span className="row-chevron" aria-hidden="true">{access.opens || access.recurringIssues ? '›' : ''}</span>
     {error && <p className="confirm-error team-row-error" role="alert">{error}</p>}
   </li>;
 }
 
-/** The teams this person is shown: Owners and Admins every team; a Member their own, and the open or requestable teams they may join. */
+/** Show teams the viewer can open, manage recurring issues for, or ask to join. */
 function shownTeams(data: Administration) {
   const leads = data.viewer.role === 'owner' || data.viewer.role === 'admin';
   return data.teams.filter(team => {
     const access = teamAccess(data, team);
-    if (leads || access.opens) return true;
+    if (leads || access.opens || access.recurringIssues) return true;
     return access.join && !team.archivedAt && (team.membershipMode === 'open' && !team.isPrivate || team.requestsEnabled && access.request);
   });
 }

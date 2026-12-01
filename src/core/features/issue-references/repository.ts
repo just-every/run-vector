@@ -3,14 +3,16 @@ import { visibleTeam } from "../roles/visibility-sql";
 import { extractIssueIdentifiers } from "./identifiers.server";
 import type { IssueReference } from "./schema";
 
-type ReferenceEvent = { id: string; issueId: string; actor: string; at: string };
+type ReferenceEvent = { id: string; issueId: string; at: string } & (
+  { actor: string; authorizedBy?: never } | { actor: null; authorizedBy: string }
+);
 type Subject = { kind: "description" | "comment"; id: string };
 
 /** Append AFTER the subject write inside its existing guarded D1 batch. The
  * event receipt and exact stored body fence stale or unsuccessful commands.
  * Triggers own the one retained activity per source/target, across subjects. */
 export function issueReferenceStatements(db: D1Database, event: ReferenceEvent, body: string | null, subject: Subject = { kind: "description", id: event.issueId }): D1PreparedStatement[] {
-  const receipt = `EXISTS(SELECT 1 FROM issue_activity WHERE id=? AND issue_id=? AND actor_operator_id=?)`;
+  const receipt = `EXISTS(SELECT 1 FROM issue_activity WHERE id=? AND issue_id=? AND actor_operator_id IS ?)`;
   const statements = [db.prepare(`DELETE FROM issue_reference_subjects
     WHERE source_issue_id=? AND subject_kind=? AND subject_id=? AND ${receipt}`)
     .bind(event.issueId, subject.kind, subject.id, event.id, event.issueId, event.actor)];
@@ -28,7 +30,7 @@ export function issueReferenceStatements(db: D1Database, event: ReferenceEvent, 
     WHERE source.id=? AND target.id<>source.id AND target.id IN(SELECT ${aliasTargetSql('actor.workspace_id','keys.value')} FROM json_each(?) keys)
     AND ${visibleTeam('actor', 'source.team_id')} AND ${visibleTeam('actor', 'target.team_id')}
     AND ${stored} AND ${receipt}`)
-    .bind(subject.kind, subject.id, event.at, event.actor, event.issueId, JSON.stringify(identifiers), ...storedValues, event.id, event.issueId, event.actor));
+    .bind(subject.kind, subject.id, event.at, event.actor ?? event.authorizedBy, event.issueId, JSON.stringify(identifiers), ...storedValues, event.id, event.issueId, event.actor));
   return statements;
 }
 

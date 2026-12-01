@@ -27,6 +27,6 @@ export function teamAccess(data: Administration, team: Team) {
     members: may("teams.members"),
     permissions: may("teams.permissions"),
     planning: may("cycles.manage"),
-    recurringIssues: may("recurring-issues.manage"),
+    recurringIssues: team.canRead && may("recurring-issues.manage"),
   };
 }

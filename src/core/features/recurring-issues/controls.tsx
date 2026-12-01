@@ -74,12 +74,13 @@ export function RecurringIssueSettings({teamId, archived}: {teamId:string; archi
   const options = useApiResource('/api/options',workspaceOptionsSchema);
   const [draft,setDraft] = useState<SeriesInput|null>(null);
   const [editing,setEditing] = useState<SeriesRecord|null>(null);
+  const [chooseProject,setChooseProject] = useState(false);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
   const [confirmEnd,setConfirmEnd] = useState<string|null>(null);
   const available = templates.data?.templates.filter(template=>!template.teamId||template.teamId===teamId) ?? [];
-  const reset = () => {setDraft(null);setEditing(null);};
+  const reset = () => {setDraft(null);setEditing(null);setChooseProject(false);};
   async function change(url: string, method: string, input: unknown, message: string, close = false) {
     setBusy(true);setError('');setNotice('');
     try {
@@ -105,7 +106,8 @@ export function RecurringIssueSettings({teamId, archived}: {teamId:string; archi
       </span>
       {item.state!=='ended'&&<div className="confirm-actions">
         {!archived&&<button type="button" className="button-text" disabled={busy} onClick={()=>{
-          const {id,version,state,restoreHeld,lastSlot,lastOutcome,...input}=item;
+          const {id,version,state,restoreHeld,lastSlot,lastOutcome,projectUnavailable,...input}=item;
+          setChooseProject(projectUnavailable);
           setEditing(item);setDraft(input);setNotice('');setError('');setConfirmEnd(null);
         }}>Edit {item.name}</button>}
         {item.state==='active'&&!item.restoreHeld
@@ -130,6 +132,7 @@ export function RecurringIssueSettings({teamId, archived}: {teamId:string; archi
           <Field label="Series name"><input maxLength={120} required value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></Field>
           <Field label="Issue template"><select required value={draft.templateId} onChange={e=>{
             const template=available.find(item=>item.id===e.target.value);
+            setChooseProject(false);
             setDraft({...draft,templateId:e.target.value,projectId:template?.defaults.projectId??null,assigneeOperatorId:template?.defaults.assigneeOperatorId??null});
           }}>
             <option value="">Choose a template</option>
@@ -143,8 +146,12 @@ export function RecurringIssueSettings({teamId, archived}: {teamId:string; archi
             {draft.assigneeOperatorId&&!options.data.operators.some(item=>item.id===draft.assigneeOperatorId)&&<option value={draft.assigneeOperatorId}>Assignee unavailable</option>}
             {options.data.operators.map(item=><option value={item.id} key={item.id}>{item.name}</option>)}
           </select></Field>
-          <Field label="Project"><select value={draft.projectId??''} onChange={e=>setDraft({...draft,projectId:e.target.value||null})}>
-            <option value="">No project</option>
+          <Field label="Project"><select required value={chooseProject?'':draft.projectId??'none'} onChange={e=>{
+            setChooseProject(false);
+            setDraft({...draft,projectId:e.target.value==='none'?null:e.target.value});
+          }}>
+            {chooseProject&&<option value="" disabled>Previously selected project is unavailable</option>}
+            <option value="none">No project</option>
             {draft.projectId&&!options.data.projects.some(item=>item.id===draft.projectId)&&<option value={draft.projectId}>Project unavailable</option>}
             {options.data.projects.map(item=><option value={item.id} key={item.id}>{item.name}</option>)}
           </select></Field>

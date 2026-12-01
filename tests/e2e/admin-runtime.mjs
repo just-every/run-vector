@@ -145,6 +145,7 @@ await contract(
           await teamJoinPermissions({ ...shared, ...roles, evidence });
           await exerciseAuditAccess({ ...shared, ...roles });
           await teamCyclesSettings({ ...shared, ...roles, evidence });
+          await clause("AUTO-001", "a Member creates, edits, pauses, resumes and ends a recurring issue in a public team", () => recurringIssuesJourney({ ...shared, peer: roles.peer, memberId: roles.memberId, project }));
         } finally {
           await roles.context.close();
         }
@@ -199,7 +200,6 @@ await contract(
           },
         });
         await clause("ISSUE-016", "native and scoped issue templates", () => issueTemplatesJourney(shared));
-        await clause("AUTO-001", "create, edit, pause, resume and end a recurring issue", () => recurringIssuesJourney(shared));
         requestDiagnostics.phase("ordinary sign-out");
         await assertSignOut(shared);
         await assertSignOutReadLifecycle({
