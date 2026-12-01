@@ -319,8 +319,10 @@ function AppShellContent({ children }: AppShellProps) {
           </div>
         )}
         <DeletionNotice />
-        <IssueUndoNotice />
-        <ProjectUndoNotice />
+        <div className="undo-notices">
+          <IssueUndoNotice />
+          <ProjectUndoNotice />
+        </div>
         {children}
       </div>
       <nav className="app-mobile-nav" aria-label="Workspace">

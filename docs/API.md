@@ -179,7 +179,9 @@ not expand an old token. New routes are:
 
 In the browser, open Projects → Recently deleted to recover a project deleted
 through the API. The retention period defaults to 30 days. Owners can set 7–90
-days for new deletions.
+days for new deletions. Recently deleted uses current access to the project's
+teams at the time of deletion. Portable archives preserve the recovery deadline
+and eligible issue assignments. Quick Undo stays with the original session.
 
 Issue creation and update accept the inherited `milestoneId` field. An issue
 must belong to that milestone's project. Project moves and milestone deletion

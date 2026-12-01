@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { privateReads } from '../../../app/read-lifecycle';
+import { issueUndoEvent } from '../../issue-undo/ui/receipt';
 import { isEditableTarget } from '../../search/ui/command-helpers';
 import { projectUndoReceiptSchema } from '../schema';
 import { changeDeletedProject } from './actions';
@@ -14,6 +15,7 @@ export function ProjectUndoNotice() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
+  const shortcut = useRef(false);
 
   const undo = useCallback(async () => {
     if (!receipt || pending.current || privateReads.paused || Date.now() >= receipt.expiresAt) return;
@@ -35,16 +37,18 @@ export function ProjectUndoNotice() {
     function receive(event: Event) {
       const parsed = projectUndoReceiptSchema.safeParse((event as CustomEvent).detail);
       if (!parsed.success) return;
+      shortcut.current = true;
       setError('');
       setReceipt(parsed.data);
     }
-    function clear() { setReceipt(null); setError(''); }
+    function yieldShortcut() { shortcut.current = false; }
+    function clear() { yieldShortcut(); setReceipt(null); setError(''); }
     window.addEventListener(projectUndoEvent, receive);
-    window.addEventListener('vector:issue-undo-available', clear);
+    window.addEventListener(issueUndoEvent, yieldShortcut);
     window.addEventListener('vector:auth-lost', clear);
     return () => {
       window.removeEventListener(projectUndoEvent, receive);
-      window.removeEventListener('vector:issue-undo-available', clear);
+      window.removeEventListener(issueUndoEvent, yieldShortcut);
       window.removeEventListener('vector:auth-lost', clear);
     };
   }, []);
@@ -53,7 +57,7 @@ export function ProjectUndoNotice() {
     if (!receipt) return;
     const timeout = window.setTimeout(() => setReceipt(null), Math.max(0, receipt.expiresAt - Date.now()));
     function keydown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey)
+      if (!shortcut.current || event.defaultPrevented || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey)
         || event.key.toLowerCase() !== 'z' || !receipt || privateReads.paused || Date.now() >= receipt.expiresAt) return;
       if (isEditableTarget(event.target instanceof HTMLElement ? event.target : null)) return;
       event.preventDefault();

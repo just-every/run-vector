@@ -98,9 +98,9 @@ export function ProjectAdministration({
     setDeletionError("");
     try {
       const { undo } = await fetchJson(`/api/settings/projects/${project.id}`, administrationSchema.extend({
-        undo: projectUndoReceiptSchema,
+        undo: projectUndoReceiptSchema.nullable(),
       }), { method: "DELETE" });
-      window.dispatchEvent(new CustomEvent(projectUndoEvent, { detail: undo }));
+      if (undo) window.dispatchEvent(new CustomEvent(projectUndoEvent, { detail: undo }));
       onDeleted();
     } catch (cause) {
       setDeletionError(cause instanceof Error ? cause.message : "The project could not be deleted.");

@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "00ac5307ee8c95bea6e345ff74d6b982bfa09d9c85427666faac08b5c96547da",
+      "sha256": "68700a5edfcc695dcb71d23033b420aaa9ccdd5a1da98578a43857d851cd8c54",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "8acbdc6ecf33d0afe899f194fdd5a47d5f2441b72ea254b470434d9f94c741a7",
+      "sha256": "97b85fa60f366a984a1f6c7f173655ea443a485459284270d857d0b45f8fd34a",
       "executable": false
     },
     "DEMO.md": {
@@ -554,7 +554,7 @@
       "executable": false
     },
     "docs/API.md": {
-      "sha256": "41e20148d12181539ceef61956d4e49834d08aa4a104464e1de7bf5be2ac4639",
+      "sha256": "dce9d3c77292dfcdda4ec00df6f2efe168da7dd26410a0ce7f7cb0cfe3285847",
       "executable": false
     },
     "docs/ARCHIVES.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "5951bef7df8eb9129e8a942d60afef694468a73e50f741babeb32717bc7e26e1",
+      "sha256": "b71b6ace8a9ba5bf0d67092992f4c4137d0ba4a77bd750b39704e53563c72350",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -2038,7 +2038,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "f7ea27010a2899d0f96ffc5bed860999c50de3904c8ca8a79835f383b8812674",
+      "sha256": "2ba54023525dc08c34768be77f9181ef185ef245f74cc44b68b17628dccf675a",
       "executable": false
     },
     "migrations/core/0001_data_spine.sql": {
@@ -2607,6 +2607,10 @@
     },
     "migrations/core/0142_recoverable_project_deletion.sql": {
       "sha256": "cb0b30b4906e8727606e6d0e6d39f7a623ff6c6df3452ddbb7fa13f9957ab267",
+      "executable": false
+    },
+    "migrations/core/0143_project_deletion_visibility.sql": {
+      "sha256": "abea25231350c7faae1a5e035cbeef1d2bb52a7e4944f23e8086250750139830",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -4170,7 +4174,7 @@
       "executable": false
     },
     "src/core/app/ui/app-shell.tsx": {
-      "sha256": "214e832922311eb5e6cd52de2f6255478a6cd7f364a8ce2f3f37c9319f2c5e2e",
+      "sha256": "16707af06596632b228a545d454b2534b04e8b99050d0ab980bc2ca3a2a38f0b",
       "executable": false
     },
     "src/core/app/ui/label-chip.tsx": {
@@ -4754,7 +4758,7 @@
       "executable": false
     },
     "src/core/features/data/archive-inventory.json": {
-      "sha256": "3de16b77896bcb5c7168c816c26664f9288445d9bdc4d3cac0fd78ae9f43d985",
+      "sha256": "97751853904243409fcd71a3065dbf3b8cf57dd36120225aefdf0e7cceeed08a",
       "executable": false
     },
     "src/core/features/data/archive-inventory.mjs": {
@@ -5162,7 +5166,7 @@
       "executable": false
     },
     "src/core/features/documents/visibility.ts": {
-      "sha256": "1b6c31b74b7ba61aaacc096310ee70d0d91abda64f1e4849dc178e9ca75c0a0e",
+      "sha256": "b07c051e3382611fd471c2a116a4089526167bbe660768d7fd9fcec03980c505",
       "executable": false
     },
     "src/core/features/due-reminders/calendar.ts": {
@@ -6070,7 +6074,7 @@
       "executable": false
     },
     "src/core/features/issue-undo/ui/notice.css": {
-      "sha256": "f9c87a23a8780fb7a0e3c855b5aed6afbacee069a0b8d82773ecaf099538c319",
+      "sha256": "d63cfb462d20521a93e3b6d75a863613c83589a6959ffc65d50e2cf0aaaa4cac",
       "executable": false
     },
     "src/core/features/issue-undo/ui/notice.tsx": {
@@ -6078,11 +6082,11 @@
       "executable": false
     },
     "src/core/features/issue-undo/ui/receipt.ts": {
-      "sha256": "f073a93b775607872eebf325c6dcaa7520704ac44cdf4b32857c30ea3bd215c7",
+      "sha256": "fe7b39db350878d017cdd240ad05b6afb04f25da997e455197026e03a0ef4813",
       "executable": false
     },
     "src/core/features/issue-undo/ui/use-issue-undo.ts": {
-      "sha256": "ead632ac09538a978dad0e5c51f7228c0f5340777bbe58404663665c04bcb74c",
+      "sha256": "1731b6bccc947225e1d9792061f19b3060b17cd041524d241a179797e26b3356",
       "executable": false
     },
     "src/core/features/issues/access.ts": {
@@ -6814,7 +6818,7 @@
       "executable": false
     },
     "src/core/features/project-deletion/purge.ts": {
-      "sha256": "2ccf3d20402655bfeccae0bf6004b87e0599fecb4f0201102a0526405c1d4b62",
+      "sha256": "2f773f5d62119e7084d77222d3e78bb432b19f9dcfcaa3375d417b9ab936ff42",
       "executable": false
     },
     "src/core/features/project-deletion/schema.ts": {
@@ -6822,7 +6826,7 @@
       "executable": false
     },
     "src/core/features/project-deletion/service.ts": {
-      "sha256": "0d1d22b4b6891d1c365140bdaa51185d3ef4dd29ec00822b1428ca64f4e20d42",
+      "sha256": "6155d246af500391b89c40e21e66e7fc1c3974d39687bbe7f273b2438397520e",
       "executable": false
     },
     "src/core/features/project-deletion/ui/actions.ts": {
@@ -6838,7 +6842,7 @@
       "executable": false
     },
     "src/core/features/project-deletion/ui/undo-notice.tsx": {
-      "sha256": "46c68b7d4648d80d2fa0a227614d8ef7bd9ea3b9ffeb2f93adaf2efe64b01f89",
+      "sha256": "bf42a9dc8dbd0a4940f1132dd8628b7fa8afd8b60afffdbf915601fa9c9a9077",
       "executable": false
     },
     "src/core/features/project-dependencies/activity.ts": {
@@ -6846,7 +6850,7 @@
       "executable": false
     },
     "src/core/features/project-dependencies/notifications.ts": {
-      "sha256": "b2574a515f23c469bb353bd583defa4a9f62bbdc2782a598e80084c708a19558",
+      "sha256": "a1f085c2f0ac33725f105817ac5dd1d5e0bc12ace3fbefbe094e6c7b4f10b098",
       "executable": false
     },
     "src/core/features/project-dependencies/repository.ts": {
@@ -7002,7 +7006,7 @@
       "executable": false
     },
     "src/core/features/projects/ui/project-administration.tsx": {
-      "sha256": "62fb44b28364200c3a4197025b0ec6b1fe109dae9ee422928fc7742c0db4460a",
+      "sha256": "b186b9a0282d0cd015d02ae81a41552477c2dfb5a82a340a75b9eebb96ce1057",
       "executable": false
     },
     "src/core/features/projects/ui/project-appearance.tsx": {
@@ -7238,7 +7242,7 @@
       "executable": false
     },
     "src/core/features/roles/visibility-sql.ts": {
-      "sha256": "0f20e1f9682eede7e6ede1d980dc7626a34f399f62ae4d830392dd52baea9f55",
+      "sha256": "7b0c6ec1073c81b5ef47c9d51df86f7851e79124441025d3876181a671ba86c4",
       "executable": false
     },
     "src/core/features/sample-data/repository.ts": {
@@ -9658,7 +9662,7 @@
       "executable": false
     },
     "tests/worker/data-http.test.ts": {
-      "sha256": "d8d496424b89e99a866bb981c7a3c163135942253884e156f061b882c0bf7825",
+      "sha256": "bea6a4fee33d26512ab8b61583686437f7badd0db5c22e91eb072d32a0b78195",
       "executable": false
     },
     "tests/worker/data-import-atomic.test.ts": {
@@ -10038,7 +10042,7 @@
       "executable": false
     },
     "tests/worker/project-deletion.test.ts": {
-      "sha256": "621daba7940762ad6c8f00be330392967a994ee4cd2d14ec8a7ff2ad66543398",
+      "sha256": "d58a9e7d41aab053e4a26af0e6668f5462ce9e9d06da63e2bd220354f97bfb89",
       "executable": false
     },
     "tests/worker/project-dependencies-upgrade.test.ts": {

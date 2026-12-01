@@ -1,5 +1,5 @@
 import { activeRecipient } from '../notifications/events';
-import { visibleTeam } from '../roles/visibility-sql';
+import { liveProject, visibleTeam } from '../roles/visibility-sql';
 
 /** The same project admission as the request projection, for each live lead.
  * A public contribution makes a mixed project visible without granting access
@@ -7,6 +7,7 @@ import { visibleTeam } from '../roles/visibility-sql';
  */
 export const visibleProject = (person: string, project: string) => `EXISTS(
   SELECT 1 FROM main.projects visible_project WHERE visible_project.id=${project}
+  AND ${liveProject('visible_project.id')}
   AND visible_project.workspace_id=${person}.workspace_id AND (
     EXISTS(SELECT 1 FROM main.issues project_issue WHERE project_issue.project_id=visible_project.id
       AND ${visibleTeam(person,'project_issue.team_id')})

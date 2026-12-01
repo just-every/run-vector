@@ -11,7 +11,8 @@ async function purge(db: D1Database, projectId: string, workspace: string, delet
     db.prepare(`INSERT INTO audit_records(id,actor_operator_id,action,subject_identifier,subject_id,created_at,updated_at,workspace_id)
       SELECT ?,?,'project.purged',p.id,p.id,?,?,p.workspace_id FROM project_deletions d
       JOIN main.projects p ON p.id=d.project_id WHERE p.id=? AND p.workspace_id=? AND d.deletion_id=?
-      AND (? OR (${due}))`).bind(auditId, actor ?? null, at, at, projectId, workspace, deletionId, Number(!!actor), at),
+      AND ${actor ? 'd.purge_at>? AND EXISTS(SELECT 1 FROM recently_deleted_projects visible WHERE visible.id=p.id)' : due}`)
+      .bind(auditId, actor ?? null, at, at, projectId, workspace, deletionId, at),
     db.prepare('DELETE FROM project_activity WHERE project_id=? AND EXISTS(SELECT 1 FROM audit_records WHERE id=?)').bind(projectId, auditId),
     db.prepare('DELETE FROM projects WHERE id=? AND EXISTS(SELECT 1 FROM audit_records WHERE id=?)').bind(projectId, auditId),
   ]);
@@ -20,6 +21,8 @@ async function purge(db: D1Database, projectId: string, workspace: string, delet
 
 export async function permanentlyDeleteProject(db: D1Database, actor: string, projectId: string, deletionId: string) {
   const ctx = await administrationContext(db, actor);
+  if (!await ctx.db.prepare('SELECT 1 FROM recently_deleted_projects WHERE id=?').bind(projectId).first())
+    throw new SettingsError('not_found', 'Project is unavailable.', 404);
   if (!await purge(ctx.db, projectId, ctx.workspace, deletionId, new Date(ctx.at), actor))
     throw new SettingsError('stale_project_deletion', 'This deletion has changed. Refresh Recently deleted.', 409);
   return { projectId };

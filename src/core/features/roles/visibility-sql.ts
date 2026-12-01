@@ -6,6 +6,8 @@
 export const visibleTeam = (person: string, team: string) =>
   `EXISTS(SELECT 1 FROM main.teams visible_team WHERE visible_team.id=${team} AND visible_team.workspace_id=${person}.workspace_id AND (${person}.role='owner' OR EXISTS(SELECT 1 FROM main.team_members visible_member WHERE visible_member.operator_id=${person}.id AND visible_member.team_id=visible_team.id) OR (${person}.role<>'guest' AND visible_team.is_private=0)))`
 
+export const liveProject = (project: string) => `NOT EXISTS(SELECT 1 FROM main.project_deletions deleted WHERE deleted.project_id=${project})`
+
 /** Explicit request exposure is directory metadata, never content membership. */
 export const requestableTeam=(person:string,team:string)=>`(${person}.role IN('owner','admin','member') AND EXISTS(SELECT 1 FROM main.teams request_team WHERE request_team.id=${team} AND request_team.workspace_id=${person}.workspace_id AND request_team.requests_enabled=1 AND request_team.archived_at IS NULL))`
 
@@ -34,7 +36,14 @@ export function visibilityCtes(actor: string) {
       FROM (SELECT legacy.*,NULL AS suspended_at,NULL AS suspended_by FROM main.operators legacy) r
       JOIN __vector_reader reader ON reader.workspace_id=r.workspace_id)`,
     scoped('issues', team()),
-    scoped('projects', `r.workspace_id=(SELECT workspace_id FROM __vector_reader) AND r.id NOT IN(SELECT project_id FROM main.project_deletions) AND (EXISTS(SELECT 1 FROM issues i WHERE i.project_id=r.id) OR (NOT (${guest}) AND NOT EXISTS(SELECT 1 FROM main.issues i WHERE i.project_id=r.id)))`),
+    scoped('projects', `r.workspace_id=(SELECT workspace_id FROM __vector_reader) AND ${liveProject('r.id')} AND (EXISTS(SELECT 1 FROM issues i WHERE i.project_id=r.id) OR (NOT (${guest}) AND NOT EXISTS(SELECT 1 FROM main.issues i WHERE i.project_id=r.id)))`),
+    `recently_deleted_projects AS (SELECT p.id,p.name,p.lead_operator_id,d.deletion_id,d.actor_id,d.session_hash,d.deleted_at,d.purge_at
+      FROM main.project_deletions d JOIN main.projects p ON p.id=d.project_id
+      JOIN __vector_reader reader ON reader.workspace_id=p.workspace_id
+      WHERE reader.role='owner' OR (
+        (reader.role='admin' OR (reader.role='member' AND p.lead_operator_id=reader.id AND d.actor_id=reader.id))
+        AND (json_array_length(d.team_ids_json)=0 OR EXISTS(SELECT 1 FROM json_each(d.team_ids_json) team WHERE ${visibleTeam('reader','team.value')}))
+      ))`,
     `__vector_hidden_refs AS (SELECT id AS ref FROM main.issues WHERE id NOT IN(SELECT id FROM issues) UNION SELECT identifier FROM main.issues WHERE id NOT IN(SELECT id FROM issues) UNION SELECT id FROM main.teams WHERE id NOT IN(SELECT id FROM teams) UNION SELECT id FROM main.projects WHERE id NOT IN(SELECT id FROM projects))`,
     ...['workflow_statuses', 'cycles', 'team_members', 'team_departures', 'team_cycle_schedules', 'team_triage_rotations', 'team_triage_rotation_members', 'team_housekeeping', 'subissue_team_rules'].map(t => scoped(t, team())),
     scoped('team_join_requests', `${team()} OR r.requester_id=${literal}`),

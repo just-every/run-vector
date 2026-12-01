@@ -1,4 +1,7 @@
 import { expect, it, vi } from 'vitest';
+import { env } from 'cloudflare:workers';
+import { Hono } from 'hono';
+import { createApiApp } from '../../src/core/app/api';
 import { scheduled } from '../../src/core/app/scheduled';
 import { bindings, invite, signIn } from './base-auth-fixture';
 import { roleWorkspace, snapshot } from './role-fixture';
@@ -10,6 +13,67 @@ async function json(response: Promise<Response>, status = 200) {
   expect(result.status, await result.clone().text()).toBe(status);
   return result.json() as Promise<any>;
 }
+
+it('[PROJ-017 ROLE-002 OPS-001] applies current team and workspace visibility to deleted projects', async () => {
+  const f = await roleWorkspace();
+  const name = 'Confidential project';
+  const project = (await f.mutate('/settings/projects', 'POST', { name, leadOperatorId: f.lead.id })).projects.find(p => p.name === name)!;
+  const destination = (await f.mutate('/settings/projects', 'POST', { name: 'Public destination', leadOperatorId: f.lead.id })).projects.find(p => p.name === 'Public destination')!;
+  const issue = await f.create({ teamId: f.team.id, projectId: project.id });
+  const issuePath = '/issues/' + issue.identifier;
+  const projectPath = '/projects/' + project.id;
+  const trashPath = list + '/' + project.id;
+  const adminList = () => json(f.admin.call(list));
+  const leadList = () => json(f.lead.call(list));
+  expect((await f.call(`/settings/teams/${f.team.id}/privacy`, 'PUT', { isPrivate: true })).status).toBe(200);
+  expect((await f.admin.call(projectPath)).status).toBe(404);
+  const { undo } = await json(f.lead.call('/settings' + projectPath, 'DELETE'));
+  expect((await leadList()).projects).toContainEqual(expect.objectContaining({ id: project.id }));
+
+  const detached = await json(f.call(issuePath));
+  const moved = await json(f.call(issuePath, 'PATCH', { expectedVersion: detached.version, projectId: destination.id }));
+  await json(f.call(issuePath, 'PATCH', { expectedVersion: moved.version, projectId: null }));
+  expect((await adminList()).projects.some((row: {id: string}) => row.id === project.id)).toBe(false);
+  const before = await snapshot(watched);
+  for (const action of ['undo', 'restore', 'purge'])
+    expect((await f.admin.call(trashPath + '/' + action, 'POST', { deletionId: undo.deletionId })).status).toBe(404);
+  expect(await snapshot(watched)).toEqual(before);
+
+  expect((await f.call(`/settings/teams/${f.team.id}/members/${f.lead.id}`, 'DELETE')).status).toBe(200);
+  expect((await leadList()).projects.some((row: {id: string}) => row.id === project.id)).toBe(false);
+  expect((await f.lead.call(trashPath + '/restore', 'POST', { deletionId: undo.deletionId })).status).toBe(404);
+  expect((await f.call(`/settings/teams/${f.team.id}/members/${f.admin.id}`, 'PUT', { role: 'member' })).status).toBe(200);
+  expect((await adminList()).projects).toContainEqual(expect.objectContaining({ id: project.id }));
+  await json(f.admin.call(trashPath + '/restore', 'POST', { deletionId: undo.deletionId }));
+  expect(await json(f.call(issuePath))).toMatchObject({ id: issue.id, project: null });
+
+  const foreignWorkspace = '01K00000000000000000000110';
+  const foreign = (await f.mutate('/settings/projects', 'POST', { name: 'Foreign tombstone', leadOperatorId: f.lead.id })).projects.find(p => p.name === 'Foreign tombstone')!;
+  const foreignDeletion = (await json(f.call('/settings/projects/' + foreign.id, 'DELETE'))).undo;
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) VALUES(?,'Other workspace','UTC','now','now')").bind(foreignWorkspace),
+    env.DB.prepare('UPDATE projects SET workspace_id=? WHERE id=?').bind(foreignWorkspace, foreign.id),
+  ]);
+  // Mount the authenticated API directly because installation bootstrap expects one workspace.
+  const api = new Hono().route('/api', createApiApp());
+  const call = (path: string, method = 'GET', payload?: unknown) => api.request(bindings.APP_ORIGIN + '/api' + path, {
+    method, headers: { origin: bindings.APP_ORIGIN, host: new URL(bindings.APP_ORIGIN).host, cookie: f.cookie, 'content-type': 'application/json' },
+    body: payload === undefined ? undefined : JSON.stringify(payload),
+  }, bindings);
+  try {
+    expect((await json(call(list))).projects.some((row: {id: string}) => row.id === foreign.id)).toBe(false);
+    const foreignBefore = await snapshot(watched);
+    for (const action of ['undo', 'restore', 'purge'])
+      expect((await call(`${list}/${foreign.id}/${action}`, 'POST', { deletionId: foreignDeletion.deletionId })).status).toBe(404);
+    expect(await snapshot(watched)).toEqual(foreignBefore);
+  } finally {
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM project_activity WHERE project_id=?').bind(foreign.id),
+      env.DB.prepare('DELETE FROM projects WHERE id=?').bind(foreign.id),
+      env.DB.prepare('DELETE FROM workspace_settings WHERE id=?').bind(foreignWorkspace),
+    ]);
+  }
+});
 
 it('[PROJ-017] restores the same project twice, preserves replaced membership and purges once after retention', { timeout: 30_000 }, async () => {
   const f = await roleWorkspace();
@@ -34,7 +98,8 @@ it('[PROJ-017] restores the same project twice, preserves replaced membership an
   const deleteAsLead = async () => (await json(f.lead.call(editPath, 'DELETE'))).undo;
   const restoreAction = (action: string, deletionId: string, call = f.lead.call) =>
     call(deletedPath + '/' + action, 'POST', { deletionId });
-  const otherSession = f.as({cookie: await signIn()});
+  const leadEmail = await env.DB.prepare('SELECT email FROM operators WHERE id=?').bind(f.lead.id).first<string>('email');
+  const otherSession = f.as({cookie: await signIn(leadEmail!)});
   const viewer = f.as({cookie: await invite('project-viewer@roles.test', f.cookie, 'viewer')});
   for (const call of [f.member.call, f.guest.call, viewer])
     expect((await call(editPath, 'DELETE')).status).toBe(403);
@@ -101,6 +166,9 @@ it('[PROJ-017] restores the same project twice, preserves replaced membership an
     const afterRetention = f.as({ cookie: await signIn() });
     expect((await json(afterRetention(list))).projects.some((entry: { id: string }) => entry.id === project.id)).toBe(true);
     vi.setSystemTime(purgeAt);
+    const expired = await snapshot(watched);
+    expect((await restoreAction('purge', lastUndo.deletionId, afterRetention)).status).toBe(409);
+    expect(await snapshot(watched)).toEqual(expired);
     await scheduled({ scheduledTime: Date.now() }, bindings);
     await scheduled({ scheduledTime: Date.now() }, bindings);
     expect((await afterRetention(detailPath)).status).toBe(404);

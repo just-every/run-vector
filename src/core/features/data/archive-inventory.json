@@ -826,7 +826,8 @@
     "actor_id",
     "session_hash",
     "deleted_at",
-    "purge_at"
+    "purge_at",
+    "team_ids_json"
   ],
   "project_activity": [
     "id",
