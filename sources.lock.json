@@ -2762,7 +2762,7 @@
       "executable": false
     },
     "scripts/data/compare-archives.mjs": {
-      "sha256": "e9aa2b0c52bd67af8d8cbe841223fafca971ad7b3f3a631b97c58ff36cc523f4",
+      "sha256": "8b6399a5695b562a362e4c14ca945419303b01f51f166032cb1e05f9ba9603aa",
       "executable": false
     },
     "scripts/data/import-issues.mjs": {
@@ -3574,7 +3574,7 @@
       "executable": false
     },
     "scripts/installer/local.mjs": {
-      "sha256": "ab4a58ed59777cf6ff7eb351ef8bab0610f3fa1498758dbd3a725f7d225e987a",
+      "sha256": "6dadba88ac7849d7a5fbca37b01558c8eed208e0014be53af19b423d2cb7647d",
       "executable": false
     },
     "scripts/installer/seed.mjs": {

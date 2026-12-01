@@ -35,7 +35,12 @@ export const install = async (root, input, store, onApp, signal) => {
 };
 export const commandAdapter = createCommandAdapter(adapter, {
  dev: async context => { await recordDevelopmentOrigin(context.root, context.origin); return developmentTarget(context); },
- preview: previewTarget, verify: ['pnpm', ['run', 'verify:build']], deploy,
+ // Preview must override the binding Vector reads when the selected port differs from setup.
+ preview: context => {
+  const [command, args, options] = previewTarget(context);
+  return [command, args, { ...options, env: { ...options.env, RER_ORIGIN_KEY: settings.originKey } }];
+ },
+ verify: ['pnpm', ['run', 'verify:build']], deploy,
  mailOffSignIn: 'rer signin',
  portability,
  // The production build rewrites the router's generated tree; preview must not read that as a source edit.

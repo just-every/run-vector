@@ -64,7 +64,7 @@ async function compare(sourcePath, restoredPath) {
   if (restored.audit.size > 1 || [...restored.audit.values()].some(entry => !entry.restore)) {
     throw new Error('Destination contains unexpected audit records.');
   }
-  console.log(`Archives match: ${source.tables.size} tables, ${source.audit.size} historical audit records, ${source.files} files, ${restored.audit.size} new restore receipts.`);
+  console.log(`Archives match. Tables=${source.tables.size}, historical audit records=${source.audit.size}, files=${source.files}, new restore receipts=${restored.audit.size}.`);
 }
 
 const paths = process.argv.slice(2);
