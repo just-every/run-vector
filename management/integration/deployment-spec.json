@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_project_members.sql",
+      "sha256": "4fa5407918a4f25ed17bf8a85a3389e2e5f976eaee449a2ce5c099f7341c6bae",
+      "sql": "CREATE TABLE project_members (\n  id TEXT PRIMARY KEY,\n  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,\n  operator_id TEXT NOT NULL REFERENCES operators(id) ON DELETE CASCADE,\n  start_revision INTEGER NOT NULL,\n  created_at TEXT NOT NULL,\n  UNIQUE(project_id, operator_id)\n);\nCREATE INDEX project_members_operator ON project_members(operator_id, project_id);\n\nCREATE TRIGGER project_member_erasure AFTER UPDATE OF removed_at, suspended_at ON operators\nWHEN NEW.removed_at IS NOT NULL AND NEW.suspended_at IS NULL\nBEGIN\n  DELETE FROM project_members WHERE operator_id=NEW.id;\nEND;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
