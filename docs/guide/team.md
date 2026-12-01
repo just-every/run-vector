@@ -2,7 +2,7 @@
 
 ## Invite people
 
-Open **Settings → People → Invite**, enter the person's name and email, then choose a role:
+Open **Settings → People → Invite**, enter the person's name and email, then choose a role.
 
 | Role | Access |
 | --- | --- |

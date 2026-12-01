@@ -101,6 +101,14 @@
   ],
   "githubOnly": [
     {
+      "source": "docs/ADAPTED-UPGRADES.md",
+      "reason": "Git merge and isolated recovery instructions for owners of adapted source"
+    },
+    {
+      "source": "examples/northwind-freight/README.md",
+      "reason": "Worked customization and upgrade rehearsal with companion source files"
+    },
+    {
       "source": "ACCEPTANCE.md",
       "reason": "Evidence gates for the contract clauses"
     },

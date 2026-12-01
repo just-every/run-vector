@@ -502,7 +502,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "b7095af51d8767d11c7c4784c1a454403f7ad93fa0e12f5006a66eaae67c09ad",
+      "sha256": "7b725541e8ae9539cfe202073a9146b4be688c365c6effdb741b85118eb435ef",
       "executable": false
     },
     "base-copies.json": {
@@ -550,7 +550,7 @@
       "executable": false
     },
     "docs/ADAPTED-UPGRADES.md": {
-      "sha256": "b4e31ba7a78c385f2d2fcfe4ac4d68e6ad696b09f10570c0999d3164e03f26be",
+      "sha256": "5ee345a6e045446f566d6a4828de599791db3fe2ad5963d60ad76ed23a45a861",
       "executable": false
     },
     "docs/AGENT-DOOR.md": {
@@ -562,7 +562,7 @@
       "executable": false
     },
     "docs/ARCHIVES.md": {
-      "sha256": "7a5b0dc954939eb307288349f7c6e6de74f91fe38b43aed9be029d6c28915241",
+      "sha256": "99d50f4d302a368525388a1ffffb476f019755a2a402f194474f4052d9941872",
       "executable": false
     },
     "docs/AUTHENTICATION.md": {
@@ -618,7 +618,7 @@
       "executable": false
     },
     "docs/guide/install.md": {
-      "sha256": "805767873f6fc92834100b49a13580a958d1d8f4066cd1d17eddc8a40696f0b7",
+      "sha256": "dd5ce243dfe8ba3aa0e514e826550878f08e1e27d75608e3d1da6a31384db56b",
       "executable": false
     },
     "docs/guide/integrations.md": {
@@ -638,7 +638,7 @@
       "executable": false
     },
     "docs/guide/team.md": {
-      "sha256": "c2521c573a94972530d93565fbc9e492055b2f397c2c0553c70ef89808deb971",
+      "sha256": "dcf0905b359b016b2ea31563d5f458d464ffa9f36417d5d247d0340fc1003fa1",
       "executable": false
     },
     "docs/guide/triage.md": {
@@ -734,7 +734,7 @@
       "executable": false
     },
     "docs/site.json": {
-      "sha256": "bc798501b676386f9c806dc1693e207960e7c5e9eba4ebc88b3648094790ffed",
+      "sha256": "afaba1736069ac8262905e15553ed738283df4b44f1934cde9752aa737bb6460",
       "executable": false
     },
     "docs/SLAS.md": {
@@ -2030,7 +2030,7 @@
       "executable": false
     },
     "examples/northwind-freight/README.md": {
-      "sha256": "9b00bf21a7e26cc8d85549c45f957a799cba2c1072d2edc9a8559e38e62b01aa",
+      "sha256": "cc32c38be14a545073d1e07ba8b36d1c544bdbdbc9a76dad25a68e1649c2642f",
       "executable": false
     },
     "examples/northwind-freight/setup.answers.json": {

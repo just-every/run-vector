@@ -10,7 +10,7 @@ Keep the exact Vector release you started from in your adaptation notes. An adap
 
 ## Merge in a candidate worktree
 
-From the adapted checkout, use the official seed as `upstream` (if it is already named `origin`, use that name instead). For example, to bring in v0.5.1:
+From the adapted checkout, use the official seed as `upstream`. If it is already named `origin`, skip adding a remote and fetch from `origin`. The commands below bring in v0.5.1.
 
 ```sh
 git remote add upstream https://github.com/just-every/run-vector.git
@@ -23,7 +23,7 @@ git status --short
 
 Review the diff even when Git merges it automatically. Files unique to the business merge cleanly, as do changes to different lines. In a shared file such as `src/ext/config.ts` or an app page, keep the business values and integrate upstream changes to the surrounding contract and behavior. A source merge cannot resolve a data-schema disagreement. Keep applied migrations byte for byte. If your fork added migrations, check the recorded ledger and ordering with the new release before continuing. Restore the old archive with matching source if the candidate refuses it, then rehearse forward migrations on that isolated copy.
 
-Treat `sources.lock.json` as generated. If it conflicts, take the target release's lock as a starting point (`git checkout --theirs -- sources.lock.json` during the merge), stage it and the deliberately resolved files, then regenerate it from the combined source:
+Treat `sources.lock.json` as generated. If it conflicts, take the target release's lock as a starting point (`git checkout --theirs -- sources.lock.json` during the merge), stage it and the deliberately resolved files, then regenerate it from the combined source.
 
 ```sh
 rer install

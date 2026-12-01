@@ -28,6 +28,8 @@ Test the owner-visible flows you changed through public doors, plus typecheck. K
 
 Stage changes before `pnpm sources:lock`, then run `pnpm sources:check`. Preserve applied migrations and data; upgrades are forward-only. Validate matching source and D1/R2 backups in isolated resources before changing traffic. Keep terminal delivery ledgers and additive schema on compatible-source rollback.
 
+Register new Markdown guides and example READMEs in `docs/site.json` under a published section or `githubOnly` with a reason. The docs catalogue validates that inventory when the application loads.
+
 Use rer for setup, development, build, verification, reset and data movement. Source artifact preparation and its reviewed deployment controller have a separate credential boundary described in DEPLOY.md. Local proof establishes neither hosted provider delivery nor commissioning. Do not publish, tag or deploy without explicit owner instruction. Stop every server, browser and watcher you start. Never upload settings, runtime databases, outbox bodies, cookies or credentials as evidence.
 
 Managed source uses the vendored Base delivery producer and the declared setup manifest/digest. Its pinned workflow is manual. Signed native owner claim refuses a second claim; editor configuration belongs to the recorded installation owner and uses the configured frame-ancestors policy. Apply 0024 additively and retain claim ledgers. See docs/MANAGED-SOURCE.md; hosted installation and accounts remain owner work.

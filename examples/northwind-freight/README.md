@@ -4,7 +4,7 @@ Northwind Freight is a fictional 60-truck regional carrier based in Columbus, Oh
 
 ## Start the adaptation
 
-From a clean Vector checkout on your own branch:
+Apply the branding patch from a clean Vector checkout on your own branch.
 
 ```sh
 git apply --check --unidiff-zero examples/northwind-freight/branding.patch
@@ -43,3 +43,5 @@ The cycle switch, category and operator assignment are workspace settings that t
 Use [the archive rehearsal](../../docs/ARCHIVES.md#rehearse-a-local-restore) at the exact revision that produced the archive. Use Erin's email and a different port for the restored checkout. Re-export and compare before setup. After setup, rerun the exact label filter, download the attachment, confirm Dispatch cycles are still off and review Morgan in **Settings → Restore**. Allow Morgan to sign in again and repeat the role check with a fresh session. Leave future effects held.
 
 Use [the upgrade guide](../../docs/ADAPTED-UPGRADES.md) for the candidate. This example starts from v0.5.0 and merges v0.5.1, a release that changes hosted mail configuration without new migrations. The business source and the upstream release files merge cleanly, including Git's merge of the lock's separate entries. Regenerate and check the combined lock anyway. Repeat the archive restore and business checks on the candidate before adopting it.
+
+A separate rehearsal added Northwind's SendGrid policy on the same line of `DEPLOY.md` that v0.5.1 changed. Git flagged that file. The resolution kept the release's provider choices and the business's narrower policy, then regenerated and checked the lock.

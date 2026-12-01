@@ -23,7 +23,7 @@ before exporting. A native archive is the portable backup of records and file
 bytes. For an infrastructure rollback keep the matching D1 and R2 snapshots from
 the same stopped point as well.
 
-In the source checkout:
+Export from the source checkout.
 
 ```sh
 git rev-parse HEAD
