@@ -16,6 +16,8 @@ import { notificationEmailAvailable } from "./context";
 import { inbox, unreadCount, subscription, preferences } from "./read";
 import { markRead, changeSubscription, changePreferences } from "./mutations";
 import { snooze, unsnooze, reminders, createReminder, cancelReminder } from '../notification-followups/repository';
+import { askForBlockerEta, blockerEtas, promiseBlockerEta, stopBlockerEta } from '../notification-followups/blocker-eta';
+import { blockerEtaReplySchema } from '../notification-followups/blocker-eta-schema';
 import { directKinds } from '../integrations/slack-dm/schema';
 import { directPreferences, lookupSlack, linkSlack, unlinkSlack, chooseDirectKinds } from '../integrations/slack-dm/links';
 const snoozeSchema = z.union([z.object({ until: z.iso.datetime() }).strict(), z.object({ untilChange: z.literal(true) }).strict()]);
@@ -149,6 +151,21 @@ export function addNotificationRoutes(app: Hono<AppEnvironment>) {
     await readEmptyBody(c.req.raw);
     await unsnooze(c.env.DB, c.get('operatorId'), id.parse(c.req.param('id')));
     return { unreadCount: await unreadCount(c.env.DB, c.get('operatorId')) };
+  }));
+  app.put('/notifications/:id/blocker-eta', protect(async (c) => {
+    const { promisedDate } = blockerEtaReplySchema.parse(await readRequestJson(c.req.raw));
+    await promiseBlockerEta(c.env.DB, c.get('operatorId'), id.parse(c.req.param('id')), promisedDate);
+    return { unreadCount: await unreadCount(c.env.DB, c.get('operatorId')) };
+  }));
+  app.get('/issues/:identifier/blocker-etas', protect((c) =>
+    blockerEtas(c.env.DB, c.get('operatorId'), identifier.parse(c.req.param('identifier')))));
+  app.post('/issues/:identifier/blocker-etas', protect(async (c) => {
+    const { blocker } = z.object({ blocker: identifier }).strict().parse(await readRequestJson(c.req.raw));
+    return askForBlockerEta(c.env.DB, c.get('operatorId'), identifier.parse(c.req.param('identifier')), blocker);
+  }));
+  app.delete('/issues/:identifier/blocker-etas/:id', protect(async (c) => {
+    await readEmptyBody(c.req.raw);
+    return stopBlockerEta(c.env.DB, c.get('operatorId'), identifier.parse(c.req.param('identifier')), id.parse(c.req.param('id')));
   }));
   app.get('/issues/:identifier/reminders', protect((c) => reminders(c.env.DB, c.get('operatorId'), identifier.parse(c.req.param('identifier')))));
   app.post('/issues/:identifier/reminders', protect(async (c) => {

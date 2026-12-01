@@ -6,6 +6,7 @@ import { relativeTime } from "../../streams/ui/helpers";
 import { notificationAction } from "./event-description";
 
 import { InboxSnoozeControls, type SnoozeChoice } from "./inbox-snooze";
+import { InboxBlockerEta } from './inbox-blocker-eta';
 
 export function InboxNotificationRow({
   item,
@@ -15,6 +16,7 @@ export function InboxNotificationRow({
   snoozed = false,
   onSnooze,
   onReturn,
+  onPromise,
 }: {
   item: InboxItem;
   pending: string | null;
@@ -23,6 +25,7 @@ export function InboxNotificationRow({
   snoozed?: boolean;
   onSnooze?: (choice: SnoozeChoice) => Promise<boolean>;
   onReturn?: () => void;
+  onPromise?: (date: string) => void;
 }) {
   const { formatInstant: followUpTime } = useViewerTime();
   const hydrated = useHydrated();
@@ -45,8 +48,12 @@ export function InboxNotificationRow({
         </span>
         {pending === item.id && <span role="status">{pendingLabel}</span>}
       </button>
-      {(onSnooze || onReturn) && (
+      {(onSnooze || onReturn || onPromise) && (
         <div className="inbox-row-actions">
+          {item.blockerEta && onPromise && (
+            <InboxBlockerEta key={item.blockerEta.promisedDate} eta={item.blockerEta}
+              disabled={!!pending || !hydrated} onPromise={onPromise} />
+          )}
           {snoozed ? (
             <>
               <span>

@@ -3,6 +3,7 @@ import { fetchJson, fetchBackgroundJson } from "../../../app/api-client.ts";
 import { notificationKinds } from "../schema.ts";
 import { slackDirectPreferences } from "../../integrations/slack-dm/schema.ts";
 import type { InboxPage } from "../schema.ts";
+import { blockerEtaInboxSchema } from '../../notification-followups/blocker-eta-schema';
 const kind = z.enum(notificationKinds);
 export const countSchema = z.object({
   unreadCount: z.number().int().nonnegative(),
@@ -33,6 +34,7 @@ export const inboxSchema = z.object({
       snoozedUntil: z.string().nullable().optional(),
       snoozeOnChange: z.boolean().optional(),
       visibleAt: z.string().optional(),
+      blockerEta: blockerEtaInboxSchema.optional(),
     }),
   ),
   unreadCount: z.number().int().nonnegative(),

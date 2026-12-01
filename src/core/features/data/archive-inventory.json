@@ -21,6 +21,15 @@
     "actor_kind",
     "actor_reference"
   ],
+  "blocker_eta_followups": [
+    "id",
+    "blocked_issue_id",
+    "blocking_issue_id",
+    "requester_id",
+    "recipient_id",
+    "promised_date",
+    "settled_at"
+  ],
   "cycle_closure_failures": [
     "cycle_id",
     "identifiers_json",

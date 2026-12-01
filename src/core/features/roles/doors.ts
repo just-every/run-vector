@@ -260,6 +260,10 @@ export const doors: Door[] = [
   ...(['/issues/:identifier/dependencies', '/issues/:identifier/links', '/issues/:identifier/subissues', '/issues/:identifier/duplicate', '/issues/:identifier/description-restore'] as const)
     .map((path): Door => ({ method: 'POST', path, row: 'issues.write', teams: issue })),
   { method: 'DELETE', path: '/issues/:identifier/dependencies', row: 'issues.write', teams: issue },
+  { method: 'GET', path: '/issues/:identifier/blocker-etas', row: 'work.read', teams: issue },
+  { method: 'POST', path: '/issues/:identifier/blocker-etas', row: 'issues.write', teams: issue },
+  { method: 'DELETE', path: '/issues/:identifier/blocker-etas/:id', row: 'issues.write', teams: issue },
+  { method: 'PUT', path: '/notifications/:id/blocker-eta', row: null, page: 'account', workMutation: true },
   { method: 'GET', path: '/issues/:identifier/links/:linkId/preview', row: 'work.read', teams: issue },
   { method: 'DELETE', path: '/issues/:identifier/links/:linkId', row: 'issues.write', teams: issue },
   { method: 'PATCH', path: '/issues/:identifier/parent', row: 'issues.write', teams: issue },

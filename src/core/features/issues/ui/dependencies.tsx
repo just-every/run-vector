@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { z } from "zod";
 import { ApiError, fetchJson } from "../../../app/api-client";
 import { issueDetailSchema, type IssueDetailData } from "./data";
+import { BlockerEtaActions } from "./blocker-eta-actions";
 import "./dependency-editor.css";
 
 type Direction = "blocks" | "blocked-by" | "related";
@@ -22,10 +23,12 @@ export function Dependencies({
   issue,
   onRefresh,
   writable = true,
+  operatorId,
 }: {
   writable?: boolean;
   issue: IssueDetailData;
   onRefresh: () => void;
+  operatorId?: string;
 }) {
   const headingId = useId();
   const [snapshot, setSnapshot] = useState<IssueDetailData | null>(null);
@@ -204,20 +207,8 @@ export function Dependencies({
     void write("POST", snapshot, related, direction);
   }
 
-  return (
-    <section
-      className="detail-section dependency-editor"
-      aria-labelledby={headingId}
-    >
-      <h2
-        id={headingId}
-        className={
-          current.dependencies.length === 0 ? "visually-hidden" : undefined
-        }
-      >
-        Relationships
-      </h2>
-      {current.dependencies.length > 0 ? (
+  function renderRelationships(etaAction?: (identifier: string) => ReactNode) {
+    return (
         <ul className="dependency-list">
           {current.dependencies.map((dependency) => (
             <li key={`${dependency.direction}-${dependency.identifier}`}>
@@ -238,6 +229,7 @@ export function Dependencies({
               >
                 <strong>{dependency.identifier}</strong> {dependency.title}
               </Link>
+              {dependency.direction === "blocked-by" && etaAction?.(dependency.identifier)}
               <button
                 type="button"
                 disabled={!writable || busy || blocked}
@@ -269,6 +261,30 @@ export function Dependencies({
             </li>
           ))}
         </ul>
+    );
+  }
+
+  const ownsFollowUps = !!operatorId && current.assignee?.id === operatorId &&
+    current.dependencies.some(dependency => dependency.direction === "blocked-by");
+  return (
+    <section
+      className="detail-section dependency-editor"
+      aria-labelledby={headingId}
+    >
+      <h2
+        id={headingId}
+        className={
+          current.dependencies.length === 0 ? "visually-hidden" : undefined
+        }
+      >
+        Relationships
+      </h2>
+      {ownsFollowUps ? (
+        <BlockerEtaActions key={current.version} issue={current.identifier} disabled={!writable || busy || !!blocked}>
+          {renderRelationships}
+        </BlockerEtaActions>
+      ) : current.dependencies.length > 0 ? (
+        renderRelationships()
       ) : null}
       <details
         open={snapshot !== null}

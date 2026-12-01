@@ -11,7 +11,8 @@ export type CollaborationEvent = {
   actorName?: string | null;
   at: string;
 };
-export const activeRecipient = `o.removed_at IS NULL AND NOT EXISTS(SELECT 1 FROM vector_auth_operators mapping JOIN oa_operators native ON native.id=mapping.auth_id WHERE mapping.operator_id=o.id AND native.status<>'active')`;
+export const activeOperator = (alias: string) => `${alias}.removed_at IS NULL AND NOT EXISTS(SELECT 1 FROM vector_auth_operators mapping JOIN oa_operators native ON native.id=mapping.auth_id WHERE mapping.operator_id=${alias}.id AND native.status<>'active')`;
+export const activeRecipient = activeOperator('o');
 export const visibleRecipient = `${activeRecipient} AND ${visibleTeam('o','i.team_id')}`;
 const receipt =
   "EXISTS(SELECT 1 FROM issue_activity a WHERE a.id=? AND NOT EXISTS(SELECT 1 FROM notification_events e WHERE e.event_id=a.id))";

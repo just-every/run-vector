@@ -36,5 +36,5 @@ export const channelLabels = {
   urgent: "Followed issues raised to Urgent",
   blocking: "Followed blocking changes",
   due_changed: "Followed due date changes",
-  reminder: "Personal reminders",
+  reminder: "Personal and blocker ETA reminders",
 };

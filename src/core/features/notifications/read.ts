@@ -28,7 +28,8 @@ export async function inbox(
   const rows = (
     await db
       .prepare(
-        `SELECT id,eventId,identifier,title,documentId,projectId,actor,sourceEventKind,causesJson,createdAt,readAt,snoozedUntil,snoozeOnChange,visibleAt
+        `SELECT id,eventId,identifier,title,documentId,projectId,actor,sourceEventKind,causesJson,createdAt,readAt,snoozedUntil,snoozeOnChange,visibleAt,
+          blockedIdentifier,etaTimezone,promisedDate
      FROM (${inboxSubjects}) WHERE snoozed=${snoozed ? 1 : 0}
      ${cursor ? "AND (visibleAt<? OR (visibleAt=? AND id<?))" : ""}
      ORDER BY visibleAt DESC,id DESC LIMIT ?`,
@@ -38,15 +39,18 @@ export async function inbox(
         ...(cursor ? [cursor.at, cursor.at, cursor.id] : []),
         limit + 1,
       )
-      .all<Omit<InboxItem, "causes"> & { causesJson: string }>()
+      .all<Omit<InboxItem, "causes" | "blockerEta"> & {
+        causesJson: string; blockedIdentifier: string | null; etaTimezone: string | null; promisedDate: string | null;
+      }>()
   ).results;
   const more = rows.length > limit,
     page = rows.slice(0, limit),
     last = page.at(-1);
   const result = {
-    items: page.map(({ causesJson, sourceEventKind, ...row }) => ({
+    items: page.map(({ causesJson, sourceEventKind, blockedIdentifier, etaTimezone, promisedDate, ...row }) => ({
       ...(sourceEventKind==="issue.created"&&(JSON.parse(causesJson) as string[]).includes("status")?{sourceEventKind}:{}),
       ...row,
+      ...(blockedIdentifier && etaTimezone ? { blockerEta: { blockedIdentifier, timezone: etaTimezone, promisedDate } } : {}),
       snoozeOnChange: !!row.snoozeOnChange,
       causes: JSON.parse(causesJson) as NotificationKind[],
     })),

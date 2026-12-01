@@ -1,5 +1,6 @@
 /** Client-safe collaboration DTOs. */
 import type { SlackDirectPreferences } from "../integrations/slack-dm/schema";
+import type { BlockerEtaInbox } from '../notification-followups/blocker-eta-schema';
 export const notificationKinds = [
   "assignment",
   "mention",
@@ -22,6 +23,7 @@ export const notificationKinds = [
 ] as const;
 export type NotificationKind = (typeof notificationKinds)[number];
 export type InboxItem = {
+  blockerEta?: BlockerEtaInbox;
   sourceEventKind?: string | null;
   id: string;
   eventId: string;

@@ -1,4 +1,5 @@
 import type { InboxItem, NotificationKind } from "../schema";
+import { blockerEtaReminder, blockerEtaRequest } from '../../notification-followups/blocker-eta-schema';
 
 const actions: Record<NotificationKind, string> = {
   assignment: "assigned you",
@@ -22,6 +23,8 @@ const actions: Record<NotificationKind, string> = {
 };
 
 export function notificationAction(item: InboxItem): string {
+  if (item.eventId.startsWith(blockerEtaRequest)) return "asked for an ETA on";
+  if (item.eventId.startsWith(blockerEtaReminder)) return "is following up on the promised ETA for";
   if(item.sourceEventKind==="issue.created"&&item.causes.includes("status"))return "created";
   const labels = [...new Set(item.causes)].map((kind) => actions[kind]);
   return labels.length > 1

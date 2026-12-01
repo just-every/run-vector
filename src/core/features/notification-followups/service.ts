@@ -1,5 +1,8 @@
 import { visibleRecipient } from '../notifications/events';
 import type { WorkerBindings } from '../../app/bindings';
+import { reminderCalendar } from '../due-reminders/calendar';
+import { blockerEtaReminder } from './blocker-eta-schema';
+import { blockerPairs, currentBlockerEta, eligibleBlockerPair, etaNotMuted } from './blocker-eta-sql';
 
 const effectsAllowed = `NOT EXISTS(SELECT 1 FROM vector_restore_status WHERE effects_held=1)
   AND NOT EXISTS(SELECT 1 FROM rer_portability_state WHERE applying=1)`;
@@ -31,4 +34,25 @@ export async function deliverFollowups(env: WorkerBindings, now: Date) {
       SELECT r.delivery_id,NULL,'personal_reminder.delivered',i.identifier,i.id,r.delivered_at,r.delivered_at
       FROM issue_reminders r JOIN issues i ON i.id=r.issue_id JOIN notifications n ON n.event_id=r.delivery_id AND n.recipient_id=r.recipient_id WHERE r.delivery_id=?||':'||r.id`).bind(claim),
   ]);
+  await deliverBlockerEtas(db, now);
+}
+
+async function deliverBlockerEtas(db: D1Database, now: Date) {
+  const workspaces = await db.prepare(`SELECT id,timezone FROM workspace_settings`).all<{ id: string; timezone: string }>();
+  const at = now.toISOString();
+  const due = `FROM ${blockerPairs} JOIN blocker_eta_followups f ON ${currentBlockerEta}
+    WHERE ws.id=? AND ws.timezone=? AND f.promised_date<=? AND f.settled_at IS NULL
+    AND ${eligibleBlockerPair} AND ${effectsAllowed}`;
+  for (const { id, timezone } of workspaces.results) {
+    const date = reminderCalendar(now, timezone).date;
+    // Both D1 statements use the current pair and promise. Muted dates settle
+    // in the same transaction so turning a mute off cannot backfill delivery.
+    await db.batch([
+      db.prepare(`INSERT INTO notifications(id,event_id,issue_id,recipient_id,actor_id,actor_name,causes_json,created_at)
+        SELECT lower(hex(randomblob(16))),?||f.id,blocker.id,o.id,NULL,'Vector','["reminder"]',?
+        ${due} AND ${etaNotMuted}`).bind(blockerEtaReminder, at, id, timezone, date),
+      db.prepare(`UPDATE blocker_eta_followups SET settled_at=? WHERE id IN(SELECT f.id ${due})`)
+        .bind(at, id, timezone, date),
+    ]);
+  }
 }

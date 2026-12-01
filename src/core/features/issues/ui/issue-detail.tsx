@@ -325,6 +325,7 @@ function IssueInspector({
           <Dependencies writable={writable}
             key={issue.identifier + ":dependencies"}
             issue={issue}
+            operatorId={options?.operator.id}
             onRefresh={onRefresh}
           />
         </details>

@@ -124,6 +124,10 @@ Object.assign(relations, {
     table: "issue_dependencies",
     where: "r.blocked_issue_id=c.id OR r.blocking_issue_id=c.id",
   },
+  blocker_eta_followups: {
+    table: "blocker_eta_followups",
+    where: "r.blocked_issue_id=c.id OR r.blocking_issue_id=c.id",
+  },
   issue_duplicates: {
     table: "issue_duplicates",
     where: "r.issue_id=c.id OR r.canonical_issue_id=c.id",

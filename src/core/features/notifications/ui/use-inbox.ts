@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useInitialResource } from "../../../app/initial-resources";
 import {
+  ApiError,
   createApiResourceController,
   fetchJson,
   isUnavailableResourceError,
@@ -89,7 +90,8 @@ export function useInbox(snoozed: boolean) {
     url: string;
     label: string;
     failure: string;
-    body?: SnoozeChoice;
+    method?: "PUT";
+    body?: SnoozeChoice | { promisedDate: string };
     identifier?: string;
     documentId?: string | null;
     projectId?: string | null;
@@ -105,7 +107,7 @@ export function useInbox(snoozed: boolean) {
     setError("");
     try {
       const receipt = await fetchJson(command.url, countSchema, {
-        method: "POST",
+        method: command.method ?? "POST",
         ...(command.body
           ? {
               headers: { "content-type": "application/json" },
@@ -132,7 +134,7 @@ export function useInbox(snoozed: boolean) {
         const error =
           cause instanceof Error ? cause : new Error(command.failure);
         setError(error.message);
-        if (isUnavailableResourceError(error)) {
+        if (isUnavailableResourceError(error) && !(command.method === "PUT" && error instanceof ApiError && error.status === 404)) {
           setState((current) => inboxPageFailure(current, error).state);
           setCursor(null);
           pageCount.current = 1;
@@ -231,6 +233,16 @@ export function useInbox(snoozed: boolean) {
         label: "Snoozing…",
         failure: "Unable to snooze this notification.",
         body,
+      });
+    },
+    promiseEta(id: string, promisedDate: string) {
+      return mutate({
+        key: id,
+        url: `/api/notifications/${encodeURIComponent(id)}/blocker-eta`,
+        method: "PUT",
+        label: "Saving date…",
+        failure: "Unable to save the promised date.",
+        body: { promisedDate },
       });
     },
     unsnooze(id: string) {

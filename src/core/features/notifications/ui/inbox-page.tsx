@@ -131,6 +131,7 @@ function InboxFeed({
               // Document and project notices cannot be snoozed, so they keep no empty action band.
               onSnooze={item.documentId || item.projectId ? undefined : (choice) => inbox.snooze(item.id, choice)}
               onReturn={item.documentId || item.projectId ? undefined : () => void inbox.unsnooze(item.id)}
+              onPromise={item.blockerEta ? (date) => void inbox.promiseEta(item.id, date) : undefined}
             />
           </li>
         ))}
