@@ -1,5 +1,5 @@
 import { requestList, type RequestScope } from './request-schema'
-import { requestUnavailable, targetAdmission, visibleRequestTarget } from './request-target'
+import { requestUnavailable, targetAdmission, viewerReading, visibleCustomer, visibleRequestTarget } from './request-target'
 
 const targetColumns = `r.issue_id AS issueId, r.project_id AS projectId,
   i.identifier, COALESCE(i.title, p.name) AS title`
@@ -15,7 +15,7 @@ const targetProjection = (row: Record<string, unknown>) => ({
 
 export async function readRequests(db: D1Database, workspace: string, scope: RequestScope) {
   const admitted = scope.kind === 'customer'
-    ? { sql: 'EXISTS (SELECT 1 FROM customers WHERE workspace_id=? AND id=?)', values: [workspace, scope.id] }
+    ? { sql: `EXISTS (SELECT 1 FROM customers c WHERE c.workspace_id=? AND c.id=? AND ${visibleCustomer})`, values: [workspace, scope.id] }
     : targetAdmission(workspace, { kind: scope.kind, id: scope.id })
   const filter = scope.kind === 'issue' ? 'r.issue_id=?' : scope.kind === 'project'
     ? '(r.project_id=? OR i.project_id=?)' : 'r.customer_id=?'
@@ -32,7 +32,8 @@ export async function readRequests(db: D1Database, workspace: string, scope: Req
       .bind(workspace, scope.id, ...(scope.kind === 'project' ? [scope.id] : [])),
   ]
   if (scope.kind === 'customer') statements.push(
-    db.prepare('SELECT count(*) AS total FROM customer_requests WHERE workspace_id=? AND customer_id=?')
+    db.prepare(`SELECT count(*) AS total FROM customer_requests r WHERE r.workspace_id=? AND r.customer_id=?
+      AND (NOT (${viewerReading}) OR ${visibleRequestTarget})`)
       .bind(workspace, scope.id),
     db.prepare(`SELECT event.id, event.kind, event.occurred_at AS occurredAt, actor.name AS actorName,
       event.issue_id AS issueId, event.project_id AS projectId, i.identifier, COALESCE(i.title, p.name) AS title

@@ -1,6 +1,7 @@
 import { Link, useRouteContext } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useApiResource } from '../../../app/api-client'
+import { useHydrated } from '../../../app/initial-resources'
 import { useViewerTime } from '../../../app/viewer-time'
 import { SafeMarkdown } from '../../markdown/ui/markdown'
 import { isEditableTarget } from '../../search/ui/command-helpers'
@@ -22,19 +23,21 @@ export function WorkCustomerRequests({ target, onChanged }: { target: WorkTarget
 
 function WorkRequests({ target, writable, onChanged }: { target: WorkTarget; writable: boolean; onChanged: () => void }) {
   const resource = useCustomerRequests(target)
+  const hydrated = useHydrated()
+  const usesControlShortcut = hydrated && navigator.platform.startsWith('Mac')
   const [adding, setAdding] = useState(false)
   useEffect(() => {
-    if (!writable) return
+    if (!hydrated || !writable) return
     function handleShortcut(event: KeyboardEvent) {
       const shortcut = event.key.toLowerCase() === 'r' && !event.metaKey &&
-        ((event.ctrlKey && !event.altKey && !event.shiftKey) || (!event.ctrlKey && event.altKey && event.shiftKey))
+        (usesControlShortcut ? event.ctrlKey && !event.altKey && !event.shiftKey : !event.ctrlKey && event.altKey && event.shiftKey)
       if (!shortcut || event.defaultPrevented || isEditableTarget(event.target instanceof HTMLElement ? event.target : null)) return
       event.preventDefault()
       setAdding(true)
     }
     window.addEventListener('keydown', handleShortcut)
     return () => window.removeEventListener('keydown', handleShortcut)
-  }, [writable])
+  }, [hydrated, usesControlShortcut, writable])
   const changed = () => {
     resource.refreshAfterMutation()
     onChanged()
@@ -47,7 +50,8 @@ function WorkRequests({ target, writable, onChanged }: { target: WorkTarget; wri
         setAdding(false)
         changed()
       }} />
-      : <button type="button" aria-keyshortcuts="Control+R Alt+Shift+R" onClick={() => setAdding(true)}>Add customer request</button>)}
+      : <button type="button" aria-keyshortcuts={hydrated ? (usesControlShortcut ? 'Control+R' : 'Alt+Shift+R') : undefined}
+        onClick={() => setAdding(true)}>Add customer request</button>)}
     <RequestResults resource={resource} scope={target} writable={writable} onChanged={changed} />
   </section>
 }

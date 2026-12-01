@@ -38,7 +38,7 @@ export async function customerRequestsJourney({ page, owner, base, customerId, t
   await open(issuePath)
   const customers = page.getByRole('region', { name: 'Customers', exact: true })
   await expect(customers.getByRole('button', { name: 'Add customer request' })).toBeVisible()
-  await page.keyboard.press('Control+r')
+  await page.keyboard.press(process.platform === 'darwin' ? 'Control+r' : 'Alt+Shift+R')
   const form = page.getByRole('form', { name: 'Add customer request' })
   await expect(form).toBeVisible()
   await form.getByRole('combobox', { name: /^Customer/ }).selectOption(customerId)

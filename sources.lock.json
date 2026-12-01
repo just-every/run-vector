@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "a7520aa0062b18bf3cb22538575872211513ef4fdb53385117865bbc59ab6942",
+      "sha256": "c0c369a6c95a75f309d0d2b6e419fd4fb8d62fccd4cafa2e0d6df4e4d5844fc7",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "bcb5466f37d340c5c471ef5d05d0ec0799fa5acdfaa297ac25900eb7da528ba5",
+      "sha256": "fbfca6ee2b860b99e1b11c5b85ad663328c3adbe8c40ed084210b7bf40967c58",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "6b8a2cf0127a2713362441adae39222d8f17dcee99e950e8c2601a72ce281e8f",
+      "sha256": "674bb5fb2cc8ea019df7fb40ab38fe39280bacda647c7c92f0a67d1618a6a4dc",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -4618,7 +4618,7 @@
       "executable": false
     },
     "src/core/features/customers/access.ts": {
-      "sha256": "b9e497cf2426a49826841a623d6cd36746c6aadf22391acb25f693af280d70ad",
+      "sha256": "2070c4580f33dc42361a51ef65a42e6e1ad56cf9fe11c2d678be291442af8b20",
       "executable": false
     },
     "src/core/features/customers/activity-labels.ts": {
@@ -4630,11 +4630,11 @@
       "executable": false
     },
     "src/core/features/customers/read.ts": {
-      "sha256": "f4a2b46f81fb05c46146eafd14deb99b96f487b07d5c26193cdc04c21de6affd",
+      "sha256": "0d4de87fcae5d168bf2ba6e735d187f4cf905246b7a9d962eca88a2856705bc1",
       "executable": false
     },
     "src/core/features/customers/request-read.ts": {
-      "sha256": "963b4f7e2b48525e591ffd5999270c65f088c4f576c33a7d9d45fb688e48fb68",
+      "sha256": "5d8ffed44eb15453ccd2f4f2fe6fe87fe79cbc8395231721828218bb8fe1bf63",
       "executable": false
     },
     "src/core/features/customers/request-schema.ts": {
@@ -4642,7 +4642,7 @@
       "executable": false
     },
     "src/core/features/customers/request-target.ts": {
-      "sha256": "d2ef762d8a9dcc382a700a4bf7f256faae7287c1ad930e4da168403f27f5ae02",
+      "sha256": "fbe40d7d95e36c6abae726a1213aefc8e329582af549dbd35e92a94f32efd0d6",
       "executable": false
     },
     "src/core/features/customers/request-write.ts": {
@@ -4650,7 +4650,7 @@
       "executable": false
     },
     "src/core/features/customers/routes.ts": {
-      "sha256": "d0531f2e0453b644120e0c199dbfcca297de165fa33563c9a406080555a28f1c",
+      "sha256": "0ad98704f93ac77a031c1327ee30f6ebd069436bee9d2276e94efde148bc5dfa",
       "executable": false
     },
     "src/core/features/customers/schema.ts": {
@@ -4682,7 +4682,7 @@
       "executable": false
     },
     "src/core/features/customers/ui/requests.tsx": {
-      "sha256": "80c309909ecd08f519bd63d6372b68993518a2eecc5a023bec7e402860916d52",
+      "sha256": "bc5bdfb27bfc51441541b731015d030161662c059f3119af303c52e641cac3fe",
       "executable": false
     },
     "src/core/features/customers/write.ts": {
@@ -8878,7 +8878,7 @@
       "executable": false
     },
     "tests/e2e/customer-requests-journey.mjs": {
-      "sha256": "8547c71b3074c1ff81fe9f1f360fa3eefc1ba4964ab03809d5471f1b03de99e8",
+      "sha256": "5809cab349fd4891b3cd9c3dd713afc86117a383e05917de259712b0c63c9d8c",
       "executable": false
     },
     "tests/e2e/customers-runtime.mjs": {
@@ -9662,15 +9662,15 @@
       "executable": false
     },
     "tests/worker/customer-requests.test.ts": {
-      "sha256": "f5909f037a87bc1f6980fe092232590be2135636382c20df361c64a4b9ade82a",
+      "sha256": "14fdd3679766d533b00389ed66bcffa26fac29dce1cf141c83b221632b6b6bd1",
       "executable": false
     },
     "tests/worker/customers-archive.test.ts": {
-      "sha256": "7bb22af202a69af6f3e2f539135255f6766646b439a1919a185175ed683271e1",
+      "sha256": "0fea47e36441cbe3084f24194beb191ece26b95a0cc6f7856544611aee2b500d",
       "executable": false
     },
     "tests/worker/customers.test.ts": {
-      "sha256": "212c5a1e1ecb291742acd4c7d8ec0dfbf356dd0410f6693fc593aca6e20956e9",
+      "sha256": "149fbeb417406a0d3a54d595d700984ea1d3314457f5f076e2d18616a6b30a44",
       "executable": false
     },
     "tests/worker/cycle-closure-fixture.ts": {

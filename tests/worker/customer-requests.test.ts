@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import type { RequestList } from '../../src/core/features/customers/request-schema'
+import type { Customer } from '../../src/core/features/customers/schema'
 import { roleWorkspace, snapshot } from './role-fixture'
 
 async function result<T = unknown>(response: Response, status = 200) {
@@ -23,13 +24,21 @@ it('[CUST-008] native requests fence private work and commit one move with its a
   const customer = await result<{ id: string }>(await member.call('/customers', 'POST', {
     name: 'Synthetic customer', domains: ['cust-request.example'],
   }), 201)
+  const directory = '/customers'
+  const detail = directory + '/' + customer.id
+  const customerRequests = door + '?kind=customer&id=' + customer.id
+  const viewer = people.lead
+  await result(await people.owner.call('/settings/operators/' + viewer.id + '/role', 'PATCH', { role: 'viewer', teamIds: [] }))
 
   const target = { kind: 'issue', id: privateIssue.id }
   const privateRequest = { target, customer: { id: customer.id }, words: 'Private customer words', contactEmail: 'private-contact@example.test' }
   const { id: hiddenId } = await result<{ id: string }>(await people.owner.call(door, 'POST', privateRequest), 201)
-  const hidden = await member.call(door + '?kind=customer&id=' + customer.id)
+  const hidden = await member.call(customerRequests)
   expect(await result<RequestList>(hidden)).toEqual({ requests: [], hiddenCount: 1, history: [] })
   expect((await member.call(door + '?kind=issue&id=' + privateIssue.id)).status).toBe(404)
+  expect(await result(await viewer.call(directory))).toEqual({ customers: [] })
+  expect((await viewer.call(detail)).status).toBe(404)
+  expect((await viewer.call(customerRequests)).status).toBe(404)
 
   const source = { kind: 'issue', id: first.id }
   const alternate = { kind: 'issue', id: second.id }
@@ -52,11 +61,14 @@ it('[CUST-008] native requests fence private work and commit one move with its a
     member.call(door + '/' + id, 'PATCH', { target, expectedVersion: 1 })))
   expect(moves.map(move => move.status).sort()).toEqual([200, 409])
 
-  const after = await result<RequestList>(await member.call(door + '?kind=customer&id=' + customer.id))
+  const after = await result<RequestList>(await member.call(customerRequests))
   const destination = moves[0].ok ? alternate : projectTarget
   expect(after.hiddenCount).toBe(1)
   expect(after.requests).toMatchObject([{ id, version: 2, words: '  Exact **customer** words.\n', target: destination }])
   expect(after.history).toMatchObject([{ kind: 'moved', target: destination }, { kind: 'added', target: source }])
+  expect(await result(await viewer.call(directory))).toMatchObject({ customers: [{ id: customer.id }] })
+  expect((await result<Customer>(await viewer.call(detail))).id).toBe(customer.id)
+  expect(await result<RequestList>(await viewer.call(customerRequests))).toEqual({ ...after, hiddenCount: 0 })
   const sourceHistory = await result<{ activity: { kind: string }[] }>(await member.call('/issues/' + first.identifier))
   expect(sourceHistory.activity.filter(entry => entry.kind.startsWith('customer_request.')).map(entry => entry.kind).sort())
     .toEqual(['customer_request.added', 'customer_request.moved_out'])
@@ -65,8 +77,15 @@ it('[CUST-008] native requests fence private work and commit one move with its a
   expect(destHistory.activity.filter(entry => entry.kind.startsWith('customer_request.')).map(entry => entry.kind))
     .toEqual(['customer_request.moved_in'])
   await result(await people.owner.call(door + '/' + id, 'PATCH', { target, expectedVersion: 2 }))
-  expect(await result<RequestList>(await member.call(door + '?kind=customer&id=' + customer.id)))
+  expect(await result<RequestList>(await member.call(customerRequests)))
     .toEqual({ requests: [], hiddenCount: 2, history: [] })
+  expect((await viewer.call(detail)).status).toBe(404)
+  expect((await viewer.call(customerRequests)).status).toBe(404)
+  await result(await people.owner.call(`/settings/teams/${privateTeam.id}/members/${viewer.id}`, 'PUT', { role: 'member' }))
+  expect(await result<RequestList>(await viewer.call(customerRequests))).toMatchObject({
+    requests: expect.arrayContaining([expect.objectContaining({ id: hiddenId }), expect.objectContaining({ id })]),
+    hiddenCount: 0,
+  })
 
   const guestHistory = await result<{ activity: { kind: string }[] }>(await guest.call('/issues/' + first.identifier))
   expect(guestHistory.activity.some(entry => entry.kind.startsWith('customer_request.'))).toBe(false)

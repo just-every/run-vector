@@ -3,7 +3,7 @@ import type { z } from 'zod'
 import type { AppEnvironment } from '../../app/bindings'
 import { readRequestJson } from '../../app/input'
 import { IntegrationError } from '../integrations/errors'
-import { customerWorkspace } from './access'
+import { requireCustomerAccess } from './access'
 import { listCustomers, readCustomer, readCustomerOptions } from './read'
 import { customerEdit, customerId, newCustomer } from './schema'
 import { createCustomer, editCustomer } from './write'
@@ -21,9 +21,10 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
 
 async function withCustomerWorkspace<T>(c: Context<AppEnvironment>, read: (workspace: string) => Promise<T>) {
   const db = c.env.DB, actor = c.get('operatorId')
-  const workspace = await customerWorkspace(db, actor)
-  const result = await read(workspace)
-  if (await customerWorkspace(db, actor) !== workspace)
+  const access = await requireCustomerAccess(db, actor)
+  const result = await read(access.workspaceId)
+  const current = await requireCustomerAccess(db, actor)
+  if (current.workspaceId !== access.workspaceId || current.role !== access.role)
     throw new IntegrationError(404, 'not_found', 'Customer is unavailable.')
   // Customer write receipts include the full private record, just like reads.
   if (c.req.method === 'POST' || c.req.method === 'PATCH') c.set('mutationPageProjection', true)

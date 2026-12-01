@@ -17,5 +17,12 @@ export function issueAndProject(target: WorkTarget) {
 // Used for rows whose issue/project association already belongs to the workspace.
 export const visibleRequestTarget = '(r.issue_id IN (SELECT id FROM issues) OR r.project_id IN (SELECT id FROM projects))'
 
+// Customer directory access for Viewers derives from their visible work.
+export const viewerReading = "(SELECT role FROM __vector_reader) = 'viewer'"
+export const visibleCustomer = `(NOT (${viewerReading}) OR EXISTS (
+  SELECT 1 FROM customer_requests r WHERE r.workspace_id=c.workspace_id AND r.customer_id=c.id
+    AND ${visibleRequestTarget}
+))`
+
 export const requestUnavailable = () =>
   new IntegrationError(404, 'not_found', 'The customer, request or work item is unavailable.')

@@ -1,4 +1,5 @@
 import { IntegrationError } from '../integrations/errors'
+import { visibleCustomer } from './request-target'
 import { customerDetail, customerOptions, customersList } from './schema'
 
 const columns = `c.id, c.name, c.owner_operator_id AS ownerOperatorId, owner.name AS ownerName, c.status, c.tier,
@@ -9,7 +10,7 @@ const ownerJoin = 'LEFT JOIN operators owner ON owner.id=c.owner_operator_id AND
 
 export async function listCustomers(db: D1Database, workspaceId: string) {
   const { results } = await db.prepare(`SELECT ${columns} FROM customers c ${ownerJoin}
-    WHERE c.workspace_id=? ORDER BY c.name COLLATE NOCASE, c.id`).bind(workspaceId).all<{ domains: string }>()
+    WHERE c.workspace_id=? AND ${visibleCustomer} ORDER BY c.name COLLATE NOCASE, c.id`).bind(workspaceId).all<{ domains: string }>()
   return customersList.parse({ customers: results.map(row => ({ ...row, domains: JSON.parse(row.domains) })) })
 }
 
@@ -21,7 +22,7 @@ export async function readCustomer(db: D1Database, workspaceId: string, id: stri
     ) ORDER BY a.version DESC) FROM customer_activity a
     LEFT JOIN operators actor ON actor.id=a.actor_operator_id AND actor.workspace_id=c.workspace_id
     WHERE a.customer_id=c.id) AS activity
-    FROM customers c ${ownerJoin} WHERE c.workspace_id=? AND c.id=?`).bind(workspaceId, id)
+    FROM customers c ${ownerJoin} WHERE c.workspace_id=? AND c.id=? AND ${visibleCustomer}`).bind(workspaceId, id)
     .first<{ domains: string; contacts: string; activity: string }>()
   if (!row) throw new IntegrationError(404, 'not_found', 'Customer is unavailable.')
   return customerDetail.parse({

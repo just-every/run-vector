@@ -81,7 +81,7 @@ it('[CUST-005] native customer doors record changes, reserve domains atomically 
   }))
   expect(reusedDomain.domains).toEqual(['acme.example', 'beta.example'])
   await json(await people.owner.call('/settings/operators/' + member.id + '/role', 'PATCH', { role: 'viewer', teamIds: [] }))
-  expect(await json(await member.call(detail))).toEqual(reassigned)
+  expect((await member.call(detail)).status).toBe(404)
   expect((await member.call(detail, 'PATCH', { expectedVersion: 4, annualRevenueUsd: 1 })).status).toBe(403)
 })
 
@@ -112,7 +112,8 @@ it('[CUST-005 BASE-ACCESS-002] a customer write receipt requires the session tha
 })
 
 it('[CUST-005] the same company domain can exist in an independent workspace without exposing its customer or owner', async () => {
-  const { cookie } = await roleWorkspace()
+  const { cookie, create, team } = await roleWorkspace()
+  const issue = await create({ teamId: team.id })
   // This seed has a single-workspace bootstrap. Seed the second workspace only as a scope fixture.
   const workspace = 'customer-isolation-fixture'
   const customer = '01J00000000000000000000090'
@@ -141,4 +142,10 @@ it('[CUST-005] the same company domain can exist in an independent workspace wit
   expect(list.customers.map(row => row.id)).not.toContain(customer)
   expect((await call('/customers/' + customer)).status).toBe(404)
   expect((await call('/customers/' + customer, 'PATCH', { expectedVersion: 1, name: 'Attempt' })).status).toBe(404)
+  const requestPath = '/customer-requests'
+  expect((await call(requestPath + '?kind=customer&id=' + customer)).status).toBe(404)
+  expect((await call(requestPath, 'POST', {
+    target: { kind: 'issue', id: issue.id }, customer: { id: customer }, words: 'Independent workspace request',
+  })).status).toBe(404)
+  expect(await json(await call(requestPath + '?kind=issue&id=' + issue.id))).toEqual({ requests: [], hiddenCount: 0, history: [] })
 })

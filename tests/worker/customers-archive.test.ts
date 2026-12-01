@@ -27,13 +27,22 @@ it('[CUST-005 DATA-001 DATA-005] the native archive round trip preserves custome
   const customer = await edited.json() as Customer
 
   const issue = await create()
+  const destinationIssue = await create()
   const requestPath = '/customer-requests?kind=customer&id=' + id
   const added = await call('/customer-requests', 'POST', {
     target: { kind: 'issue', id: issue.id },
     customer: { id },
     words: 'Please preserve our **original words**.',
+    contactName: 'Synthetic Buyer',
+    contactEmail: 'buyer@acme.example',
+    sourceUrl: 'https://acme.example/notes',
   })
   expect(added.status, await added.clone().text()).toBe(201)
+  const requestId = (await added.json() as { id: string }).id
+  const moved = await call('/customer-requests/' + requestId, 'PATCH', {
+    target: { kind: 'issue', id: destinationIssue.id }, expectedVersion: 1,
+  })
+  expect(moved.status, await moved.clone().text()).toBe(200)
   const requests = await (await call(requestPath)).json()
   const records = await httpExport(call)
   const target = await freshTarget()
@@ -58,7 +67,7 @@ it('[CUST-005 DATA-001 DATA-005] the native archive round trip preserves custome
   for (const table of ['customers', 'customer_domains', 'customer_activity', 'customer_requests', 'customer_request_events']) {
     const stored = (await env.DB.prepare('SELECT * FROM ' + table + ' ORDER BY 1,2').all()).results
     const exported = archiveRows(records, table)
-    expect(exported).toHaveLength(table === 'customer_domains' || table === 'customer_activity' ? 2 : 1)
+    expect(exported).toHaveLength(['customer_domains', 'customer_activity', 'customer_request_events'].includes(table) ? 2 : 1)
     expect(exported).toEqual(expect.arrayContaining(stored))
     expect(archiveRows(reexport, table)).toEqual(exported)
   }
