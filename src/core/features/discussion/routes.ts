@@ -5,7 +5,8 @@ import { fileSettlementDatabase, MutationAccessError } from "../auth/mutation-da
 import { IssueAccessError, requireIssueAccess } from "../issues/access";
 import { requireIssueProjection } from "../issues/projection-access";
 import { discussionAccess } from "./access";
-import { inlineImageTypes } from "./inline-images";
+import { inlineImageTypes, inlineImageUploadHeader } from "./inline-images";
+import { matchesImageType } from "./image-admission";
 import { CommentPermissionError } from "./permissions";
 import { requireOperator } from "../auth/service";
 import { changeResolution, ThreadError } from "./threads";
@@ -148,6 +149,7 @@ export function addDiscussionRoutes(app: Hono<AppEnvironment>) {
     });
   app.post("/issues/:identifier/files", discussionAccess(async (c) => {
     const type = c.req.header("content-type") ?? "";
+    const inlineImage = c.req.header(inlineImageUploadHeader) === "1";
     let name = c.req.header("x-file-name") ?? "";
     const encoding = c.req.header("x-file-name-encoding");
     if (encoding && encoding !== "uri")
@@ -166,7 +168,7 @@ export function addDiscussionRoutes(app: Hono<AppEnvironment>) {
       }
     }
     if (
-      !mimeTypes.has(type) ||
+      !(inlineImage ? inlineImageTypes : mimeTypes).has(type) ||
       !name ||
       name.length > 255 ||
       /[\x00-\x1f\x7f]/.test(name)
@@ -200,6 +202,8 @@ export function addDiscussionRoutes(app: Hono<AppEnvironment>) {
       data.set(chunk, offset);
       offset += chunk.length;
     }
+    if (inlineImage && !matchesImageType(type, data))
+      return c.json({ error: "invalid_upload", message: "The file does not match its image type." }, 400);
     const id = createUlid(new Date()),
       key = `issues/${issue.id}/${id}`;
     const sha256 = Array.from(

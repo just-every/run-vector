@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 export type UploadImage = (file: File, onProgress: (percent: number) => void) => Promise<string>;
 
 export function imageMarkdown(file: File, id: string) {
-  const alt = file.name.replace(/[\x00-\x1f\x7f]/g, " ").replace(/[\\\[\]&|]/g, "\\$&");
+  const alt = file.name.replace(/[\x00-\x1f\x7f]/g, " ").replace(/[\\\[\]&|*_<~`@]/g, "\\$&");
   return `![${alt}](attachment:${id})`;
 }
 

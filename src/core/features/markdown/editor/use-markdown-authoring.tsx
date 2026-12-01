@@ -27,6 +27,7 @@ import {
 import { MarkdownLinkForm, MarkdownMenu, MarkdownToolbar } from "./controls";
 import { pasteMarkdown } from "./paste";
 import { imageMarkdown, useImageUpload, type UploadImage } from "./image-upload";
+import { inlineAttachmentImages } from "../../discussion/attachment-markdown";
 import { selectedTable, tableChange, type TableAction } from "./table";
 import "./editor.css";
 
@@ -168,12 +169,19 @@ export function useMarkdownAuthoring({
     if (disabled || images.pending.current) return true;
     const insertion = { state, range: range() };
     const selectedFiles = Array.from(files);
-    const template = selectedFiles.map(file => imageMarkdown(file, "0".repeat(26))).join(" ");
-    const tooLong = maxLength !== undefined && canonicalMentionBody(
-      editMarkdown(state, [{ ...insertion.range, text: template }]),
-    ).length > maxLength;
-    if (tooLong) {
+    const draftId = "0".repeat(26);
+    const template = selectedFiles.map(file => imageMarkdown(file, draftId)).join(" ");
+    const preview = canonicalMentionBody(editMarkdown(state, [{ ...insertion.range, text: template }]));
+    if (maxLength !== undefined && preview.length > maxLength) {
       setNotice(`There is not enough room to insert the image. The character limit is ${maxLength.toLocaleString()}.`);
+      return true;
+    }
+    const before = canonicalMentionBody(editMarkdown(state, [{ start: insertion.range.start, end: state.text.length, text: "" }])).length;
+    const insertedImages = inlineAttachmentImages(preview).filter(({ id, start, end }) =>
+      id === draftId && start >= before && end <= before + template.length,
+    );
+    if (insertedImages.length !== selectedFiles.length) {
+      setNotice("Move the cursor to a place where Markdown can display an image.");
       return true;
     }
     onEdit();

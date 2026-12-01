@@ -125,6 +125,12 @@ function MarkdownLink({href,children,title,node}:ComponentProps<'a'> & ExtraProp
     );
 }
 
+function InlineImage({ src, alt, title }: { src: string; alt: string; title?: string }) {
+  const [unavailable, setUnavailable] = useState(false);
+  if (unavailable) return <span>Image unavailable: {alt}</span>;
+  return <img className="inline-issue-image" src={src} alt={alt} title={title} onError={() => setUnavailable(true)} />;
+}
+
 function MarkdownImage({ src, alt, title }: ComponentProps<"img">) {
   const issue = useContext(IssueMarkdownImages);
   const source = typeof src === "string" ? src : undefined;
@@ -132,9 +138,10 @@ function MarkdownImage({ src, alt, title }: ComponentProps<"img">) {
   if (attachment && issue) {
     if (!issue.files) return <span>{alt || "Image"}</span>;
     const file = issue.files.find(({ id }) => id === attachment[1]);
-    if (!file || file.removalPending || file.state !== "ready" || !inlineImageTypes.has(file.contentType))
-      return <span>File removed or unavailable</span>;
-    return <img className="inline-issue-image" src={issueFileUrl(issue.identifier, file.id)} alt={alt ?? file.name} title={title} />;
+    if (!file || file.removalPending) return <span>File removed</span>;
+    if (file.state !== "ready" || !inlineImageTypes.has(file.contentType)) return <span>Image unavailable</span>;
+    const url = issueFileUrl(issue.identifier, file.id);
+    return <InlineImage key={url} src={url} alt={alt ?? file.name} title={title} />;
   }
   const safe = safeUrl(source, true);
   if (!safe) return <span>{alt || "Image unavailable"}</span>;

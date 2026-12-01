@@ -1,6 +1,6 @@
 import { createContext } from "react";
 import { z } from "zod";
-import { inlineImageTypes } from "../inline-images";
+import { inlineImageTypes, inlineImageUploadHeader } from "../inline-images";
 import type { discussionSchema } from "../schema";
 
 export const IssueMarkdownImages = createContext<{
@@ -24,6 +24,7 @@ export async function uploadIssueImage(
     request.open("POST", `/api/issues/${identifier}/files`);
     request.responseType = "json";
     request.setRequestHeader("Content-Type", file.type);
+    request.setRequestHeader(inlineImageUploadHeader, "1");
     request.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
     request.setRequestHeader("X-File-Name-Encoding", "uri");
     request.upload.onprogress = ({ lengthComputable, loaded, total }) => {

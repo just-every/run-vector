@@ -95,7 +95,7 @@ contractWith(it, "ISSUE-024 ROLE-002", "accepts screenshots only within the issu
   const path = `/issues/${issue.identifier}/files`;
   const upload = (type: string, name: string, body: BodyInit) => callPrivate(path, f.bobCookie, {
     method: "POST",
-    headers: { "content-type": type, "x-file-name": name },
+    headers: { "content-type": type, "x-file-name": name, "x-vector-inline-image": "1" },
     body,
   });
 
@@ -103,6 +103,9 @@ contractWith(it, "ISSUE-024 ROLE-002", "accepts screenshots only within the issu
   const objects = (await env.FILES.list()).objects;
   const refused = await upload("image/svg+xml", "refused.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>');
   expect(refused.status).toBe(400);
+  const mislabeled = await upload("image/png", "mislabeled.png", "This is not a PNG.");
+  expect(mislabeled.status).toBe(400);
+  expect(await mislabeled.json()).toMatchObject({ error: "invalid_upload" });
   expect(await privateState()).toEqual(before);
   expect((await env.FILES.list()).objects).toEqual(objects);
 

@@ -2,6 +2,7 @@ import type { CopySource } from "./snapshot";
 import type { DroppedCopyValue } from "./schema";
 import { IssueMutationError } from "../issues/errors";
 import { mapCopiedFieldValues } from "../custom-fields/copy";
+import { inlineAttachmentImages } from "../discussion/attachment-markdown";
 
 /** Native moves and copies share workspace team/status eligibility. Labels and
  * untyped custom-field keys have workspace scope, so their destination mapping
@@ -36,6 +37,11 @@ export async function mapCopyValues(
   const dropped: DroppedCopyValue[] = [];
   const drop = (field: string, value: unknown, reason: string) =>
     dropped.push({ identifier: source.identifier, field, value, reason });
+  const embeddedImages = source.description.includes("attachment:")
+    ? new Set(inlineAttachmentImages(source.description).map(image => image.id)).size
+    : 0;
+  if (embeddedImages)
+    drop("inline images", embeddedImages, "Embedded attachments are excluded from issue copies.");
   const labels = source.labels;
   // A source read is already workspace scoped; recheck every shared value at
   // commit too, so deletion/administration cannot silently strip a copy.
