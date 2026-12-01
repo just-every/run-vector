@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "0b172be9ab49a4eb7815226521668296991854ff950daa81ee55b95a549db872",
+      "sha256": "7ed588248b5a6a7550f21b8622978a2d04767d80cbcac14741257d97e0922809",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "d7a1d155b467b9dbf29e0577e299ef4fe197b18e1ab1ba4474f26945357a1197",
+      "sha256": "a16328047b9970480db341c23775be1cfc25567fb18e4f6a76cacb018b96d2a5",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "b7d966ca293d312ff29753af414b40955fda356197bc6ecef00aca65d106556c",
+      "sha256": "69a73f82a5f634405ce6696e1c908bf2c8d1b9e4946ab940abbd6ee394e742e0",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
