@@ -60,6 +60,7 @@ try {
   try {
     await sendFile(description, "paste", "clipboard.png");
     await expect(page.getByRole("progressbar", { name: "Uploading clipboard.png" })).toBeVisible();
+    await expect(description).toHaveValue("Before[Uploading image…] after");
     await expect(save).toBeDisabled();
   } finally {
     release();
@@ -73,12 +74,16 @@ try {
   await expect(page.getByRole("alert").filter({ hasText: "refused.svg" })).toBeVisible();
   await expect(comment).toHaveValue("Comment before after");
   await expect(page.locator(".issue-files summary")).toHaveText("Files · 1");
-  await sendFile(comment, "drop", "dropped.png");
-  await expect(comment).toHaveValue(/Comment before!\[dropped\.png\]\(attachment:[A-Z0-9]+\) after/);
   await page.getByRole("button", { name: "Add comment", exact: true }).click();
+  await page.getByRole("button", { name: "Edit comment", exact: true }).click();
+  const editingComment = page.getByRole("textbox", { name: "Edit comment", exact: true });
+  await sendFile(editingComment, "drop", "dropped.png");
+  await expect(editingComment).toHaveValue(/Comment before!\[dropped\.png\]\(attachment:[A-Z0-9]+\) after/);
+  await page.getByRole("button", { name: "Save comment", exact: true }).click();
 
   const descriptionBody = page.locator(".issue-description .safe-markdown");
   const commentBody = page.locator(".comment-body .safe-markdown");
+  await expect(commentBody.getByRole("img", { name: "dropped.png" })).toBeVisible();
   for (const [width, height] of [[1440, 1000], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.reload();

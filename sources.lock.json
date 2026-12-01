@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "be7b406b18a1c89e11692885f6b811ef481075f9148e6e7d6ac81c23aca85f60",
+      "sha256": "e9b3d595ac92d150c293ad569bda844058d114b00932106909b9556e923a314b",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "17275ad9a8a6266d4085aac9c912677d7b1ce35755047feeec0834112a2de50f",
+      "sha256": "11d3dc4dfab5650dfa70293fbdea69df68adc5818f209531e5db52a9618afde1",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "7482e10230078bb0b9d0a3a7950aca12ca926f9c7c52f93eaa921789039a9fc6",
+      "sha256": "977082b2042e0c054ca6609fecc8e9e0ad82e5a3b0707aadaf6a8d8ee47732a6",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -5118,7 +5118,7 @@
       "executable": false
     },
     "src/core/features/discussion/ui/inline-images.ts": {
-      "sha256": "7c8eea92cb5ce272e0a35fbcd020033802d8adbb82fefe40e101e6269a7ebdb3",
+      "sha256": "e59580e08a19b6669eafc28ce6d9189d8f0927f7f6d4799f9c47dd7f9e084416",
       "executable": false
     },
     "src/core/features/documents/authority.ts": {
@@ -6514,7 +6514,7 @@
       "executable": false
     },
     "src/core/features/markdown/editor/use-markdown-authoring.tsx": {
-      "sha256": "7accdc7dd6672fb87b2b1f83565d2716121ab1afd6b021b150aaa6409fb18f1d",
+      "sha256": "a3a01f8139b05db42cb168a7bc73283fc8865068b325b97c437153a2bc72b950",
       "executable": false
     },
     "src/core/features/markdown/ui/formatting.css": {
@@ -6738,7 +6738,7 @@
       "executable": false
     },
     "src/core/features/notifications/ui/mention-textarea.tsx": {
-      "sha256": "289ce64d786dba8562e30ea6f89b7af0c20c29f09ba382b7387884cb36a1f2c3",
+      "sha256": "8b105f14e40de4ff3a0bdb56f661b4d39a94d32004e046d954034e590dbce91c",
       "executable": false
     },
     "src/core/features/notifications/ui/notification-channels.css": {
@@ -8918,7 +8918,7 @@
       "executable": false
     },
     "tests/e2e/inline-screenshots-runtime.mjs": {
-      "sha256": "14aa99dcabdd873e9038062529c5c75975bc667ebb07dd7e7fd91c43d6675404",
+      "sha256": "f8461b29d6387b7049cbe0175a719c127bc480c19dfaf67e5ff3d994eded5a08",
       "executable": false
     },
     "tests/e2e/insights-journey.mjs": {

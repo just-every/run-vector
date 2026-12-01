@@ -43,6 +43,13 @@ function editMarkdown(state: MentionEditorState, edits: MarkdownChange["edits"])
   return next;
 }
 
+function projectRange(draft: Draft, current: MentionEditorState): Selection {
+  return {
+    start: reprojectMentionCaret(draft.state, current, draft.range.start),
+    end: reprojectMentionCaret(draft.state, current, draft.range.end),
+  };
+}
+
 export function useMarkdownAuthoring({
   state,
   publish,
@@ -77,7 +84,12 @@ export function useMarkdownAuthoring({
   const pendingSelection = useRef<Selection | null>(null);
   const latest = useRef(state);
   latest.current = state;
+  const imageDraft = useRef<Draft | null>(null);
   const images = useImageUpload(uploadImage, onUploadingChange);
+  const imageRange = images.uploading && imageDraft.current ? projectRange(imageDraft.current, state) : null;
+  const uploadPreview = imageRange
+    ? state.text.slice(0, imageRange.start) + "[Uploading image…]" + state.text.slice(imageRange.end)
+    : undefined;
   useLayoutEffect(() => {
     const selection = pendingSelection.current;
     if (!selection || !textarea.current) return;
@@ -154,23 +166,25 @@ export function useMarkdownAuthoring({
     if (!uploadImage || !files.length || event.defaultPrevented) return false;
     event.preventDefault();
     if (disabled || images.pending.current) return true;
-    const selection = range();
+    const insertion = { state, range: range() };
     const selectedFiles = Array.from(files);
     const template = selectedFiles.map(file => imageMarkdown(file, "0".repeat(26))).join(" ");
     const tooLong = maxLength !== undefined && canonicalMentionBody(
-      editMarkdown(state, [{ ...selection, text: template }]),
+      editMarkdown(state, [{ ...insertion.range, text: template }]),
     ).length > maxLength;
     if (tooLong) {
       setNotice(`There is not enough room to insert the image. The character limit is ${maxLength.toLocaleString()}.`);
       return true;
     }
     onEdit();
+    imageDraft.current = insertion;
     void images.upload(selectedFiles, text => {
       const current = latest.current;
-      const start = reprojectMentionCaret(state, current, selection.start);
-      const end = reprojectMentionCaret(state, current, selection.end);
+      const { start, end } = projectRange(insertion, current);
       const position = start + text.length;
       apply({ edits: [{ start, end, text }], selection: { start: position, end: position } }, current);
+    }).finally(() => {
+      imageDraft.current = null;
     });
     return true;
   }
@@ -334,6 +348,7 @@ export function useMarkdownAuthoring({
     },
     onDrop: (event: DragEvent<HTMLTextAreaElement>) => uploadFiles(event, event.dataTransfer.files),
     uploading: images.uploading,
+    uploadPreview,
     onEdit,
     controls: (
       <MarkdownToolbar

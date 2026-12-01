@@ -179,7 +179,7 @@ export function MentionTextarea({
       <textarea
         {...props}
         ref={textarea}
-        value={state.text}
+        value={authoring.uploadPreview ?? state.text}
         readOnly={props.readOnly || authoring.uploading}
         data-canonical-body={canonicalMentionBody(state)}
         aria-controls={

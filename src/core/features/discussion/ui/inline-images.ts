@@ -26,7 +26,9 @@ export async function uploadIssueImage(
     request.setRequestHeader("Content-Type", file.type);
     request.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
     request.setRequestHeader("X-File-Name-Encoding", "uri");
-    request.upload.onprogress = ({ loaded }) => onProgress(Math.round(100 * loaded / file.size));
+    request.upload.onprogress = ({ lengthComputable, loaded, total }) => {
+      if (lengthComputable && total > 0) onProgress(Math.round(100 * loaded / total));
+    };
     request.onerror = () => reject(new Error("The upload could not reach Vector."));
     request.onabort = () => reject(new Error("The upload was interrupted."));
     request.onload = () => {
