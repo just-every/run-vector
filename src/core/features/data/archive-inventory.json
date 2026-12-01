@@ -1125,7 +1125,9 @@
     "enabled",
     "revoked_at",
     "created_at",
-    "updated_at"
+    "updated_at",
+    "authenticated_failure_count",
+    "latest_failure_code"
   ],
   "vector_integration_tokens": [
     "namespace",

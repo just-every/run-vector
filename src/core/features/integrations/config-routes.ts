@@ -12,6 +12,7 @@ import { tokenInput,sourceConfigInput,rotationInput,destinationInput,githubInput
 import { registerSource,rotateSource,registerDestination,registerGithub,revokeConfiguration } from './config-storage';
 import { reenterCredential } from './reenter';
 import { replaceSourceWebhook } from './source-webhook-config';
+import { sourceFailureAdvice } from './source-health';
 import { deliveryConfigured } from './outbound';
 import { configureDelivery, deliverySetupInput } from './delivery-setup';
 import { sendTestWebhook } from './test-webhook';
@@ -33,7 +34,12 @@ export function addIntegrationConfigRoutes(app:Hono<AppEnvironment>){
  app.get('/settings/integrations',async c=>{
   const owner=await integrationOwner(c.env,c.req.raw,c.get('documentProjection')?c.get('operator'):undefined),sql=guardedSql(c.env.DB,ownerPredicate(owner));
   const rows=await sql.batch([
-   {sql:`SELECT id,source_id AS sourceId,name,team_id AS teamId,enabled,revoked_at AS revokedAt,NOT EXISTS(SELECT 1 FROM vector_integration_secret_keys k WHERE k.identity='source:'||vector_integration_sources.id AND k.slot='current') AS requiresReentry,NOT EXISTS(SELECT 1 FROM vector_integration_secret_keys k WHERE k.identity='source-url:'||vector_integration_sources.id AND k.slot='current') AS webhookRequiresReentry FROM vector_integration_sources WHERE workspace_id=? AND NOT EXISTS(SELECT 1 FROM vector_error_connections e WHERE e.source_id=vector_integration_sources.id) ORDER BY name,id LIMIT 100`,params:[owner.workspace]},
+   {sql:`SELECT s.id,s.source_id AS sourceId,s.name,s.team_id AS teamId,s.enabled,s.revoked_at AS revokedAt,
+    (SELECT max(r.received_at) FROM vector_source_receipts r WHERE r.source_id=s.id) AS lastAcceptedReportAt,
+    s.authenticated_failure_count AS authenticatedFailureCount,s.latest_failure_code AS latestFailureCode,
+    NOT EXISTS(SELECT 1 FROM vector_integration_secret_keys k WHERE k.identity='source:'||s.id AND k.slot='current') AS requiresReentry,
+    NOT EXISTS(SELECT 1 FROM vector_integration_secret_keys k WHERE k.identity='source-url:'||s.id AND k.slot='current') AS webhookRequiresReentry
+    FROM vector_integration_sources s WHERE s.workspace_id=? AND NOT EXISTS(SELECT 1 FROM vector_error_connections e WHERE e.source_id=s.id) ORDER BY s.name,s.id LIMIT 100`,params:[owner.workspace]},
    {sql:`SELECT id,name,url,enabled,event_kinds AS events,team_ids AS teamIds,revoked_at AS revokedAt,(SELECT count(*) FROM vector_webhook_events e WHERE e.destination_id=vector_webhook_destinations.id AND e.enqueued_at IS NULL AND NOT EXISTS(SELECT 1 FROM vector_webhook_restore_holds h WHERE h.namespace=e.workspace_id AND h.id=e.id) AND NOT EXISTS(SELECT 1 FROM vector_webhook_erasures h WHERE h.namespace=e.workspace_id AND h.id=e.id)) AS waitingEvents FROM vector_webhook_destinations WHERE workspace_id=? AND kind='webhook' ORDER BY name,id LIMIT 100`,params:[owner.workspace]},
    {sql:`SELECT id,name,repository,enabled,revoked_at AS revokedAt,(SELECT max(d.received_at) FROM vector_github_deliveries d WHERE d.repository_id=vector_github_repositories.id) AS lastReceivedEventAt,NOT EXISTS(SELECT 1 FROM vector_integration_secret_keys k WHERE k.identity='github:'||vector_github_repositories.id AND k.slot='current') AS requiresReentry FROM vector_github_repositories WHERE workspace_id=? ORDER BY name,id LIMIT 100`,params:[owner.workspace]},
    {sql:personalTokens,params:[owner.workspace,owner.id]},
@@ -41,7 +47,10 @@ export function addIntegrationConfigRoutes(app:Hono<AppEnvironment>){
    {sql:'SELECT e.id,e.event,e.created_at AS createdAt,e.enqueued_at AS enqueuedAt,EXISTS(SELECT 1 FROM vector_webhook_restore_holds h WHERE h.namespace=e.workspace_id AND h.id=e.id) AS held,EXISTS(SELECT 1 FROM vector_webhook_erasures h WHERE h.namespace=e.workspace_id AND h.id=e.id) AS erased FROM vector_webhook_events e WHERE e.workspace_id=? AND e.event<>\'slack.dm\' ORDER BY created_at DESC,id LIMIT 100',params:[owner.workspace]},
   ]);
   const problems=await destinationSigningProblems(c.env,owner.workspace),destinations=(rows[1] as {id:string;events:string;teamIds:string}[]).map(row=>({...row,events:JSON.parse(row.events),teamIds:JSON.parse(row.teamIds),signingProblem:problems.get(row.id)??null,requiresReentry:problems.has(row.id)?1:0}));
-  return c.json({sources:(rows[0] as {id:string}[]).map(row=>({...row,workspaceId:owner.workspace,receiver:c.env.APP_ORIGIN+'/api/integrations/sources/'+row.id+'/events'})),destinations,github:(rows[2] as {id:string}[]).map(row=>({...row,receiver:c.env.APP_ORIGIN+'/api/integrations/github/'+row.id})),tokens:rows[3],deliveries:rows[4].map(row=>{const {outcome,...delivery}=row;return {...delivery,...deliveryResult(String(row.state),outcome?JSON.parse(String(outcome)):null)};}),events:rows[5],outboundConfigured:await deliveryConfigured(c.env,owner.workspace),outboundSetupAvailable:true});
+  const sources=(rows[0] as {id:string;latestFailureCode:string|null}[]).map(({latestFailureCode,...row})=>({...row,
+   latestError:sourceFailureAdvice(latestFailureCode),workspaceId:owner.workspace,receiver:c.env.APP_ORIGIN+'/api/integrations/sources/'+row.id+'/events',
+  }));
+  return c.json({sources,destinations,github:(rows[2] as {id:string}[]).map(row=>({...row,receiver:c.env.APP_ORIGIN+'/api/integrations/github/'+row.id})),tokens:rows[3],deliveries:rows[4].map(row=>{const {outcome,...delivery}=row;return {...delivery,...deliveryResult(String(row.state),outcome?JSON.parse(String(outcome)):null)};}),events:rows[5],outboundConfigured:await deliveryConfigured(c.env,owner.workspace),outboundSetupAvailable:true});
  });
  app.post('/settings/integrations/delivery',async c=>c.json(await configureDelivery(c.env,await integrationOwner(c.env,c.req.raw),parse(deliverySetupInput,await readRequestJson(c.req.raw)))));
  app.post('/settings/integrations/destinations/:id/test',async c=>c.json(await sendTestWebhook(c.env,await integrationOwner(c.env,c.req.raw),parse(id,c.req.param('id')))));

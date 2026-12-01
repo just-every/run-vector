@@ -5,6 +5,7 @@ import {exerciseSlackDirectMessages} from './integrations/slack-dm-settings.mjs'
 import {navigate,settleReads,trackRequests} from './collaboration-navigation.mjs';
 import {openTeam,switchRow} from './settings-pane-support.mjs';
 import assert from 'node:assert/strict';
+import {expect} from '@playwright/test';
 import {createWebhookProtocol} from '../../vendor/base/integrations/core/webhook.ts';
 import {sendSignedPullRequest,pullRequestRepository} from './integration-signed-pr.mjs';
 import {githubReceipts} from './integrations/github-receipts.mjs';
@@ -18,14 +19,39 @@ export async function exerciseIntegrationSettings({page,runtime,cookie,team,widt
  await page.goto(runtime.base+'/app/settings/connections');await panel.getByRole('heading',{name:'Integrations',exact:true}).waitFor();
  await panel.getByLabel('Source name',{exact:true}).fill('Browser source '+width);await panel.getByLabel('Stable source ID',{exact:true}).fill('browser-source-'+width);await panel.getByLabel('Intake team',{exact:true}).selectOption(team.id);const source=await receipt('/sources',()=>panel.getByRole('button',{name:'Register source',exact:true}).click());await reveal(source.secret);
  const input={teamId:team.id,title:'Native signed signal '+width,summary:'Observed source evidence',sourceRecordId:'record-'+width,sourceRevisionId:'revision-1',observedAt:'2026-10-01T01:00:00.000Z',assertions:{hypothesis:{value:'Source hypothesis '+width,attribution:'source'},verified:{value:false,attribution:'source'}}};
+ const sourceRow=panel.getByRole('listitem').filter({has:page.getByRole('button',{name:'Revoke Browser source '+width,exact:true})});
+ const health=sourceRow.locator('dl');
+ await expect(health.locator('dd')).toHaveText(['None yet','0','None']);
  const protocol=createWebhookProtocol({resolveDestination:async()=>source.receiver,signingKey:async()=>new Uint8Array(Buffer.from(source.secret,'hex'))}),wire=await protocol.prepare({id:crypto.randomUUID(),tenant:source.workspaceId,destinationId:source.sourceId,event:'signal.revision',protocol:'webhook',body:JSON.stringify(input)},Date.now());
  const admitted=await fetch(source.receiver,{method:'POST',headers:wire.headers,body:wire.body});assert.equal(admitted.status,200);const issue=await admitted.json();
+ await page.goto(runtime.base+'/app');
+ const decision=page.getByRole('region',{name:'Needs decision',exact:true}).getByRole('button',{name:new RegExp('^'+issue.identifier+': '+input.title)});
+ await expect(decision).toBeVisible({timeout:5000});
  const plainBody={title:'Plain webhook alert '+width};
  const postPlain=url=>fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(plainBody)});
  const plain=await postPlain(source.webhookUrl);assert.equal(plain.status,200);const plainIssue=await plain.json();assert.equal(plainIssue.reused,false);
  const replayPlain=await postPlain(source.webhookUrl);assert.equal(replayPlain.status,200);assert.deepEqual(await replayPlain.json(),{...plainIssue,reused:true});
  await page.goto(runtime.base+'/app/issues/'+plainIssue.identifier);await page.getByRole('heading',{name:plainBody.title,exact:true}).waitFor();
  await page.goto(runtime.base+'/app/settings/connections');await panel.getByRole('heading',{name:'Integrations',exact:true}).waitFor();
+ // INTEG-002: read the durable receipt, then refresh the same Settings page
+ // after a malformed report and a credential refusal at the HTTP receiver.
+ const refreshHealth=async()=>{
+  const pending=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/settings/integrations'&&r.request().method()==='GET');
+  await panel.getByRole('button',{name:'Refresh report health',exact:true}).click();
+  const response=await pending;assert.equal(response.status(),200);
+  const {lastAcceptedReportAt,authenticatedFailureCount,latestError}=(await response.json()).sources.find(row=>row.id===source.id);
+  return {lastAcceptedReportAt,authenticatedFailureCount,latestError};
+ };
+ const before=await refreshHealth();assert.ok(before.lastAcceptedReportAt);
+ await expect(health.locator('time')).toHaveAttribute('datetime',before.lastAcceptedReportAt);
+ const malformed={method:'POST',headers:{'content-type':'application/json'},body:'{"title":'};
+ const rejected=await fetch(source.webhookUrl,malformed);assert.equal(rejected.status,400);
+ const failed=await refreshHealth();
+ assert.equal(failed.lastAcceptedReportAt,before.lastAcceptedReportAt);assert.equal(failed.authenticatedFailureCount,1);assert.ok(failed.latestError);
+ await expect(health.locator('dd')).toHaveText([/\S/,'1',failed.latestError]);
+ const deniedUrl=source.webhookUrl.slice(0,-1)+(source.webhookUrl.endsWith('0')?'1':'0');
+ assert.equal((await fetch(deniedUrl,malformed)).status,401);
+ assert.deepEqual(await refreshHealth(),failed);
  const replaced=await receipt('/sources/'+source.id+'/webhook-url',()=>panel.getByRole('button',{name:'Replace webhook URL for Browser source '+width,exact:true}).click());await reveal(replaced.webhookUrl);
  assert.equal((await postPlain(source.webhookUrl)).status,401);
  const acceptedReplacement=await postPlain(replaced.webhookUrl);assert.equal(acceptedReplacement.status,200);assert.deepEqual(await acceptedReplacement.json(),{...plainIssue,reused:true});

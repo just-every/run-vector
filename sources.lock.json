@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "bd7707d0bbad22a2026bcd9e89e2839831b9d0339e7e3b7775baafa3ca4b1a00",
+      "sha256": "21b8a760b36a7607cdd59024eab5db845355ccab0e84cc55cca47c34b21c73d4",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "2a241a5b9bb28d1d40cc5ef9c0a8d1ab68fae2210ee1ec9016b2b0a80ac40762",
+      "sha256": "3cf3e4f92966738f6a4236fa1286e09b260d6162606e078201094c63258d5cab",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "ceb046d92913b18f98b82228f79dd416da39321f384a1a273b154f1968c780c5",
+      "sha256": "504115a575e0c7eaf9aea028d4c045994546b48786d9445a6d04eb60e06b2ad8",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -2603,6 +2603,10 @@
     },
     "migrations/core/0141_business_retired.sql": {
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
+      "executable": false
+    },
+    "migrations/core/0142_source_report_health.sql": {
+      "sha256": "818c7b0dde8cf56bd4d38f2101ea0c1cc9a65cf5b62e3fa22aa3b50a7a9a0c01",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -4750,7 +4754,7 @@
       "executable": false
     },
     "src/core/features/data/archive-inventory.json": {
-      "sha256": "830e521bb236df5378f4c036cb7dd29087ade76f9772582a1d3dfc8fc0e958b0",
+      "sha256": "5ff0a5e34565cc94c422fa66442efa21bfba2fe6abe2c8035264f7b4a29e21b9",
       "executable": false
     },
     "src/core/features/data/archive-inventory.mjs": {
@@ -5478,7 +5482,7 @@
       "executable": false
     },
     "src/core/features/integrations/config-routes.ts": {
-      "sha256": "ccd806a79611ede4d158babd83e6f19e51802febe7f2934c83b6a538c500c12a",
+      "sha256": "480e6c482abfd6c3b8605dfbda30e66a56ea15c6020f263be88a268d6c92a75f",
       "executable": false
     },
     "src/core/features/integrations/config-storage.ts": {
@@ -5714,11 +5718,15 @@
       "executable": false
     },
     "src/core/features/integrations/source-admission.ts": {
-      "sha256": "f4847c1c90e3258c70ffb88f4350b45326a162232117dfa6845a7b9dac5a05ff",
+      "sha256": "c34f478cfd77b73393b1c30e1de6e1f8d591236eb6b25845e4bd5eb9e1b79d2c",
       "executable": false
     },
     "src/core/features/integrations/source-deferral-return.ts": {
       "sha256": "1369157357b5e2135ab2be31c5604db15e82db1afb7350730932cdaaf7148d43",
+      "executable": false
+    },
+    "src/core/features/integrations/source-health.ts": {
+      "sha256": "1978912b503a9787f620a533325adbe07cb75934c7b7fbf9a884d6104d301183",
       "executable": false
     },
     "src/core/features/integrations/source-identity.ts": {
@@ -5726,7 +5734,7 @@
       "executable": false
     },
     "src/core/features/integrations/source-ingest.ts": {
-      "sha256": "51a9fc0a969bd5a0f3df63dac6cd5faceff79b9e3d16c52eac206f89495b323a",
+      "sha256": "8f654abb1d89d11e3d639c216fb16c40fc8ba3f5c40ff38a655918703461d138",
       "executable": false
     },
     "src/core/features/integrations/source-input.ts": {
@@ -5746,7 +5754,7 @@
       "executable": false
     },
     "src/core/features/integrations/source-webhook.ts": {
-      "sha256": "0ef5659e279a5c730b441f3071a9560ae8a9702f824f88d5d08a24406716adfe",
+      "sha256": "5ea86dc9d952a7234a2a9ac1e420b229a6125a2ae3e22af74887b27a90579082",
       "executable": false
     },
     "src/core/features/integrations/subscriptions.ts": {
@@ -5766,7 +5774,7 @@
       "executable": false
     },
     "src/core/features/integrations/ui/client.ts": {
-      "sha256": "35895130db01514b7f0ee0b387f3863613273f6e8aeaa3d2a1fe521e2dd7db54",
+      "sha256": "609716ba34a1bd525faf0ee16b6527fadd44893fcfbfb79798117620f9e62a45",
       "executable": false
     },
     "src/core/features/integrations/ui/copy-field.tsx": {
@@ -5822,7 +5830,7 @@
       "executable": false
     },
     "src/core/features/integrations/ui/integrations.css": {
-      "sha256": "9d532dd572b3a19f3290b30c45d32ccfa0309f930d139004c415c8512c2dda0f",
+      "sha256": "ecd2ae11a39769b7231d380cd4725ae8c695fbe5c1f8eafee594b0f9f52dd45a",
       "executable": false
     },
     "src/core/features/integrations/ui/one-time-secret.tsx": {
@@ -5846,7 +5854,7 @@
       "executable": false
     },
     "src/core/features/integrations/ui/source-settings.tsx": {
-      "sha256": "0868486570efe15d5079e73c93a6d614d70a6a0ba48cef2925065f98d16c45e9",
+      "sha256": "0df500eaab55801a2269a02999ab69f7837e5e7ef8eddf5146ea71f3aa04960f",
       "executable": false
     },
     "src/core/features/integrations/ui/source-setup.tsx": {
@@ -8910,7 +8918,7 @@
       "executable": false
     },
     "tests/e2e/integration-settings-journey.mjs": {
-      "sha256": "e52529e6fdbad62c49639761a86ff28d65af192fad0d21c4e687c2d498134ece",
+      "sha256": "a9d7bbf61d31dbff94dccf1560f2a561cd287d2f0b56da3e7337c41d301471b9",
       "executable": false
     },
     "tests/e2e/integration-signed-pr.mjs": {
@@ -10206,7 +10214,7 @@
       "executable": false
     },
     "tests/worker/source-ingest.test.ts": {
-      "sha256": "9c3f49b1aa7c97f793191bf2cbcd79071e11ccc4ab046e29f11acbe8482e14aa",
+      "sha256": "1c0f1dd55432234ab92a787552e9e5115db64648dfdac609d79154cb4a524a79",
       "executable": false
     },
     "tests/worker/sub-team-authority-journey.ts": {

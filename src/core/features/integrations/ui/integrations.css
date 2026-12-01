@@ -17,6 +17,8 @@
 @media(max-width:700px){.integrations-panel :is(h2,h3,h4,.integration-setup){scroll-margin-top:11rem}}
 
 .integration-receivers{display:grid;gap:12px;min-width:0}.integrations-panel .integration-secret{margin:12px 0}.integrations-panel li>p{margin:6px 0}.integrations-panel [role=status] small{display:block;margin-top:6px}
+.source-report-health{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:8px 0}
+.source-report-health dt{font-weight:600}.source-report-health dd{margin:0}
 
 .settings-page .integrations-panel form{justify-items:stretch}.settings-page .integrations-panel ul{padding:0}.settings-page .integrations-panel ol{padding-left:22px}
 .channel-settings label.admin-checkbox{display:flex;align-items:center;gap:8px;min-height:44px}
