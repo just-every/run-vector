@@ -150,6 +150,9 @@ it('[INIT-002 ROLE-002] roll-ups use the last visible posted target and count ea
 
   const updates = '/projects/'+shared.id+'/updates';
   const initial = {requestId:crypto.randomUUID(),status:'on-track',body:'Public progress update'};
+  const memberView = await json(await f.member.call('/projects/'+shared.id));
+  expect(memberView.canPostProjectUpdate).toBe(false);
+  expect((await f.member.call(updates,'POST',initial)).status).toBe(403);
   const posted = await json(await owner.call(updates,'POST',initial),201);
   await f.mutate('/settings/projects/'+shared.id,'PATCH',{targetDate:'2000-03-01'});
   expect(await json(await owner.call(updates,'POST',initial))).toEqual(posted);

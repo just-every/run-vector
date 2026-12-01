@@ -174,6 +174,15 @@ export function probes(w: Workspace): Record<RowId, Probe> {
     "cycles.commit": { outside: true,
       session: async (_who, actor, id) => { const target = await issue(id), cycleId = await openCycle(id); return () => actor.call(`/issues/${target.identifier}`, "PATCH", { expectedVersion: target.version, cycleId }); },
       api: async (_who, actor, id) => { const target = await issue(id), cycleId = await openCycle(id); return () => actor.api(`/issues/${target.identifier}`, "PATCH", { expectedVersion: target.version, cycleId }); } },
+    "projects.post-update": {
+      session: async (_who, actor, team) => {
+        const id = await project(w.lead.id);
+        await issue(team, {projectId:id});
+        return () => actor.call('/projects/'+id+'/updates', 'POST', {
+          requestId:crypto.randomUUID(), status:'on-track', body:'Delivery is on schedule.',
+        });
+      },
+    },
     "projects.dependencies": {
       session: async (_who, actor) => { const blocked=await project(),blocking=await project(); return () => actor.call(`/projects/${blocked}/dependencies/${blocking}`, "PUT"); },
       api: async (_who, actor) => { const blocked=await project(),blocking=await project(); return () => actor.api(`/projects/${blocked}/dependencies/${blocking}`, "PUT"); } },

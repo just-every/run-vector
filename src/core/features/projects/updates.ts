@@ -9,9 +9,7 @@ import { projectPrivateTeams, projectUpdateVisible } from '../roles/visibility-s
 import { projectUpdateInput, type ProjectUpdate } from './update-schema';
 
 const canPost = `p.archived_at IS NULL AND (
-  o.role IN ('owner','admin') OR (o.role='member' AND (p.lead_operator_id=o.id OR EXISTS(
-    SELECT 1 FROM issues i JOIN team_members m ON m.team_id=i.team_id
-    WHERE i.project_id=p.id AND m.operator_id=o.id)))
+  o.role IN ('owner','admin') OR (o.role='member' AND p.lead_operator_id=o.id)
 ) AND ${projectUpdateVisible('o', "'[]'", 'p')}`;
 
 const updateColumns = `u.id,u.status,u.body,u.target_date AS targetDate,

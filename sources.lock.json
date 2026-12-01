@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "7ed588248b5a6a7550f21b8622978a2d04767d80cbcac14741257d97e0922809",
+      "sha256": "5cb0e7e6fee53299a116c647efdb3d0a0d54b0e594ca3e7e86ec5d0c9970d3f7",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "a16328047b9970480db341c23775be1cfc25567fb18e4f6a76cacb018b96d2a5",
+      "sha256": "eb16c163ad9d92a8baa4924b2db8a0eccabd6545c898497958111c2e791429e8",
       "executable": false
     },
     "DEMO.md": {
@@ -582,7 +582,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "69a73f82a5f634405ce6696e1c908bf2c8d1b9e4946ab940abbd6ee394e742e0",
+      "sha256": "3b5a89c6421754ee566beecd71aef8fcd4357261c020da621d9b96628ed48213",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -7038,7 +7038,7 @@
       "executable": false
     },
     "src/core/features/projects/updates.ts": {
-      "sha256": "98c6f9327dc59a7989dab0ea993298ee240dee759588b9811731dae4ac716c43",
+      "sha256": "e7c035abf383df24457ab377523ca578faae7a0c26eb21c31d87a848ea3b85f0",
       "executable": false
     },
     "src/core/features/reactions/reactions.css": {
@@ -7202,7 +7202,7 @@
       "executable": false
     },
     "src/core/features/roles/doors.ts": {
-      "sha256": "5063dce083ba4c919f85cff15ac84aa22bc5a8977d4ace88961d18fcffe5e9fc",
+      "sha256": "74b5ea4cc9e95e7f4155c7078f80087a1e144d8d39ce864a9fe7a297f11d5c54",
       "executable": false
     },
     "src/core/features/roles/enforcement.ts": {
@@ -7210,7 +7210,7 @@
       "executable": false
     },
     "src/core/features/roles/matrix.ts": {
-      "sha256": "ab8a28be335ab794ab08603cec16420734fa40808751d3ae52241fdbdc4658c0",
+      "sha256": "8ebd078bff99a1eff130841d8e362d85f7873f17c8e51809841ce79a30f23392",
       "executable": false
     },
     "src/core/features/roles/policy.ts": {
@@ -10050,7 +10050,7 @@
       "executable": false
     },
     "tests/worker/project-membership.test.ts": {
-      "sha256": "c0ad1c4c7afd376a8c58e1f7f8b16816f897d3978b8681f30e1b7450fc3b96a5",
+      "sha256": "5b70c6b3d2ecb4e9c1c30c707bcd718fd6278b0be510fae196af380630a0f0a7",
       "executable": false
     },
     "tests/worker/project-milestone-flow.ts": {
@@ -10150,7 +10150,7 @@
       "executable": false
     },
     "tests/worker/role-matrix.test.ts": {
-      "sha256": "43cf48be1d085d54767fae0730e0c68b220ebb3b2cba18a302a2be8796b5b233",
+      "sha256": "cccb3635cd8185d2b900a517a3e42c77cce8e928263b346d4513697c110bd0ad",
       "executable": false
     },
     "tests/worker/role-private-journey.ts": {
@@ -10158,7 +10158,7 @@
       "executable": false
     },
     "tests/worker/role-probes.ts": {
-      "sha256": "c00a538486d1e55178cc3dffe160a37095dfbd95d510bd4ad101507b84ee193f",
+      "sha256": "eee424e376b0168c8d823b0c591cf04c59b12178e60867ce03f74df1591962e7",
       "executable": false
     },
     "tests/worker/role-viewer-census.ts": {
