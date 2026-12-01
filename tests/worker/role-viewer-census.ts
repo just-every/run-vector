@@ -1,3 +1,4 @@
+import {requestFormInputSchema,requestFormEditSchema} from '../../src/core/features/request-forms/schema';
 import {hierarchySchema} from "../../src/core/features/sub-teams/hierarchy";
 import {generateReleaseNotes,editReleaseNotes} from '../../src/core/features/releases/notes/schema';
 import {templateInputSchema as issueTemplateInputSchema} from '../../src/core/features/issue-templates/schema';
@@ -220,6 +221,12 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
   native('PUT','/settings/teams/:id/permissions',{settings:'team_owners',planning:'all_members'},tp);native('PATCH','/settings/teams/:id',{name:'synthetic-vector-31045'},tp);
   native('PUT','/settings/teams/:id/sla',{enabled:true,priority:'high',labelId:null,targetMinutes:60,warnBeforeMinutes:15,workingDays:[1,2,3,4,5],startsAt:'09:00',endsAt:'17:00'},tp);
   const housekeeping={closeAfterDays:30,archiveAfterDays:60,exemptBugs:true};native('PUT','/settings/teams/:id/housekeeping',housekeeping,tp);native('POST','/settings/teams/:id/housekeeping/preview',housekeeping,tp);
+  const requestFormInput=requestFormInputSchema.parse({
+    name:'Incident report',helpText:'Describe the impact',descriptionTemplate:'## Impact',fields:[],published:true,
+  });
+  const requestForm=await call(owner,'/settings/teams/'+w.team.id+'/request-forms','POST',requestFormInput);
+  native('POST','/settings/teams/:teamId/request-forms',requestFormInput,teamId);
+  native('PUT','/settings/teams/:teamId/request-forms/:formId',{...requestFormInput,expectedVersion:requestForm.version},{...teamId,formId:requestForm.id});
   native('PUT','/settings/teams/:teamId/email-intake',{...email.settings,enabled:false},teamId);native('PUT','/settings/teams/:teamId/email-intake/event-key',{key:eventKey},teamId);native('PATCH','/teams/:teamId/subissue-rule',{expectedVersion:children.rule.version,enabled:true},teamId);
   const fieldTeam=(await call(owner,'/settings/teams/'+w.team.id+'/custom-fields','POST',{name:'synthetic-vector-31130',type:'single_select',options:[{name:'synthetic-vector-31131'}]})).teams.find((row:any)=>row.id===w.team.id);
   const teamField=fieldTeam.customFields.find((row:any)=>row.name==='synthetic-vector-31130');
@@ -305,6 +312,8 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
    'POST /releases/:id/notes':generateReleaseNotes,'PATCH /releases/:id/notes':editReleaseNotes,
    'POST /releases':releaseInput,'PATCH /releases/:id':releaseEdit,'PUT /releases/:id/scope':releaseScope,
    'POST /issue-templates':issueTemplateInputSchema,
+   'POST /settings/teams/:teamId/request-forms':requestFormInputSchema,
+   'PUT /settings/teams/:teamId/request-forms/:formId':requestFormEditSchema,
    'POST /views':createViewSchema,'PATCH /views/:id':updateViewSchema,'POST /views/:id/duplicate':duplicateViewSchema,
   };
   for(const [route,schema] of Object.entries(schemas))schema.parse(plans.native.get(route)!.body);

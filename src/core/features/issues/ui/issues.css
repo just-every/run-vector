@@ -50,6 +50,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.request-form-answers dt,
+.request-form-answers dd {
+  overflow-wrap: anywhere;
+}
+.request-form-answers dd {
+  white-space: pre-wrap;
+}
 .detail-section {
   border-top: 1px solid rgb(var(--app-ink-rgb) / 12%);
   padding-top: 1.15rem;

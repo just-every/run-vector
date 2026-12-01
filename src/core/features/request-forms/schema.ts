@@ -24,6 +24,7 @@ export const requestFormInputSchema = z.object({
   published: z.boolean(),
 }).strict();
 
+export const requestFormEditSchema = requestFormInputSchema.extend({ expectedVersion: requestFormVersion });
 export const requestFormSchema = requestFormInputSchema.extend({
   id: requestFormId,
   teamId: requestFormId,

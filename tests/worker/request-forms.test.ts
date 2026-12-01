@@ -5,6 +5,7 @@ import type { CurrentProjection } from '../../src/core/features/streams/projecti
 import { setupAdministration } from './administration-fixture';
 import { confirm, mailToken, request } from './base-auth-fixture';
 import { beforeCommit } from './removal-interleaving';
+import { finalBody, freshTarget, httpExport, stageArchive, targetCall, targetSignIn } from './http-archive-fixture';
 
 it('[TRIAGE-004] team request forms admit invited Guests, require answers and retain the submitted version in Current', async () => {
   const { call, cookie, initial, mutate } = await setupAdministration();
@@ -91,4 +92,18 @@ it('[TRIAGE-004] team request forms admit invited Guests, require answers and re
   expect(unpublished.status).toBe(200);
   expect(await forms()).toEqual([]);
   expect((await asGuest('/intake', 'POST', { ...submission, requestForm: { ...selection, version: latest.version } })).status).toBe(404);
-});
+
+  const savedForm = requestFormSchema.parse(await unpublished.json());
+  const archive = await httpExport(call);
+  const target = await freshTarget();
+  const job = await stageArchive(archive, target);
+  const finalized = await targetCall('/api/portability/imports/' + job + '/finalize', 'POST', finalBody(archive), target);
+  expect(finalized.status, await finalized.clone().text()).toBe(200);
+  const owner = await targetSignIn();
+  const restoredForms = await targetCall('/api' + settings, 'GET', undefined, owner);
+  expect(restoredForms.status).toBe(200);
+  expect(requestFormsSchema.parse(await restoredForms.json())).toEqual([savedForm]);
+  const restoredIssue = await targetCall('/api/issues/' + issue.identifier, 'GET', undefined, owner);
+  expect(restoredIssue.status).toBe(200);
+  expect(issueDetailSchema.parse(await restoredIssue.json()).evidence[0].requestForm).toEqual(current.evidence[0].requestForm);
+}, 180000);

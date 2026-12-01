@@ -4,10 +4,9 @@ import type { AppEnvironment } from '../../app/bindings';
 import { readRequestJson } from '../../app/input';
 import { SettingsError } from '../settings/repository';
 import { listManagedForms, listPublishedForms, saveForm } from './repository';
-import { requestFormId, requestFormInputSchema, requestFormVersion } from './schema';
+import { requestFormId, requestFormInputSchema, requestFormEditSchema } from './schema';
 
 type RequestContext = Context<AppEnvironment>;
-const editSchema = requestFormInputSchema.extend({ expectedVersion: requestFormVersion });
 
 function manage(run: (c: RequestContext, teamId: string) => Promise<Response>) {
   return async (c: RequestContext) => {
@@ -33,7 +32,7 @@ export function addRequestFormRoutes(app: Hono<AppEnvironment>) {
   }));
   app.put('/settings/teams/:teamId/request-forms/:formId', manage(async (c, teamId) => {
     const id = requestFormId.parse(c.req.param('formId'));
-    const { expectedVersion, ...input } = editSchema.parse(await readRequestJson(c.req.raw));
+    const { expectedVersion, ...input } = requestFormEditSchema.parse(await readRequestJson(c.req.raw));
     return c.json(await saveForm(c.env.DB, c.get('operatorId'), teamId, input, { id, version: expectedVersion }));
   }));
 }

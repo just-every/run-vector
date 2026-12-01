@@ -1,3 +1,4 @@
+import { requestFormsJourney } from './request-forms-journey.mjs';
 import {issueTemplatesJourney} from './issue-templates-journey.mjs';
 import {assertRoleDoorCoverage} from './role-door-coverage.mjs';
 import { exerciseAuditView, exerciseAuditAccess } from './admin-audit-journey.mjs';
@@ -198,6 +199,7 @@ await contract(
           },
         });
         await clause("ISSUE-016", "native and scoped issue templates", () => issueTemplatesJourney(shared));
+        await clause("TRIAGE-004", "publish a team request form and submit it as an invited Guest", () => requestFormsJourney(shared));
         requestDiagnostics.phase("ordinary sign-out");
         await assertSignOut(shared);
         await assertSignOutReadLifecycle({

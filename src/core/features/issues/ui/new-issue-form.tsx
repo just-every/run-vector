@@ -1,3 +1,4 @@
+import { IntakeFormChoice, type IntakeFormDraft } from "../../request-forms/ui/intake-form-choice";
 import {IssueTemplateChoice} from '../../issue-templates/controls';
 import type {IssueTemplate} from '../../issue-templates/schema';
 import { preferenceSchema } from "../../views/schema";
@@ -45,6 +46,8 @@ export function NewIssueForm() {
   const [values, setValues] = useState<NewIssueDraft>(emptyNewIssueDraft);
   const [templateLoading,setTemplateLoading]=useState(false);
   const [template,setTemplate]=useState<IssueTemplate|null>(null);
+  const [requestDraft, setRequestDraft] = useState<IntakeFormDraft | null>(null);
+  const [requestFormReload, setRequestFormReload] = useState(0);
   const typedTemplateFields=useRef(new Set<string>());
   const openingDefaults = useRef(emptyNewIssueDraft);
   const [draftReady, setDraftReady] = useState(false);
@@ -117,6 +120,7 @@ export function NewIssueForm() {
 
   const changeTeam = (teamId: string) => {
     setTemplate(null);
+    setRequestDraft(null);
     // A team change retains deliberate empty choices for workspace properties.
     if (values.statusId && !options.data?.statuses.some(status =>
       status.id === values.statusId && status.teamId === teamId && allowedStatusCategories.has(status.category)))
@@ -153,6 +157,9 @@ export function NewIssueForm() {
         : [...current.labelIds, labelId],
     }));
 
+  const activeRequest = values.mode === "intake" ? requestDraft : null;
+  const usesRequestTemplate = activeRequest && !values.description && !typedTemplateFields.current.has("description");
+
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmissionError(null);
@@ -166,7 +173,15 @@ export function NewIssueForm() {
           method: "POST",
           headers: { "content-type": "application/json", ...(!isIntake ? { 'x-vector-page': 'issue' } : {}) },
           body: JSON.stringify(
-            isIntake ? createIntakePayload(values, effectiveTimezone) : {...createIssuePayload({ ...values, cycleId: options.data?.teams.find(team => team.id === values.teamId)?.cyclesEnabled ? values.cycleId : "" }),...(template?{templateId:template.id,templateVersion:template.version}:{})},
+            isIntake ? {
+              ...createIntakePayload(values, effectiveTimezone),
+              ...(activeRequest && {
+                description: usesRequestTemplate ? undefined : values.description,
+                requestForm: {
+                  id: activeRequest.form.id, version: activeRequest.form.version, answers: activeRequest.answers,
+                },
+              }),
+            } : {...createIssuePayload({ ...values, cycleId: options.data?.teams.find(team => team.id === values.teamId)?.cyclesEnabled ? values.cycleId : "" }),...(template?{templateId:template.id,templateVersion:template.version}:{})},
           ),
         },
       );
@@ -188,6 +203,8 @@ export function NewIssueForm() {
         await navigate({ to: "/app/issues/$identifier", params: { identifier: issue.identifier } });
       } finally { retire?.(); }
     } catch (error) {
+      if (activeRequest && error instanceof ApiError && [404, 409].includes(error.status))
+        setRequestFormReload(current => current + 1);
       setSubmissionError(
         error instanceof ApiError || error instanceof Error
           ? error.message
@@ -337,14 +354,19 @@ export function NewIssueForm() {
                 ))}
               </select>
             </label>
+            {values.mode === "intake" && values.teamId && <IntakeFormChoice
+              key={requestFormReload} teamId={values.teamId} draft={activeRequest}
+              onChange={draft => { setRequestDraft(draft); setSubmissionError(null); }}
+            />}
             <label className="new-issue-description">
               Description <span>Markdown supported</span>
               <MentionTextarea name="description"
                 aria-label="Description"
-                value={values.description}
-                onValueChange={(description) =>
-                  setValues({ ...values, description })
-                }
+                value={usesRequestTemplate ? activeRequest.form.descriptionTemplate : values.description}
+                onValueChange={(description) => {
+                  typedTemplateFields.current.add("description");
+                  setValues({ ...values, description });
+                }}
                 maxLength={100_000}
               />
             </label>

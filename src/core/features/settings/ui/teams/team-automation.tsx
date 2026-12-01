@@ -1,6 +1,7 @@
 import {TeamSla} from '../../../slas/panel';
 import {teamAccess} from '../team-access';
 import type { Administration } from '../../../administration/schema';
+import { TeamRequestForms } from '../../../request-forms/ui/team-request-forms';
 import { TeamEmailIntake } from '../../../email-intake/ui/team-email-intake';
 import { TeamHousekeeping } from '../../../housekeeping/panel';
 import { GitRules } from './git-rules';
@@ -15,6 +16,7 @@ export function TeamAutomation({ data, team }: { data: Administration; team: Adm
     {leads && !team.archivedAt && <TeamHousekeeping data={data} team={team} />}
     {!team.archivedAt && teamAccess(data,team).settings && <TeamSla data={data} team={team}/>}
     {!team.archivedAt && <GitRules teamId={team.id} />}
+    {!team.archivedAt && teamAccess(data, team).settings && <TeamRequestForms key={team.id} teamId={team.id} />}
     <TeamEmailIntake teamId={team.id} teamName={team.name} archived={team.archivedAt !== null} />
   </div>;
 }

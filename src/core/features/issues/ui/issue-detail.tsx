@@ -428,6 +428,13 @@ function EvidenceInspector({
         <span>{relativeTime(evidence.observedAt)}</span>
       </div>
       <p>{evidence.summary}</p>
+      {evidence.requestForm && <section aria-label="Request form answers">
+        <h3>{evidence.requestForm.name}</h3>
+        {evidence.requestForm.answers.length > 0 && <dl className="evidence-metrics request-form-answers">
+          {evidence.requestForm.answers.map(({ label, value }) =>
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>}
+      </section>}
       {evidence.sourceId&&<p>Source {evidence.sourceId} · record {evidence.sourceRecordId} · revision {evidence.sourceRevisionId}</p>}
       {evidence.changes.length>0&&<details className="evidence-context"><summary>Changes from the preceding observed revision</summary><dl className="evidence-metrics">{evidence.changes.map(change=><div key={change.field}><dt>{humanize(change.field)}</dt><dd>{renderValue(change.previous)} → {renderValue(change.current)}</dd></div>)}</dl></details>}
       {evidence.link && isSafeHttpsUrl(evidence.link) ? (
