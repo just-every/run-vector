@@ -1,6 +1,7 @@
 import { IntegrationError } from "../integrations/errors";
 import { activeHealthLabel } from "../projects/ui/helpers";
-import { getProjectDetail } from "../projects/service";
+import { projectMilestones } from "../projects/milestones";
+import { getProjectSummary } from "../projects/service";
 import { loadWorkspaceSnapshot } from "../streams";
 import type { UpdateInput, UpdateKind } from "./schema";
 
@@ -39,10 +40,11 @@ export async function updateDraft(
   const issues = snapshot.issues.filter(issue => teamIds.has(issue.teamId));
   const ids = new Set(issues.map(issue => issue.id));
   if (!snapshot.workspace) throw new Error("Workspace settings are missing.");
-  const project = getProjectDetail({
+  const publicSnapshot = {
     ...snapshot, workspace: { ...snapshot.workspace, timezone }, issues,
     dependencies: snapshot.dependencies.filter(link => ids.has(link.blockedIssueId) && ids.has(link.blockingIssueId)),
-  }, id, now);
+  };
+  const project = getProjectSummary(publicSnapshot, id, now);
   if (!project) throw new IntegrationError(404, "not_found", "The update panel is unavailable.");
 
   const changed = await db.prepare(`SELECT
@@ -54,11 +56,11 @@ export async function updateDraft(
       WHERE i.project_id=? AND i.completed_at>? AND i.completed_at<=?) completed`)
     .bind(id, since ?? "", now.toISOString(), id, since ?? "", now.toISOString())
     .first<{ added: number; completed: number }>();
-  const slipped = project.milestones.filter(milestone => milestone.slipped && !milestone.completed).length;
+  const slipped = projectMilestones(publicSnapshot, id, now).filter(milestone => milestone.slipped).length;
   const body = [
     `**Computed health:** ${activeHealthLabel(project.health) ?? "Unavailable for this project status"}`,
     `**Progress:** ${project.progress.completed} of ${project.progress.total} issues complete.`,
-    `**${since ? "Since the last update" : "To date"}:** ${changed!.completed} issues completed, ${changed!.added} added. ${slipped} open milestones have slipped.`,
+    `**${since ? "Since the last update" : "To date"}:** ${changed!.completed} issues completed, ${changed!.added} added. **Slipped milestones:** ${slipped}.`,
     "**Next steps**",
     "**Risks**",
   ].join("\n\n");

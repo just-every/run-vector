@@ -3,11 +3,15 @@ import { activeRecipient } from "../notifications/events";
 import { coveredPeriod, scheduledUpdateFields, scheduledUpdateSource, updateProgress, type ScheduledUpdate } from "./progress";
 import { recipientCanUpdate, updateSubjects } from "./subjects";
 
+const effectsReady = `NOT EXISTS(SELECT 1 FROM vector_restore_status WHERE effects_held=1)
+  AND NOT EXISTS(SELECT 1 FROM vector_http_restore)
+  AND NOT EXISTS(SELECT 1 FROM rer_portability_state WHERE applying=1)`;
+
 export async function sendUpdateReminders({ DB: db }: { DB: D1Database }, now: Date) {
   const schedules = await db.prepare(`SELECT ${scheduledUpdateFields},
     (SELECT MAX(r.period_on) FROM update_reminders r WHERE r.subject_kind=s.subject_kind
       AND r.subject_id=s.subject_id AND r.workspace_id=s.workspace_id) reminded_on
-    ${scheduledUpdateSource} AND NOT EXISTS(SELECT 1 FROM vector_restore_status WHERE effects_held=1)`)
+    ${scheduledUpdateSource} AND ${effectsReady}`)
     .all<ScheduledUpdate & { reminded_on: string | null }>();
   for (const schedule of schedules.results) {
     const { missedSince } = updateProgress(schedule, now);
@@ -38,7 +42,7 @@ async function claim(db: D1Database, schedule: ScheduledUpdate, due: string, at:
         AND w.timezone=? AND w.reminder_time=? AND o.id=? AND u.eligible=1
         AND ${activeRecipient} AND o.suspended_at IS NULL AND ${recipientCanUpdate}
         AND COALESCE(${coveredPeriod},'')<?
-        AND NOT EXISTS(SELECT 1 FROM vector_restore_status WHERE effects_held=1)
+        AND ${effectsReady}
         AND NOT EXISTS(SELECT 1 FROM update_reminders r WHERE r.subject_kind=s.subject_kind
           AND r.subject_id=s.subject_id AND r.workspace_id=s.workspace_id AND r.period_on>=?)
       ON CONFLICT(subject_kind,subject_id,period_on) DO NOTHING`)

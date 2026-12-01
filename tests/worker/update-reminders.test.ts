@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { env } from "cloudflare:workers";
 import { contractWith } from "../contract-tags";
 import type { InboxPage } from "../../src/core/features/notifications/schema";
 import type { initiativeDetail } from "../../src/core/features/initiatives/schema";
@@ -48,7 +49,12 @@ contractWith(it, "AUTO-005 PROJ-010 INIT-002",
       expect((await leadCall(projectPanel + "/schedule", "PUT", { cadence: "weekly", weekday: 6 })).status).toBe(400);
       await json(await leadCall(projectPanel + "/schedule", "PUT", { cadence: "weekly", weekday: 5 }));
       await json(await f.call(initiativePanel + "/schedule", "PUT", { cadence: "fortnightly", weekday: 5 }));
-      await f.create({ projectId: project.id });
+      const milestonePath = "/settings/projects/" + project.id + "/milestones";
+      const { milestones: [milestone] } = await json<{ milestones: { id: string }[] }>(await f.call(milestonePath, "POST", {
+        name: "Rollout checks", targetDate: "2026-11-01",
+      }));
+      await json(await f.call(milestonePath + "/" + milestone!.id, "PATCH", { completed: true }));
+      await f.create({ projectId: project.id, milestoneId: milestone!.id });
       expect((await readPanel(projectPanel)).missedSince).toBeNull();
 
       await tick("2026-11-05T22:59:00Z");
@@ -69,6 +75,7 @@ contractWith(it, "AUTO-005 PROJ-010 INIT-002",
       expect(await readPanel(projectPanel)).toMatchObject({
         missedSince: "2026-11-06", draft: { body: expect.stringContaining("0 of 1 issues complete") },
       });
+      expect((await readPanel(projectPanel)).draft?.body).toContain("**Slipped milestones:** 1");
       expect(await readPanel(initiativePanel)).toMatchObject({
         missedSince: "2026-11-06", draft: { body: expect.stringContaining("0 of 1 projects complete") },
       });
@@ -96,7 +103,73 @@ contractWith(it, "AUTO-005 PROJ-010 INIT-002",
       expect(await notices(leadCall)).toHaveLength(2);
       expect(await notices(f.call)).toHaveLength(2);
       expect((await readPanel(initiativePanel)).missedSince).toBe("2026-11-20");
+
+      await json(await f.call(initiativePanel, "POST", update), 201);
+      await json(await f.call(initiativePanel, "POST", update), 201);
+      at("2026-12-03T23:05:00Z");
+      await tick("2026-12-03T23:05:00Z");
+      expect(await notices(f.call)).toHaveLength(2);
+      expect((await readPanel(initiativePanel)).missedSince).toBeNull();
+
+      await f.mutate("/settings/projects/" + project.id, "PATCH", { leadOperatorId: f.owner });
+      expect(await notices(leadCall)).toEqual([]);
+      expect((await leadCall("/notifications/" + projectInbox[0]!.id + "/read", "POST")).status).toBe(404);
+      await json(await f.call("/settings/operators/" + leadId + "/suspend", "POST", { assignments: "keep" }));
+      expect((await readPanel(projectPanel)).updates[0]?.author).toContain("(Suspended)");
+      const receipts = await env.DB.prepare(
+        "SELECT recipient_id,read_at FROM update_reminders WHERE subject_id=? ORDER BY period_on",
+      ).bind(project.id).all();
+      expect(receipts.results).toEqual([
+        { recipient_id: null, read_at: null }, { recipient_id: null, read_at: null },
+      ]);
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+contractWith(it, "AUTO-005 PROJ-010 ROLE-002 ROLE-003",
+  "shared updates and their mutations respect project team and workspace boundaries", async () => {
+    const f = await setupAdministration();
+    const cookie = await invite("update-reader@vector.test", f.cookie);
+    const reader = await actor(cookie);
+    const readerCall = (path: string, method = "GET", body?: unknown) =>
+      request("/api" + path, method, body, cookie);
+    const projectState = await f.mutate("/settings/projects", "POST", {
+      name: "Scoped rollout", leadOperatorId: f.owner,
+    });
+    const project = projectState.projects.find(p => p.name === "Scoped rollout")!;
+    const initiative = await json<{ id: string }>(await f.call("/initiatives", "POST", {
+      name: "Scoped direction", ownerOperatorId: f.owner,
+    }), 201);
+    const projectPath = "/projects/" + project.id + "/updates";
+    const initiativePath = "/initiatives/" + initiative.id + "/updates";
+    const update = { status: "on-track", body: "Continuing the scope review." };
+    const schedule = { cadence: "weekly", weekday: 1 };
+    const extraTeam = (await f.mutate("/settings/teams", "POST", {
+      name: "Other public team", identifierPrefix: "UPDOTHER",
+    })).teams.find(t => t.identifierPrefix === "UPDOTHER")!;
+    await f.create({ projectId: project.id });
+    await f.create({ projectId: project.id, teamId: extraTeam.id });
+    await json(await f.call(projectPath, "POST", update), 201);
+    await json(await f.call(initiativePath, "POST", update), 201);
+    expect((await readerCall(projectPath, "POST", update)).status).toBe(403);
+    expect((await readerCall(projectPath + "/schedule", "PUT", schedule)).status).toBe(403);
+    await json(await f.call("/settings/operators/" + reader + "/role", "PATCH", {
+      role: "guest", teamIds: [f.initial.teams[0]!.id],
+    }));
+    expect((await readerCall("/projects/" + project.id)).status).toBe(200);
+    expect((await readerCall(projectPath)).status).toBe(404);
+    expect((await readerCall(initiativePath)).status).toBe(403);
+
+    await json(await f.call("/settings/operators/" + reader + "/role", "PATCH", { role: "member" }));
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) VALUES('update-foreign','Other','UTC','now','now')"),
+      env.DB.prepare("UPDATE operators SET workspace_id='update-foreign' WHERE id=?").bind(reader),
+    ]);
+    for (const path of [projectPath, initiativePath]) {
+      expect((await readerCall(path)).status).toBe(404);
+      expect((await readerCall(path, "POST", update)).status).toBe(404);
+      expect((await readerCall(path + "/schedule", "PUT", schedule)).status).toBe(404);
+      expect(await json(await f.call(path))).toMatchObject({ schedule: null, updates: [update] });
     }
   });

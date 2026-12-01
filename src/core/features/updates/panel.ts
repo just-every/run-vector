@@ -16,7 +16,10 @@ async function panelAccess(db: D1Database, actor: string, kind: UpdateKind, id: 
     FROM (${updateSubjects}) u JOIN workspace_settings w ON w.id=u.workspace_id
     JOIN operators o ON o.id=? AND o.workspace_id=w.id AND o.removed_at IS NULL
     LEFT JOIN update_schedules s ON s.subject_kind=u.kind AND s.subject_id=u.id AND s.workspace_id=w.id
-    WHERE u.kind=? AND u.id=? AND u.workspace_id=?`)
+    WHERE u.kind=? AND u.id=? AND u.workspace_id=?
+      AND (o.role<>'guest' OR NOT EXISTS(
+        SELECT 1 FROM main.issues i WHERE i.project_id=u.id AND i.id NOT IN (SELECT id FROM issues)
+      ))`)
     .bind(actor, kind, id, workspace).first<{
       eligible: number; recipient: string; writable: number; timezone: string; reminder_time: string;
       cadence: UpdateSchedule["cadence"] | null; weekday: number | null; starts_on: string | null;
@@ -35,7 +38,7 @@ export async function readUpdatesPanel(db: D1Database, actor: string, kind: Upda
   const now = new Date();
   const row = await panelAccess(db, actor, kind, id);
   const { results: updates } = await db.prepare(`SELECT p.id,p.status,p.body,p.created_at createdAt,
-    CASE WHEN o.removed_at IS NULL THEN o.name ELSE 'Removed operator' END author
+    CASE WHEN o.removed_at IS NULL OR o.suspended_at IS NOT NULL THEN o.name ELSE 'Removed operator' END author
     FROM status_updates p JOIN operators o ON o.id=p.author_id AND o.workspace_id=p.workspace_id
     WHERE p.workspace_id=? AND p.subject_kind=? AND p.subject_id=?
     ORDER BY p.created_at DESC,p.id DESC LIMIT 20`)

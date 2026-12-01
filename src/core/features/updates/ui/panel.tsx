@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { fetchJson, useApiResource } from "../../../app/api-client";
+import { fetchJson, isMissingResourceError, useApiResource } from "../../../app/api-client";
 import { useHydrated } from "../../../app/initial-resources";
 import { useViewerTime } from "../../../app/viewer-time";
 import { SafeMarkdown } from "../../markdown/ui/markdown";
@@ -10,7 +10,9 @@ import {
 } from "../schema";
 import "./updates.css";
 
-export function UpdatesPanel({ kind, id, onPosted }: { kind: UpdateKind; id: string; onPosted?: () => void }) {
+export function UpdatesPanel({ kind, id, computedHealth, onPosted }: {
+  kind: UpdateKind; id: string; computedHealth?: string; onPosted?: () => void;
+}) {
   const url = updatesPath(kind, id);
   const panel = useApiResource(url, updatesPanelSchema);
   const hydrated = useHydrated();
@@ -63,6 +65,7 @@ export function UpdatesPanel({ kind, id, onPosted }: { kind: UpdateKind; id: str
   }
 
   const data = panel.data;
+  if (isMissingResourceError(panel.error)) return null;
   return (
     <section id="updates" className="updates-panel" aria-labelledby="updates-heading">
       <h2 id="updates-heading">Updates</h2>
@@ -80,6 +83,7 @@ export function UpdatesPanel({ kind, id, onPosted }: { kind: UpdateKind; id: str
         {data.draft && (open ? <form aria-label="Post an update" onSubmit={event => void save(event, false)}>
           <fieldset disabled={pending || !hydrated}>
             <legend>Draft update</legend>
+            {computedHealth && <p>Computed health: {computedHealth}</p>}
             <label>Update status
               <select name="status" defaultValue={data.draft.status}>
                 {Object.entries(updateStatusNames).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
@@ -92,6 +96,7 @@ export function UpdatesPanel({ kind, id, onPosted }: { kind: UpdateKind; id: str
             <button type="button" onClick={() => setOpen(false)}>Cancel</button>
           </fieldset>
         </form> : <button type="button" disabled={!hydrated} onClick={() => setOpen(true)}>Draft update</button>)}
+        {computedHealth && data.updates.length > 0 && <p>Current computed health: {computedHealth}</p>}
         {data.updates.length ? <ol className="update-history">{data.updates.map(update => <li key={update.id}>
           <strong>{updateStatusNames[update.status]}</strong>
           <p>{update.author} · <time dateTime={update.createdAt}>{formatInstant(update.createdAt)}</time></p>

@@ -6,9 +6,6 @@ export function notificationRemovalStatements(
 ) {
   const guard = "EXISTS(SELECT 1 FROM operator_removals WHERE id=?)";
   return [
-    // Retain the cadence receipt after removing its Inbox recipient.
-    db.prepare(`UPDATE update_reminders SET recipient_id=NULL,read_at=NULL WHERE recipient_id=? AND ${guard}`)
-      .bind(target, removalId),
     ...[
       "issue_reminders",
       "notifications",

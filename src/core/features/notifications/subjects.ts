@@ -25,8 +25,8 @@ export const inboxSubjects=`SELECT n.id,n.event_id eventId,i.identifier,i.title,
  UNION ALL
  SELECT r.id,r.id,'Project',p.name,NULL,p.id,NULL,'Vector',NULL,'["update_reminder"]',r.created_at,r.read_at,NULL,0,r.created_at,0
  FROM update_reminders r JOIN projects p ON p.id=r.subject_id AND p.workspace_id=r.workspace_id
- WHERE r.recipient_id=? AND r.subject_kind='project'
+ WHERE r.recipient_id=? AND r.subject_kind='project' AND ${inboxUpdateVisible('r','p.lead_operator_id')}
  UNION ALL
  SELECT r.id,r.id,'Initiative',n.name,NULL,NULL,n.id,'Vector',NULL,'["update_reminder"]',r.created_at,r.read_at,NULL,0,r.created_at,0
  FROM update_reminders r JOIN initiatives n ON n.id=r.subject_id AND n.workspace_id=r.workspace_id
- WHERE r.recipient_id=? AND r.subject_kind='initiative' AND ${inboxUpdateVisible('r')}`;
+ WHERE r.recipient_id=? AND r.subject_kind='initiative' AND ${inboxUpdateVisible('r','n.owner_operator_id')}`;
