@@ -38,6 +38,7 @@ import {
   severityFieldJourney,
 } from "./admin-issue-journey.mjs";
 import { exerciseCycleList } from "./admin-cycle-list-journey.mjs";
+import { scalarFieldJourney } from "./custom-fields-journey.mjs";
 import { archiveRestoreTeam } from "./admin-archive-team-journey.mjs";
 import { assertSignOutReadLifecycle } from "./signout-read-lifecycle.mjs";
 import { assertDocumentReadRecovery } from "./document-read-app-journey.mjs";
@@ -162,6 +163,7 @@ await contract(
         });
         await exerciseCycleList({ ...shared, issue, cycles });
         await severityFieldJourney({ ...shared, team, issue, evidence });
+        await scalarFieldJourney({ ...shared, team, issue, evidence });
         await page.setViewportSize(viewport);
         await removeUsedStatus({ ...shared, team, issue });
         await deleteAppliedLabel({ ...shared, label, issue });

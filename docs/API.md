@@ -62,17 +62,19 @@ Week boundaries use the workspace timezone, Monday through Sunday.
 ## Team custom fields (FIELD-001)
 
 A team's owners, Owners and Admins, or every team member while the team's *Who
-manages team settings* is All team members, define single-select fields in
+manages team settings* is All team members, define text, number and single-select fields in
 Settings → Teams → Fields (`POST /api/settings/teams/TEAM_ID/custom-fields` and
-`PATCH .../custom-fields/FIELD_ID` with `expectedVersion`). A name is unique in
-its team; options keep their ids when renamed and new options are added last.
-`GET /api/v1/metadata` lists each visible team's `customFields` with option ids,
-and an issue's `fields` lists its team's fields. Set a value through
-`customFields` on issue create or update: the field id maps to an option id, and
-`null` clears it. Numbers, unknown options and other teams' fields return 400
-without a change; each actual change is one attributed activity entry with the
-previous and new option ids. Untyped legacy keys are stored as sent. Imports do
-not map source columns onto team fields yet and report them as omitted.
+`PATCH .../custom-fields/FIELD_ID` with `expectedVersion`). Names are unique within
+each team. Single-select options keep their IDs when renamed, and new options
+go last. A number field can have a display unit such as `kg`.
+
+`GET /api/v1/metadata` lists each visible team's `customFields`. An issue's `fields`
+lists its team's definitions. On issue create or update, `customFields` maps a field
+ID to a JSON string for `text`, a finite JSON number for `number`, or an option ID
+for `single_select`. Use `null` to clear a value. Wrong types, unknown options and
+other teams' fields return 400 and leave the issue unchanged. Issue activity records
+the previous and new values with the actor. Untyped legacy keys are stored as sent.
+Imports report unmapped custom-field columns as omissions.
 
 ## Project planning
 

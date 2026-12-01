@@ -113,3 +113,73 @@ export async function severityFieldJourney({ page, runtime, capture, clause, tea
     await inspect(page, ".issue-property-bar", "issue-properties", evidence);
   });
 }
+
+export async function scalarFieldJourney({ page, runtime, capture, clause, team, issue, evidence }) {
+  const { base, sql } = runtime;
+  const settingsPath = `/app/settings/teams/${team.id}/fields`;
+  const issuePath = `/api/issues/${issue.identifier}`;
+  const detail = base + `/app/issues/${issue.identifier}`;
+  const names = ["Supplier reference", "Weight"];
+  const saved = ["Batch 08-A", "-12.375"];
+  const responseFor = (path, method) => page.waitForResponse(response =>
+    new URL(response.url()).pathname === path && response.request().method() === method);
+  const visit = async url => {
+    await beforePrivateNavigation(page, url);
+    await page.goto(url);
+  };
+
+  await clause("FIELD-001", "define team text and decimal fields, then save, reload and clear their issue values", async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await visit(base + settingsPath);
+    for (const [index, type] of ["text", "number"].entries()) {
+      await page.getByRole("button", { name: "Add field", exact: true }).click();
+      const form = page.getByRole("form", { name: /^Add field to / });
+      await form.getByLabel("Name", { exact: true }).fill(names[index]);
+      await form.getByLabel("Type", { exact: true }).selectOption(type);
+      if (type === "number") await form.getByLabel("Unit (optional)", { exact: true }).fill("kg");
+      const created = responseFor(`/api/settings/teams/${team.id}/custom-fields`, "POST");
+      await form.getByRole("button", { name: "Add field", exact: true }).click();
+      assert.equal((await created).status(), 200);
+      await form.waitFor({ state: "hidden" });
+      await page.getByRole("heading", { name: names[index], exact: true }).waitFor();
+    }
+    await inspect(page, ".team-fields", "scalar-settings", evidence);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await visit(detail);
+    const properties = page.getByRole("region", { name: "Issue properties", exact: true });
+    const inputs = names.map(name => properties.getByLabel(`Issue ${name}`, { exact: true }));
+    await properties.getByText("(kg)", { exact: true }).waitFor();
+    for (const [index, name] of names.entries()) {
+      await inputs[index].fill(saved[index]);
+      const patched = responseFor(issuePath, "PATCH");
+      await properties.getByRole("button", { name: `Save ${name}`, exact: true }).click();
+      assert.equal((await patched).status(), 200);
+      await properties.getByRole("button", { name: `Clear ${name}`, exact: true }).waitFor();
+    }
+    await settleReads(page);
+    await page.reload();
+    await properties.getByRole("button", { name: "Clear Weight", exact: true }).waitFor();
+    assert.deepEqual(await Promise.all(inputs.map(input => input.inputValue())), saved);
+    await page.locator("details.issue-history > summary").click();
+    await page.getByText("Supplier reference: None → “Batch 08-A”", { exact: true }).waitFor();
+    await page.getByText("Weight: None → -12.375 kg", { exact: true }).waitFor();
+    await capture("field-001-scalar-values-reloaded");
+    await inspect(page, ".issue-property-bar", "scalar-properties", evidence);
+
+    for (const name of names) {
+      const clear = properties.getByRole("button", { name: `Clear ${name}`, exact: true });
+      const patched = responseFor(issuePath, "PATCH");
+      await clear.click();
+      assert.equal((await patched).status(), 200);
+      await clear.waitFor({ state: "hidden" });
+    }
+    await settleReads(page);
+    await page.reload();
+    await inputs[0].waitFor();
+    assert.deepEqual(await Promise.all(inputs.map(input => input.inputValue())), ["", ""]);
+    const [row] = sql(`SELECT custom_fields_json FROM issues WHERE id='${issue.id}'`);
+    const ids = sql(`SELECT id FROM custom_field_definitions WHERE team_id='${team.id}' AND type IN ('text','number')`);
+    assert.equal(ids.length, 2);
+    assert.ok(ids.every(({ id }) => !Object.hasOwn(JSON.parse(row.custom_fields_json), id)));
+  });
+}
