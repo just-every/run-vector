@@ -3,6 +3,7 @@ import { settingsActor } from "../settings/repository";
 import { requireIssueAccess } from "../issues/access";
 import type {
   InboxItem,
+  InboxNotificationKind,
   InboxPage,
   IssueSubscription,
   NotificationPreferences,
@@ -14,7 +15,7 @@ export async function unreadCount(db: D1Database, actor: string) {
     .prepare(
       `SELECT count(*) n FROM (${inboxSubjects}) WHERE readAt IS NULL AND snoozed=0`,
     )
-    .bind(actor,actor,actor)
+    .bind(actor,actor,actor,actor)
     .first<number>("n"))!;
 }
 export async function inbox(
@@ -34,7 +35,7 @@ export async function inbox(
      ORDER BY visibleAt DESC,id DESC LIMIT ?`,
       )
       .bind(
-        actor,actor,actor,
+        actor,actor,actor,actor,
         ...(cursor ? [cursor.at, cursor.at, cursor.id] : []),
         limit + 1,
       )
@@ -48,7 +49,7 @@ export async function inbox(
       ...(sourceEventKind==="issue.created"&&(JSON.parse(causesJson) as string[]).includes("status")?{sourceEventKind}:{}),
       ...row,
       snoozeOnChange: !!row.snoozeOnChange,
-      causes: JSON.parse(causesJson) as NotificationKind[],
+      causes: JSON.parse(causesJson) as InboxNotificationKind[],
     })),
     unreadCount: await unreadCount(db, actor),
     nextCursor:

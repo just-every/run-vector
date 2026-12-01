@@ -1,3 +1,6 @@
+import {loadWorkspaceSnapshot} from '../streams';
+import {getProjectSummary} from '../projects/service';
+import type {ProjectUpdate} from '../projects/update-schema';
 import {initiativeEvent,initiativeChange} from './events';
 import {createUlid} from '../../shared/ids';
 import {settingsActor} from '../settings/repository';
@@ -71,11 +74,19 @@ export async function replaceInitiativeProjects(db:D1Database,actor:string,id:st
 }
 export async function readInitiative(db:D1Database,actor:string,id:string){
  const root=await record(db,actor,id),all=(await listInitiatives(db,actor)).initiatives,nodes=[];
+ const snapshot=await loadWorkspaceSnapshot(db),at=new Date();
  let level=[root],depth=1;
  while(level.length&&depth<=3){
   for(const node of level){
    const projects=(await db.prepare('SELECT p.id,p.name,(SELECT count(*) FROM issues visible_issue WHERE visible_issue.project_id=p.id) AS issueCount FROM initiative_projects link JOIN projects p ON p.id=link.project_id WHERE link.initiative_id=? ORDER BY p.name,p.id').bind(node.id).all<{id:string;name:string;issueCount:number}>()).results;
-   const enriched=await Promise.all(projects.map(async p=>({...p,teams:(await db.prepare('SELECT DISTINCT t.name FROM issues i JOIN teams t ON t.id=i.team_id WHERE i.project_id=? ORDER BY t.name').bind(p.id).all<{name:string}>()).results.map(t=>t.name)})));
+   const enriched=await Promise.all(projects.map(async p=>{
+    const summary=getProjectSummary(snapshot,p.id,at);
+    const latestUpdate=await db.prepare(`SELECT u.id,u.status,u.created_at AS createdAt,COALESCE(o.name,'Former member') AS author
+      FROM project_updates u LEFT JOIN operators o ON o.id=u.author_id WHERE u.project_id=?
+      ORDER BY u.created_at DESC,u.id DESC LIMIT 1`).bind(p.id).first<Omit<ProjectUpdate,'body'>>();
+    return {...p,latestUpdate,health:summary?.health??'none',progress:summary?.progress??{completed:0,total:0},
+      targetDate:summary?.targetDate??null,teams:summary?.teams.map(t=>t.name).sort()??[]};
+   }));
    nodes.push({...node,depth,projects:enriched});
   }
   const parents=new Set(level.map(n=>n.id));level=all.filter(n=>n.parentId&&parents.has(n.parentId));depth++;

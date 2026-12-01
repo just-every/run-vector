@@ -1,3 +1,4 @@
+import { projectUpdateRecord } from "../update-schema";
 import { projectReportSchema } from "../../project-report/schema";
 import { projectForecastSchema } from "../../project-forecasts/schema";
 import { historicalCycleSchema } from "../../cycle-closure/schema";
@@ -71,6 +72,8 @@ export const projectPortfolioSchema = z.object({
 });
 
 export const projectDetailSchema = projectSummarySchema.extend({
+  updates: z.array(projectUpdateRecord),
+  canPostUpdate: z.boolean(),
   directDependencies: z.object({
     blockedBy:z.array(z.object({id:z.string(),project:personSchema})),
     blocking:z.array(z.object({id:z.string(),project:personSchema})),

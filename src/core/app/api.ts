@@ -1,3 +1,4 @@
+import { addProjectUpdateRoutes } from "../features/projects/update-routes";
 import {addRoadmapRoutes} from '../features/roadmap/routes';
 import {addAutomationRuleRoutes} from '../features/automation-rules/routes';
 import {addSlaRoutes} from '../features/slas/routes';
@@ -404,6 +405,7 @@ export function createApiApp(document?: { operator: AppEnvironment['Variables'][
   addAdministrationRoutes(app);
   addCustomFieldRoutes(app);
   addProjectDependencyRoutes(app);
+  addProjectUpdateRoutes(app);
   addTriageResponsibilityRoutes(app);
   addAutomationRuleRoutes(app);
   addSlaRoutes(app);

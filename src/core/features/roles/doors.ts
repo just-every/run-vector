@@ -297,6 +297,7 @@ export const doors: Door[] = [
   ...([['POST', '/settings/integrations/sources'], ['POST', '/settings/integrations/sources/:id/rotate'], ['POST', '/settings/integrations/sources/:id/webhook-url'], ['DELETE', '/settings/integrations/sources/:id']] as const)
     .map(([method, path]): Door => ({ method, path, row: 'sources.manage' })),
   // Projects
+  { method: 'POST', path: '/projects/:id/updates', row: 'projects.updates' },
   { method: 'PUT', path: '/projects/:id/dependencies/:blockingId', row: 'projects.dependencies' },
   { method: 'DELETE', path: '/projects/:id/dependencies/:blockingId', row: 'projects.dependencies' },
   { method: 'POST', path: '/settings/projects', row: channelOr('projects.write') },

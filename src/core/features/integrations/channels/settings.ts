@@ -37,7 +37,7 @@ export async function removeSlack(env:WorkerBindings,owner:IntegrationOwner){
 }
 export async function bindingWrites(env:WorkerBindings,owner:IntegrationOwner,input:Binding,skipObjectCheck=false){
  // Refused before any provider call, seal or write: an object posts only the events it produces.
- if(input.events.some(event=>!scopeEvents(input.scope).events.includes(event)))throw new IntegrationError(400,'channel_event_scope','Initiatives post only initiative events; teams, projects and saved views post issue events.');
+ if(input.events.some(event=>!scopeEvents(input.scope).events.includes(event)))throw new IntegrationError(400,'channel_event_scope','Choose events supported by the selected object.');
  if(input.provider==='slack'&&!input.channelId)throw new IntegrationError(400,'slack_channel_required');
  if(input.provider==='slack')await requireSlackChannel(env,owner.workspace,input.channelId!);
  const id=createUlid(new Date()),at=new Date().toISOString(),identity='destination:'+id;
@@ -75,7 +75,7 @@ export async function createSlackChannel(env:WorkerBindings,owner:IntegrationOwn
  if(!normalized)throw new IntegrationError(400,'invalid_slack_channel_name');
  const result=await slackCall(await slackToken(env,owner.workspace),'conversations.create',{name:normalized,is_private:false});
  if(!result.channel?.id||!result.channel.name)throw new IntegrationError(503,'slack_invalid_channel');
- const draft=await bindingWrites(env,owner,{scope,objectId:'',provider:'slack',channelId:result.channel.id,channelName:result.channel.name,events:['triage.created','issue.created','issue.status_changed']},true);
+ const draft=await bindingWrites(env,owner,{scope,objectId:'',provider:'slack',channelId:result.channel.id,channelName:result.channel.name,events:[...scopeEvents(scope).checked]},true);
  return (objectId:string)=>draft.writes.map(write=>env.DB.prepare(write.sql).bind(...write.params.map(value=>value===''?objectId:value)));
 }
 export async function readChannels(env:WorkerBindings,owner:IntegrationOwner){

@@ -1,5 +1,5 @@
 /** Native subjects use the request's current visibility projections before paging
- * or counting. Document events are Inbox-only until channel integrations ship. */
+ * or counting. Document and project update notices are Inbox subjects. */
 export const inboxSubjects=`SELECT n.id,n.event_id eventId,i.identifier,i.title,NULL documentId,NULL projectId,n.actor_name actor,
  (SELECT kind FROM issue_activity WHERE id=n.event_id) sourceEventKind,n.causes_json causesJson,n.created_at createdAt,n.read_at readAt,
  s.until_at snoozedUntil,s.until_change snoozeOnChange,COALESCE(s.returned_at,n.created_at) visibleAt,
@@ -19,4 +19,10 @@ export const inboxSubjects=`SELECT n.id,n.event_id eventId,i.identifier,i.title,
  JOIN projects related ON related.id=n.related_project_id
  JOIN project_activity a ON a.id=n.event_id
  JOIN operators o ON o.id=n.recipient_id AND o.workspace_id=p.workspace_id AND o.removed_at IS NULL
+ WHERE n.recipient_id=?
+ UNION ALL
+ SELECT n.id,u.id,'Project',p.name,NULL,p.id,o.name,NULL,'["project_update"]',u.created_at,n.read_at,NULL,0,u.created_at,0
+ FROM project_update_notifications n JOIN project_updates u ON u.id=n.update_id
+ JOIN projects p ON p.id=u.project_id
+ LEFT JOIN operators o ON o.id=u.author_id AND o.workspace_id=p.workspace_id
  WHERE n.recipient_id=?`;

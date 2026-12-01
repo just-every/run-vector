@@ -1,3 +1,4 @@
+import {projectUpdateSummary} from "../projects/update-schema";
 import {z} from 'zod';
 export const initiativeStatuses=['planned','active','completed'] as const;
 export const initiativeNames={planned:'Planned',active:'Active',completed:'Completed'};
@@ -6,7 +7,7 @@ export const initiativeEdit=initiativeInput.partial().extend({expectedVersion:z.
 export const initiativeProjects=z.object({expectedVersion:z.number().int().positive(),projectIds:z.array(z.string().length(26)).max(200)}).strict();
 export const initiativeRecord=z.object({id:z.string(),workspaceId:z.string(),parentId:z.string().nullable(),ownerOperatorId:z.string(),ownerName:z.string(),name:z.string(),description:z.string(),targetDate:z.string().nullable(),status:z.enum(initiativeStatuses),version:z.number()});
 export const initiativeList=z.object({initiatives:z.array(initiativeRecord)});
-export const initiativeProject=z.object({id:z.string(),name:z.string(),teams:z.array(z.string()),issueCount:z.number()});
+export const initiativeProject=z.object({id:z.string(),name:z.string(),teams:z.array(z.string()),issueCount:z.number(),latestUpdate:projectUpdateSummary.nullable(),health:z.enum(["blocked","at-risk","on-track","unknown","none"]),progress:z.object({completed:z.number(),total:z.number()}),targetDate:z.string().nullable()});
 export const initiativeNode=initiativeRecord.extend({depth:z.number(),projects:z.array(initiativeProject)});
 export const initiativeDetail=initiativeRecord.extend({nodes:z.array(initiativeNode)});
 export type Initiative=z.infer<typeof initiativeRecord>;

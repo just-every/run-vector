@@ -98,7 +98,7 @@ export async function removeOperator(
   // Clear recipient custody and active subscriptions while retaining personal
   // settings, saved views, attribution and terminal delivery receipts.
   // Active-recipient predicates also fence future admission.
-  for (const table of ["issue_reminders", "notifications", "document_notifications", "project_notifications", "notification_candidates", "notification_deliveries"]) {
+  for (const table of ["issue_reminders", "notifications", "document_notifications", "project_notifications", "project_update_notifications", "notification_candidates", "notification_deliveries"]) {
     statements.push(db.prepare(`DELETE FROM ${table} WHERE recipient_id=? AND ${receipt}`).bind(target, id));
   }
   for (const table of ["document_followers", "subject_subscriptions", "operator_personal_time"]) {

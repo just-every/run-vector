@@ -1,6 +1,6 @@
-import type { InboxItem, NotificationKind } from "../schema";
+import type { InboxItem, InboxNotificationKind } from "../schema";
 
-const actions: Record<NotificationKind, string> = {
+const actions: Record<InboxNotificationKind, string> = {
   assignment: "assigned you",
   mention: "mentioned you on",
   comment: "commented on",
@@ -18,6 +18,7 @@ const actions: Record<NotificationKind, string> = {
   urgent: "raised the priority to Urgent for",
   blocking: "changed a blocking relation on",
   due_changed: "changed the due date of",
+  project_update: "posted an update on",
   reminder: "has a reminder for",
 };
 

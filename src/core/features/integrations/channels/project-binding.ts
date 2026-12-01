@@ -4,6 +4,7 @@ import {settingsActor} from '../../settings/repository';
 import {guardedSql,ownerPredicate,type IntegrationOwner} from '../authority';
 import {IntegrationError} from '../errors';
 import {bindingWrites} from './settings';
+import {scopeEvents} from './schema';
 import {requireSlackChannel} from './channel-safety';
 
 const approved = `SELECT a.channel_id channelId,a.channel_name channelName FROM vector_slack_allowed_channels a WHERE a.workspace_id=?
@@ -26,7 +27,7 @@ export async function bindProjectChannel(env:WorkerBindings,actor:IntegrationOwn
  const selected=channels.find(channel=>channel.channelId===channelId);
  // Check local approval before even asking Slack about an arbitrary channel.
  if(!selected)throw new IntegrationError(403,'slack_channel_not_allowed','Choose a channel an Owner or Admin already bound or allowed.');
- const draft=await bindingWrites(env,actor,{scope:'project',objectId:projectId,provider:'slack',channelId,channelName:selected.channelName,events:['triage.created','issue.created','issue.status_changed']});
+ const draft=await bindingWrites(env,actor,{scope:'project',objectId:projectId,provider:'slack',channelId,channelName:selected.channelName,events:[...scopeEvents('project').checked]});
  const predicate=ownerPredicate(actor);
  await guardedSql(env.DB,predicate).batch([
   {sql:`SELECT CASE WHEN EXISTS(SELECT 1 FROM (${approved}) WHERE channelId=?) THEN 1 ELSE json('channel approval changed') END`,params:[actor.workspace,actor.workspace,channelId]},

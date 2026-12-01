@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { fetchJson, fetchBackgroundJson } from "../../../app/api-client.ts";
-import { notificationKinds } from "../schema.ts";
+import { inboxNotificationKinds, notificationKinds } from "../schema.ts";
 import { slackDirectPreferences } from "../../integrations/slack-dm/schema.ts";
 import type { InboxPage } from "../schema.ts";
 const kind = z.enum(notificationKinds);
@@ -27,7 +27,7 @@ export const inboxSchema = z.object({
       projectId: z.string().nullable().optional(),
       title: z.string(),
       actor: z.string().nullable(),
-      causes: z.array(kind),
+      causes: z.array(z.enum(inboxNotificationKinds)),
       createdAt: z.string(),
       readAt: z.string().nullable(),
       snoozedUntil: z.string().nullable().optional(),

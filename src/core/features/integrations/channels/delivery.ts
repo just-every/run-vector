@@ -1,3 +1,5 @@
+import {projectPrivateTeams} from '../../roles/visibility-sql';
+import {projectUpdateLabels, type ProjectUpdate} from '../../projects/update-schema';
 import {eligibleDestination,liveRule,effectsAllowed,ownerReadsIssue} from '../../automation-rules/policy';
 import {channelBindingSource} from './subjects';
 import {scopedBindingLive} from './initiative-approval';
@@ -27,6 +29,16 @@ export async function channelMatches(env:WorkerBindings,workspace:string,id:stri
   return Boolean(await env.DB.prepare("SELECT 1 FROM initiatives n JOIN operators o ON o.workspace_id=n.workspace_id JOIN vector_auth_operators m ON m.operator_id=o.id JOIN oa_operators a ON a.id=m.auth_id AND a.status='active' WHERE n.id=? AND n.workspace_id=? AND o.id=? AND o.removed_at IS NULL AND o.role IN('owner','admin','member')").bind(event.initiativeId,workspace,event.actorId).first());
  }
  if(event.initiativeId)return false;
+ if(event.eventKind==='project.updated'){
+  if(channel.scope!=='project'||channel.object_id!==event.projectId)return false;
+  return Boolean(await env.DB.prepare(`SELECT 1 FROM project_updates u
+   JOIN projects p ON p.id=u.project_id
+   JOIN vector_channel_bindings b ON b.object_id=p.id AND b.workspace_id=p.workspace_id
+   WHERE u.id=? AND p.id=? AND p.workspace_id=? AND b.destination_id=?
+    AND b.scope='project' AND b.suspended_reason IS NULL
+    AND EXISTS(SELECT 1 FROM json_each(b.events) WHERE value='project.updated')`)
+    .bind(event.updateId,event.projectId,workspace,id).first());
+ }
  if(event.eventKind==='automation.rule'&&!await env.DB.prepare(`SELECT 1 FROM automation_rules r
    JOIN automation_rule_runs run ON run.rule_id=r.id JOIN issues i ON i.id=run.issue_id JOIN teams t ON t.id=i.team_id
    WHERE r.id=? AND r.version=? AND r.destination_id=? AND r.enabled=1 AND r.failure IS NULL
@@ -58,17 +70,32 @@ export async function channelMatches(env:WorkerBindings,workspace:string,id:stri
  return Boolean(await env.DB.prepare('SELECT 1 '+relation+' AND i.id=?').bind(...values,issue.id).first());
 }
 const escapeSlack=(text:string)=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function channelPayload(kind:string,channelId:string,text:string){
+ return JSON.stringify(kind==='slack'
+  ? {channel:channelId,text:escapeSlack(text),unfurl_links:false,unfurl_media:false,parse:'none',mrkdwn:false}
+  : {content:text,allowed_mentions:{parse:[]},flags:4});
+}
 export async function channelMessage(env:WorkerBindings,kind:string,channelId:string,body:string){
  const event=JSON.parse(body);
+ if(event.eventKind==='project.updated'){
+  const update=await env.DB.prepare(`SELECT p.name,u.status,
+   (json_array_length(u.audience)>0 OR EXISTS(${projectPrivateTeams('p.id','p.workspace_id')})) AS privateWork
+   FROM project_updates u JOIN projects p ON p.id=u.project_id WHERE u.id=? AND p.id=?`)
+   .bind(event.updateId,event.projectId).first<{name:string;status:ProjectUpdate['status'];privateWork:number}>();
+  const text=!update||update.privateWork?'Private work changed. Sign in to Vector to view it.'
+   : `${update.name} · Project update: ${projectUpdateLabels[update.status]}
+${env.APP_ORIGIN}/app/projects/${encodeURIComponent(event.projectId)}#update-${encodeURIComponent(event.updateId)}`;
+  return channelPayload(kind,channelId,text);
+ }
  if(event.initiativeId){
   const privateWork=await env.DB.prepare('SELECT 1 FROM initiative_projects ip JOIN issues i ON i.project_id=ip.project_id JOIN teams t ON t.id=i.team_id WHERE ip.initiative_id=? AND t.is_private=1').bind(event.initiativeId).first();
   const text=privateWork?'Private work changed. Sign in to Vector to view it.':`${event.initiativeName}\n${event.actor}: ${event.change}\n${env.APP_ORIGIN}/app/initiatives/${encodeURIComponent(event.initiativeId)}`;
-  return JSON.stringify(kind==='slack'?{channel:channelId,text:escapeSlack(text),unfurl_links:false,unfurl_media:false,parse:'none',mrkdwn:false}:{content:text,allowed_mentions:{parse:[]},flags:4});
+  return channelPayload(kind,channelId,text);
  }
  const link=env.APP_ORIGIN+'/app/issues/'+encodeURIComponent(event.identifier);
  const privateItem=await env.DB.prepare('SELECT 1 FROM issues i JOIN teams t ON t.id=i.team_id WHERE i.identifier=? AND t.is_private=1').bind(event.identifier).first();
  const text=privateItem?'Private work changed. Sign in to Vector to view it.':event.eventKind==='sla.warning'?`${event.identifier} · Resolution SLA warning\n${link}`:`${event.identifier} · ${event.title}\n${event.actor}: ${event.change}\n${link}`;
- return JSON.stringify(kind==='slack'?{channel:channelId,text:escapeSlack(text),unfurl_links:false,unfurl_media:false,parse:'none',mrkdwn:false}:{content:text,allowed_mentions:{parse:[]},flags:4});
+ return channelPayload(kind,channelId,text);
 }
 export function channelProtocols(env:WorkerBindings,workspace:string):DeliveryProtocol[]{
  return (['slack','discord'] as const).map(kind=>({id:kind,async prepare(envelope:Envelope):Promise<WireRequest>{

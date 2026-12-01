@@ -17,6 +17,9 @@ export async function markRead(db: D1Database, actor: string, id?: string) {
       WHERE recipient_id=? AND project_id IN(SELECT id FROM projects)
         AND related_project_id IN(SELECT id FROM projects) ${id ? 'AND id=?' : ''}`)
       .bind(at,actor,...(id?[id]:[])),
+    db.prepare(`UPDATE project_update_notifications SET read_at=COALESCE(read_at,?)
+      WHERE recipient_id=? AND update_id IN(SELECT id FROM project_updates) ${id ? 'AND id=?' : ''}`)
+      .bind(at,actor,...(id?[id]:[])),
   ]);
   if (id && result.every(row=>row.meta.changes === 0))
     throw new SettingsError("not_found", "Notification is unavailable.", 404);

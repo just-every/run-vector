@@ -15,9 +15,10 @@ export type AssignableRole = typeof assignableRoles[number]
  * - member-invites: only while the workspace lets Members invite Members
  * - own: the feature itself admits only the subject's owner
  * - lead: the subject project's lead
+ * - project-member: the project lead or a Member on a contributing team, verified by the feature
  * - approved-initiative: the feature admits only an initiative the member may edit, bound to a
  *   destination an Owner or Admin approved for that initiative (INIT-001) */
-export type Cell = 'yes' | 'no' | 'teams' | 'invited-teams' | 'team-owner' | 'team-setting' | 'planning-setting' | 'member-invites' | 'member-team-creation' | 'own' | 'lead' | 'approved-initiative'
+export type Cell = 'yes' | 'no' | 'teams' | 'invited-teams' | 'team-owner' | 'team-setting' | 'planning-setting' | 'member-invites' | 'member-team-creation' | 'own' | 'lead' | 'project-member' | 'approved-initiative'
 type Row = { action: string; cells: Record<Role, Cell> }
 const row = (action: string, owner: Cell, admin: Cell, member: Cell, guest: Cell, viewer: Cell = 'no'): Row => ({ action, cells: { owner, admin, member, guest, viewer } })
 
@@ -72,6 +73,7 @@ export const matrix = {
   'cycles.manage': row('Create, edit, complete or delete a cycle (CYCLE-001)', 'yes', 'yes', 'planning-setting', 'no'),
   'cycles.schedule': row('Set a team\'s cycle schedule (ROLE-007/ROLE-009; CYCLE-007 action)', 'yes', 'yes', 'planning-setting', 'no'),
   'cycles.commit': row('Commit, move or uncommit an issue in a cycle (CYCLE-002)', 'yes', 'yes', 'teams', 'invited-teams'),
+  'projects.updates': row('Post a project update (PROJ-010)', 'yes', 'yes', 'project-member', 'no'),
   'projects.dependencies': row('Set or remove project dependencies (PROJ-015)', 'yes', 'yes', 'yes', 'no'),
   'projects.write': row('Create a project and edit its fields, members and contributing teams (PROJ-001, PROJ-014)', 'yes', 'yes', 'yes', 'no'),
   'projects.status': row('Change a project\'s status; archive or unarchive it (PROJ-002, PROJ-009, PROJ-016)', 'yes', 'yes', 'yes', 'no'),

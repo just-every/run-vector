@@ -1,3 +1,4 @@
+import { ProjectUpdates } from "./project-updates";
 import {DocumentsSection} from '../../documents/ui/list';
 import { useDateFormat } from "../../../shared/date-format";
 import {SubjectSubscribe} from '../../subscriptions/ui/subscriptions';
@@ -51,6 +52,13 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   return (
     <ProjectDetailContent
       project={project.data}
+      updates={<ProjectUpdates key={projectId} project={project.data} onPosted={(update) => {
+        project.publishReceipt(current => ({
+          ...(current ?? project.data!),
+          updates: [update, ...(current ?? project.data!).updates.filter(item => item.id !== update.id)].slice(0, 50),
+        }));
+        project.refreshAfterMutation();
+      }} />}
       dependencies={<ProjectDependencies key={project.data.id} project={project.data}
         writable={!!viewer && decide({ role: viewer.role, memberInvites: false, teams: new Map() }, { row: "projects.dependencies" }) === "allow"}
         candidates={(administration.data?.projects ?? []).filter(item => !item.archivedAt).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))}
@@ -102,11 +110,13 @@ function ProjectDetailContent({
   project,
   management,
   milestones,
+  updates,
   dependencies,
 }: {
   project: ProjectDetailData;
   management: ReactNode;
   milestones: ReactNode;
+  updates: ReactNode;
   dependencies: ReactNode;
 }) {
   const health = activeHealthLabel(project.health);
@@ -162,6 +172,7 @@ function ProjectDetailContent({
         />
         <Fact label="Progress" value={projectProgressLabel(project)} />
       </dl>
+      {updates}
       {dependencies}
       {milestones}
       <DocumentsSection parentKind="project" parentId={project.id}/>

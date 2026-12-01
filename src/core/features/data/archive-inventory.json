@@ -2470,5 +2470,21 @@
     "digest",
     "invite",
     "erasure_id"
+  ],
+  "project_updates": [
+    "id",
+    "project_id",
+    "author_id",
+    "request_id",
+    "status",
+    "body",
+    "audience",
+    "created_at"
+  ],
+  "project_update_notifications": [
+    "id",
+    "update_id",
+    "recipient_id",
+    "read_at"
   ]
 }

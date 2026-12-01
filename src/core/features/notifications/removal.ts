@@ -6,11 +6,13 @@ export function notificationRemovalStatements(
 ) {
   const guard = "EXISTS(SELECT 1 FROM operator_removals WHERE id=?)";
   return [
+    db.prepare(`UPDATE project_updates SET author_id=NULL WHERE author_id=? AND ${guard}`).bind(target, removalId),
     ...[
       "issue_reminders",
       "notifications",
       "document_notifications",
       "project_notifications",
+      "project_update_notifications",
       "notification_candidates",
       "notification_deliveries",
     ].map((table) =>
