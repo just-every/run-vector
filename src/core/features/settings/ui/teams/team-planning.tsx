@@ -1,4 +1,5 @@
 import type { Administration } from '../../../administration/schema';
+import { RecurringIssueSettings } from '../../../recurring-issues/controls';
 import { IssueTemplateSettings } from '../../../issue-templates/controls';
 import { teamAccess } from '../team-access';
 import { TeamAutoAdd } from './team-auto-add';
@@ -19,6 +20,7 @@ export function TeamPlanning({ data, team }: { data: Administration; team: Admin
     {team.cyclesEnabled && <TeamSchedule data={data} team={team} editable={access.planning && open} />}
     <TeamAutoAdd team={team} editable={access.settings && open} />
     {!team.archivedAt && <IssueTemplateSettings teamId={team.id} />}
+    {access.recurringIssues && <RecurringIssueSettings key={team.id} teamId={team.id} archived={!open} />}
     <TeamWhoManages data={data} team={team} />
   </div>;
 }

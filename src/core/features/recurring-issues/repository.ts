@@ -2,6 +2,7 @@ import { administrationContext, commit, guard, SettingsError } from '../administ
 import { auditStatement } from '../audit/producer';
 import { readTemplate } from '../issue-templates/repository';
 import { createUlid } from '../../shared/ids';
+import { addDays } from '../cycle-schedule/calendar';
 import { localClock } from './calendar';
 import { seriesInput, type SeriesInput, type SeriesRecord } from './schema';
 
@@ -90,7 +91,9 @@ export async function saveSeries(db: D1Database, actor: string, team: string, in
   const previous = id ? await readSeries(db, ctx.workspace, team, id) : null;
   const eligibility = await configurationGuards(ctx.db, ctx, team, input);
   const sameCadence = previous && JSON.stringify(input.cadence) === JSON.stringify(seriesConfiguration(previous).cadence);
-  const anchor = sameCadence ? previous.anchor_day : localClock(new Date(ctx.at), ctx.timezone).day;
+  const clock = localClock(new Date(ctx.at), ctx.timezone);
+  const nextDay = input.time < clock.time ? addDays(clock.day, 1) : clock.day;
+  const anchor = sameCadence ? previous.anchor_day : nextDay;
   const seriesId = previous?.id ?? createUlid(new Date(ctx.at));
   const configuration = JSON.stringify(input);
   const writes = [eligibility];

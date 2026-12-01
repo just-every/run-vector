@@ -1,3 +1,4 @@
+import {recurringIssuesJourney} from './recurring-issues-journey.mjs';
 import {issueTemplatesJourney} from './issue-templates-journey.mjs';
 import {assertRoleDoorCoverage} from './role-door-coverage.mjs';
 import { exerciseAuditView, exerciseAuditAccess } from './admin-audit-journey.mjs';
@@ -198,6 +199,7 @@ await contract(
           },
         });
         await clause("ISSUE-016", "native and scoped issue templates", () => issueTemplatesJourney(shared));
+        await clause("AUTO-001", "create, edit, pause, resume and end a recurring issue", () => recurringIssuesJourney(shared));
         requestDiagnostics.phase("ordinary sign-out");
         await assertSignOut(shared);
         await assertSignOutReadLifecycle({

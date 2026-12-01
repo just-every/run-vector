@@ -1,6 +1,7 @@
 import {hierarchySchema} from "../../src/core/features/sub-teams/hierarchy";
 import {generateReleaseNotes,editReleaseNotes} from '../../src/core/features/releases/notes/schema';
 import {templateInputSchema as issueTemplateInputSchema} from '../../src/core/features/issue-templates/schema';
+import {seriesInput} from '../../src/core/features/recurring-issues/schema';
 import {jsonMediaType} from '../../src/core/features/oauth-apps/media-types';
 import { bucketScheduleInput } from './warehouse-schedule-journey';
 import { createSchedule, changeSchedule } from '../../src/core/features/report-exports/schedule-schema';
@@ -91,6 +92,11 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
  const template=await call(member,'/project-templates','POST',templateInput);
  const issueTemplateInput=issueTemplateInputSchema.parse({name:'synthetic-vector-1653',teamId:w.team.id,defaults:{title:'synthetic-vector-1654'},subissues:[{title:'synthetic-vector-1655'},{title:'synthetic-vector-1656'}]});
  const issueTemplate=await call(member,'/issue-templates','POST',issueTemplateInput);
+ const recurringInput=seriesInput.parse({
+   name:'Synthetic recurring review',templateId:issueTemplate.id,time:'09:00',cadence:{kind:'weekly',weekday:1,interval:1},
+   projectId:project.id,assigneeOperatorId:member.id,dueOffsetDays:2,skipWhileOpen:true,
+ });
+ const recurring=await call(member,`/settings/teams/${w.team.id}/recurring-issues`,'POST',recurringInput);
  const dashboardInput={name:'synthetic-vector-31019',teamId:w.team.id,widgets:[{name:'synthetic-vector-31020',kind:'count',filters:{team:w.team.id},chart:{}}]};
  const dashboard=await call(member,'/dashboards','POST',dashboardInput);
  const document=await call(owner,'/documents','POST',{parentKind:'project',parentId:project.id,title:'synthetic-vector-31100',body:'synthetic-vector-31100'});
@@ -218,6 +224,9 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
   const hierarchyTeam=(await call(owner,'/settings/administration')).teams.find((row:any)=>row.id===w.team.id);
   both('PUT','/settings/teams/:id/hierarchy','/teams/:id/hierarchy',{version:hierarchyTeam.hierarchyVersion,workflowInherited:false},tp);
   native('PUT','/settings/teams/:id/permissions',{settings:'team_owners',planning:'all_members'},tp);native('PATCH','/settings/teams/:id',{name:'synthetic-vector-31045'},tp);
+  native('POST','/settings/teams/:id/recurring-issues',recurringInput,tp);
+  native('PUT','/settings/teams/:id/recurring-issues/:seriesId',{...recurringInput,expectedVersion:recurring.version},{...tp,seriesId:recurring.id});
+  native('PATCH','/settings/teams/:id/recurring-issues/:seriesId',{action:'pause',expectedVersion:recurring.version},{...tp,seriesId:recurring.id});
   native('PUT','/settings/teams/:id/sla',{enabled:true,priority:'high',labelId:null,targetMinutes:60,warnBeforeMinutes:15,workingDays:[1,2,3,4,5],startsAt:'09:00',endsAt:'17:00'},tp);
   const housekeeping={closeAfterDays:30,archiveAfterDays:60,exemptBugs:true};native('PUT','/settings/teams/:id/housekeeping',housekeeping,tp);native('POST','/settings/teams/:id/housekeeping/preview',housekeeping,tp);
   native('PUT','/settings/teams/:teamId/email-intake',{...email.settings,enabled:false},teamId);native('PUT','/settings/teams/:teamId/email-intake/event-key',{key:eventKey},teamId);native('PATCH','/teams/:teamId/subissue-rule',{expectedVersion:children.rule.version,enabled:true},teamId);

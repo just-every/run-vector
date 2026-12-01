@@ -61,9 +61,9 @@ async function settle(db: D1Database, row: SeriesRow, slot: string, now: Date, o
 async function runSeries(env: WorkerBindings, row: SeriesRow, now: Date, clock: ReturnType<typeof localClock>) {
   const { DB } = env;
   const input = seriesConfiguration(row);
+  if (clock.time < input.time || !matchesCadence(clock.day,row.anchor_day,input.cadence)) return;
   const start = localClock(new Date(row.starts_at), row.timezone);
-  if (clock.time < input.time || (clock.day === start.day && input.time < start.time)
-      || !matchesCadence(clock.day,row.anchor_day,input.cadence)) return;
+  if (clock.day === start.day && input.time < start.time) return;
 
   // Recheck the same native role and team visibility as the interactive door.
   const actor = row.operator_id;
@@ -89,7 +89,8 @@ async function runSeries(env: WorkerBindings, row: SeriesRow, now: Date, clock: 
       dueDate:input.dueOffsetDays === null ? null : addDays(clock.day,input.dueOffsetDays),
     },now,(binding, parent) => receipt(binding,row,clock.day,now,'created',open,parent.issueId));
   } catch (error) {
-    if (!await isEligible(DB,row,clock.day,open) || error instanceof RestoreReservationError) return;
+    if (!await isEligible(DB,row,clock.day,open) || error instanceof RestoreReservationError
+      || (error instanceof SettingsError && error.code === 'stale_template')) return;
     if (error instanceof SettingsError || error instanceof IssueMutationError || error instanceof IssueAccessError
       || error instanceof ZodError || error instanceof AuthorityChangedError || error instanceof VisibilityChangedError
       || isMutationAccessError(error)) {
@@ -103,7 +104,7 @@ async function runSeries(env: WorkerBindings, row: SeriesRow, now: Date, clock: 
 export async function runRecurringIssues(env: WorkerBindings, now: Date) {
   // Cron runs every minute. Only today's slot is eligible, including the first
   // minute after a spring-forward gap. The receipt survives a repeated hour.
-  const rows = (await env.DB.prepare(`SELECT s.*,w.timezone FROM recurring_issue_series s
+  const rows = (await env.DB.prepare(`SELECT s.*,w.timezone,0 AS restore_held FROM recurring_issue_series s
     JOIN teams t ON t.id=s.team_id AND t.workspace_id=s.workspace_id JOIN workspace_settings w ON w.id=s.workspace_id
     WHERE s.state='active' AND s.starts_at<=? AND t.archived_at IS NULL
     AND NOT EXISTS(SELECT 1 FROM recurring_issue_restore_holds h WHERE h.series_id=s.id)
