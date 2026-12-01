@@ -5,55 +5,6 @@ import {env} from 'cloudflare:workers';
 import {it,expect} from 'vitest';
 import {setupIntegrations} from './integration-fixture';
 
-it('[INTEG-002] signed source health counts authenticated failures and retains the durable receipt through replay and restart', async () => {
-  const f = await setupIntegrations();
-  const source = await f.source('report-health');
-  const other = await f.source('other-source-health');
-  const report = {
-    teamId: f.initial.teams[0].id,
-    title: 'Source health report',
-    sourceRecordId: 'health-record',
-    sourceRevisionId: 'first',
-    observedAt: '2026-10-01T02:00:00.000Z',
-  };
-  type Health = {id:string;lastAcceptedReportAt:string|null;authenticatedFailureCount:number;latestError:string|null};
-  const readHealth = async () => {
-    const response = await f.call('/settings/integrations');
-    expect(response.status).toBe(200);
-    const {sources} = await response.json() as {sources:Health[]};
-    return sources;
-  };
-  const accepted = await f.signed(source, report);
-  expect(accepted.status).toBe(200);
-  const {identifier} = await accepted.json() as {identifier:string};
-  const issue = await (await f.call('/issues/' + identifier)).json() as {evidence:{receivedAt:string}[]};
-  const receipt = issue.evidence[0].receivedAt;
-  const sourceHealth = async () => (await readHealth()).find(row => row.id === source.id)!;
-  expect(await sourceHealth()).toMatchObject({lastAcceptedReportAt:receipt,authenticatedFailureCount:0,latestError:null});
-
-  const invalid = {...report, title:'', summary:'synthetic content that stays out of diagnostics'};
-  const failures = await Promise.all([f.signed(source, invalid), f.signed(source, invalid)]);
-  expect(failures.map(response => response.status)).toEqual([400,400]);
-  const invalidHealth = await sourceHealth();
-  expect(invalidHealth).toMatchObject({lastAcceptedReportAt:receipt,authenticatedFailureCount:2});
-  expect(invalidHealth.latestError).toBeTruthy();
-  expect(invalidHealth.latestError).not.toContain(invalid.summary);
-  expect((await f.signed(source, {...report,title:'Changed report'})).status).toBe(409);
-  const conflictHealth = await sourceHealth();
-  expect(conflictHealth).toMatchObject({lastAcceptedReportAt:receipt,authenticatedFailureCount:3});
-  expect(conflictHealth.latestError).toBeTruthy();
-  expect(conflictHealth.latestError).not.toBe(invalidHealth.latestError);
-  expect((await f.signed(source, invalid, {}, true)).status).toBe(401);
-  f.restart();
-  const replay = await f.signed(source, report);
-  expect(replay.status).toBe(200);
-  expect(await replay.json()).toMatchObject({identifier,reused:true});
-  expect(await sourceHealth()).toEqual(conflictHealth);
-  expect((await readHealth()).find(row => row.id === other.id)).toMatchObject({
-    lastAcceptedReportAt:null,authenticatedFailureCount:0,latestError:null,
-  });
-});
-
 it('[ERROR-001 INTAKE-001 INTAKE-002 INTAKE-003 INTAKE-011] signed native source publication and replay are atomic, source-attributed and restart-safe',async()=>{
  const f=await setupIntegrations(),config=await f.source(),input={teamId:f.initial.teams[0].id,title:'Source signal',sourceRecordId:'record-a',sourceRevisionId:'rev-1',observedAt:'2026-10-01T02:00:00.000Z',measurements:{errors:5},assertions:{cause:{value:'Source hypothesis',attribution:'source'}}};
  expect((await f.signed(config,input,{},true)).status).toBe(401);expect((await f.signed(config,{...input,title:''})).status).toBe(400);
@@ -241,4 +192,53 @@ it('[INTAKE-007] declining without a reason is refused; with one it reaches Canc
   expect(terminal.evidence).toHaveLength(declined.evidence.length + 1);
   expect(terminal.activity.filter(row => row.kind === 'intake.returned')).toEqual(returnActivity);
   expect(await returns()).toEqual(notifications);
+});
+
+it('[INTEG-002] signed source health counts authenticated failures and retains the durable receipt through replay and restart', async () => {
+  const f = await setupIntegrations();
+  const source = await f.source('report-health');
+  const other = await f.source('other-source-health');
+  const report = {
+    teamId: f.initial.teams[0].id,
+    title: 'Source health report',
+    sourceRecordId: 'health-record',
+    sourceRevisionId: 'first',
+    observedAt: '2026-10-01T02:00:00.000Z',
+  };
+  type Health = {id:string;lastAcceptedReportAt:string|null;authenticatedFailureCount:number;latestError:string|null};
+  const readHealth = async () => {
+    const response = await f.call('/settings/integrations');
+    expect(response.status).toBe(200);
+    const {sources} = await response.json() as {sources:Health[]};
+    return sources;
+  };
+  const accepted = await f.signed(source, report);
+  expect(accepted.status).toBe(200);
+  const {identifier} = await accepted.json() as {identifier:string};
+  const issue = await (await f.call('/issues/' + identifier)).json() as {evidence:{receivedAt:string}[]};
+  const receipt = issue.evidence[0].receivedAt;
+  const sourceHealth = async () => (await readHealth()).find(row => row.id === source.id)!;
+  expect(await sourceHealth()).toMatchObject({lastAcceptedReportAt:receipt,authenticatedFailureCount:0,latestError:null});
+
+  const invalid = {...report, title:'', summary:'synthetic content that stays out of diagnostics'};
+  const failures = await Promise.all([f.signed(source, invalid), f.signed(source, invalid)]);
+  expect(failures.map(response => response.status)).toEqual([400,400]);
+  const invalidHealth = await sourceHealth();
+  expect(invalidHealth).toMatchObject({lastAcceptedReportAt:receipt,authenticatedFailureCount:2});
+  expect(invalidHealth.latestError).toBeTruthy();
+  expect(invalidHealth.latestError).not.toContain(invalid.summary);
+  expect((await f.signed(source, {...report,title:'Changed report'})).status).toBe(409);
+  const conflictHealth = await sourceHealth();
+  expect(conflictHealth).toMatchObject({lastAcceptedReportAt:receipt,authenticatedFailureCount:3});
+  expect(conflictHealth.latestError).toBeTruthy();
+  expect(conflictHealth.latestError).not.toBe(invalidHealth.latestError);
+  expect((await f.signed(source, invalid, {}, true)).status).toBe(401);
+  f.restart();
+  const replay = await f.signed(source, report);
+  expect(replay.status).toBe(200);
+  expect(await replay.json()).toMatchObject({identifier,reused:true});
+  expect(await sourceHealth()).toEqual(conflictHealth);
+  expect((await readHealth()).find(row => row.id === other.id)).toMatchObject({
+    lastAcceptedReportAt:null,authenticatedFailureCount:0,latestError:null,
+  });
 });

@@ -10214,7 +10214,7 @@
       "executable": false
     },
     "tests/worker/source-ingest.test.ts": {
-      "sha256": "1c0f1dd55432234ab92a787552e9e5115db64648dfdac609d79154cb4a524a79",
+      "sha256": "c76fe736cdb43df56cce44f148d5e998263982afd401d9f1b8a8c9323cd8a602",
       "executable": false
     },
     "tests/worker/sub-team-authority-journey.ts": {
