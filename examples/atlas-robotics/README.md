@@ -13,6 +13,13 @@ branding, the lobby theme and the sign-in wording. The sign-in sentence and
 browser title require product source changes in this seed revision. The patch
 targets the installed app and installer.
 
+If the runtime download fails and npm is available, run the commands in a
+shell with the seed's pinned Node and pnpm on PATH:
+
+```sh
+npx --yes --package node@22.20.0 --package pnpm@10.12.4 --call bash
+```
+
 ```sh
 git apply --check examples/atlas-robotics/branding.patch
 git apply --index examples/atlas-robotics/branding.patch
@@ -61,7 +68,8 @@ node examples/atlas-robotics/check-archive.mjs exports/atlas.rer FLEET-1
 ```
 
 The check joins the issue's field and option IDs to the archived definitions
-and verifies its Backlog status. It prints no other records. The source patch
+and verifies that its status is still the team's default Backlog status. It
+prints only the result for that issue. The source patch
 stays in Git. The installation archive carries the team settings and issue data.
 Follow the [backup and upgrade guide](../../docs/ADAPTED-UPGRADES.md) to restore
 into an empty checkout with matching source. Repeat the list and Search checks

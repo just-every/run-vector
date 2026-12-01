@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "a7f5db4c6684dcf76aa7f3eb8c4288dd084fe011a4e6638494d40bf9567e7e63",
+      "sha256": "2a28a1594b3666f419d4b989571403db0409855b29514c50209986406cddfd7b",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "ff9d313c611e7a57f82d0fc2b02a9241707bd7dfb1dcdba4c3b833b2c87ec32c",
+      "sha256": "3f93a0eb20a030d62cec81c19400081bb4e680c0daf5403e79fb522d6b22d3cd",
       "executable": false
     },
     "DEMO.md": {
@@ -586,7 +586,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "5c6e8fda67ac26f3d125dffce8fb07b1aa1ad203fd82ebcebe7546460b1dbedd",
+      "sha256": "ed792abdae592742eb21bfd23d369be1c7971de1cf7ed4a481e68da69543a4fe",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -2030,11 +2030,11 @@
       "executable": false
     },
     "examples/atlas-robotics/check-archive.mjs": {
-      "sha256": "5a0b78d0d4940041bfc45b356fa4f88b844c7ac97dd9f74c3d142b2ee1491f02",
+      "sha256": "d7733b67a93c8f972f02ad050be6f1eb16dd73fe199ff37880a31d78f373a7be",
       "executable": false
     },
     "examples/atlas-robotics/README.md": {
-      "sha256": "ec941fbc65202a08321c3fe5f93154b3e5014a5e8adeb8e0b5f6d05bbdfc2edb",
+      "sha256": "637b3d64eb0fbce3a0d95a581ef981bb0999120f94042814f68f738215bf5ac6",
       "executable": false
     },
     "examples/atlas-robotics/setup-answers.json": {
@@ -4586,7 +4586,7 @@
       "executable": false
     },
     "src/core/features/custom-fields/issue-values-sql.ts": {
-      "sha256": "88b5442072847b9141c3d5fdf57d4402bb3bf2a3b62b462c2dca6323768e1f00",
+      "sha256": "fe5f0d89ef4ad8469fc307f356c003aed6a918dd928b0eba503307f6343c8dbd",
       "executable": false
     },
     "src/core/features/custom-fields/options.ts": {
@@ -8806,7 +8806,7 @@
       "executable": false
     },
     "tests/e2e/custom-fields-journey.mjs": {
-      "sha256": "f3f0725750f4dc7f833103ee6fd79c1bb124175b34a49a09bbea56a178e33108",
+      "sha256": "2da6f7d3be53b3a8fce6e3dffea29558d3f67ea581df06e7195ffd1b89cad486",
       "executable": false
     },
     "tests/e2e/cycle-report-journey.mjs": {
@@ -9582,7 +9582,7 @@
       "executable": false
     },
     "tests/worker/custom-fields.test.ts": {
-      "sha256": "4bb3bec59a93b785cab39817053207343feb5f55920b5dfd1063f959c102a12f",
+      "sha256": "6638c14582d125050e518c37be82e4b1c2d8d716673ba1b1ff8878d9a331ecf4",
       "executable": false
     },
     "tests/worker/cycle-closure-fixture.ts": {

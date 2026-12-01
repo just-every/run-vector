@@ -112,4 +112,49 @@ export async function severityFieldJourney({ page, runtime, capture, clause, tea
     await capture("field-001-issue-renamed");
     await inspect(page, ".issue-property-bar", "issue-properties", evidence);
   });
+
+  await clause("FIELD-002", "a drafted field selection survives creation and appears in Issues and Search", async () => {
+    const title = "Reproduce the intermittent motor fault";
+    const newIssue = base + "/app/new-issue";
+    await beforePrivateNavigation(page, newIssue);
+    await page.goto(newIssue);
+    const teamPicker = page.getByRole("combobox", { name: /^Team/ });
+    const field = page.getByRole("combobox", { name: "Issue Severity", exact: true });
+    const titleInput = page.getByRole("textbox", { name: /^Title/, disabled: false });
+    const context = page.getByText("Optional context", { exact: true });
+    await titleInput.fill(title);
+    await teamPicker.selectOption(team.id);
+    await context.click();
+    await field.selectOption({ label: "Serious" });
+    const selected = await field.inputValue();
+
+    await beforePrivateNavigation(page, newIssue);
+    await page.reload();
+    await titleInput.waitFor();
+    assert.equal(await titleInput.inputValue(), title);
+    await context.click();
+    await field.waitFor();
+    assert.equal(await field.inputValue(), selected, "the draft keeps the selected option ID");
+    await inspect(page, ".new-issue-form", "create-with-field", evidence);
+
+    const receipt = page.waitForResponse(response => new URL(response.url()).pathname === "/api/issues" && response.request().method() === "POST");
+    await page.getByRole("button", { name: "Create issue", exact: true }).click();
+    const created = await receipt;
+    assert.equal(created.status(), 201);
+    const { identifier } = await created.json();
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    assert.equal(sql(`SELECT s.category FROM issues i JOIN workflow_statuses s ON s.id=i.status_id WHERE i.identifier='${identifier}'`)[0].category, "backlog");
+
+    const issues = base + "/app/issues?" + new URLSearchParams({ team: team.id, q: title });
+    await beforePrivateNavigation(page, issues);
+    await page.goto(issues);
+    const expected = page.locator(".issues-row").filter({ hasText: identifier });
+    await expected.getByText("Severity: Serious", { exact: true }).waitFor();
+
+    const search = base + "/app/search";
+    await beforePrivateNavigation(page, search);
+    await page.goto(search);
+    await page.getByRole("searchbox", { name: "Search workspace" }).fill("field:Serious");
+    await page.getByRole("link", { name: new RegExp(identifier) }).waitFor();
+  });
 }

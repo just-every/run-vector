@@ -19,7 +19,10 @@ for await (const record of fileRecords(archive)) {
     if (table === 'issues' && row.identifier === identifier) issue = row;
     if (table === 'custom_field_definitions' && row.name === 'Robot platform') definitions.set(row.team_id, row.id);
     if (table === 'custom_field_options' && row.name === 'Atlas Lift 2') options.set(row.field_id, row.id);
-    if (table === 'workflow_statuses' && row.category === 'backlog' && row.name === 'Needs bench reproduction') statuses.set(row.team_id, row.id);
+    if (table === 'workflow_statuses' && row.category === 'backlog') {
+      const first = statuses.get(row.team_id);
+      if (!first || row.position < first.position) statuses.set(row.team_id, row);
+    }
   }
 }
 
@@ -28,6 +31,7 @@ const fieldId = definitions.get(issue.team_id);
 const optionId = options.get(fieldId);
 assert.ok(optionId && JSON.parse(issue.custom_fields_json)[fieldId] === optionId,
   'The issue archive does not select Atlas Lift 2 for Robot platform.');
-assert.ok(statuses.get(issue.team_id) === issue.status_id,
-  'The issue archive does not contain the expected Backlog status.');
+const backlog = statuses.get(issue.team_id);
+assert.ok(backlog?.name === 'Needs bench reproduction' && backlog.id === issue.status_id,
+  'The archived issue must use Needs bench reproduction, the team’s default Backlog status.');
 console.log(`${identifier} has Robot platform = Atlas Lift 2 and Needs bench reproduction in the verified archive.`);
