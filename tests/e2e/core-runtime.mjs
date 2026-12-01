@@ -796,9 +796,9 @@ try {
   // Planning keeps the complete agent-role matrix without increasing its timeout.
   // Current runs this journey in the fresh projects child below, exactly once.
   if (['all', 'projects'].includes(journeyGroup)) {
-  // Register the sample installation owner for the native suspension flow.
-  sql(`INSERT OR IGNORE INTO workspace_installation(workspace_id,setup_operator_id,created_at,updated_at)
-    SELECT workspace_id,id,created_at,updated_at FROM operators WHERE id='${ids.sarah}'`);
+  // Use the established sample workspace for the native suspension flow.
+  sql(`INSERT OR IGNORE INTO workspace_installation(workspace_id,setup_operator_id,created_at,updated_at,setup_completed_at)
+    SELECT workspace_id,id,created_at,updated_at,created_at FROM operators WHERE id='${ids.sarah}'`);
   await withInvitedOperator(page, context, base, state, () => projectMembershipJourney(page, context, base, async (id, name, currentPage) => {
     await currentPage.screenshot({ path: evidence + '/' + name + '.png', fullPage: true });
     record(id, name);
