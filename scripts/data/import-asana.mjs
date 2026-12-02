@@ -12,6 +12,7 @@ const options = {
   review: { type: 'string' },
   yes: { type: 'boolean' },
 };
+const commands = ['preview', 'apply'];
 const maxBytes = 4 * 1024 * 1024;
 const usage = 'Usage: pnpm import:asana <preview|apply> --origin URL --session-file ABS_PATH --resources ABS_PATH --projects ABS_PATH --memberships ABS_PATH --review ABS_PATH [--yes]';
 
@@ -27,7 +28,7 @@ async function main() {
   if (args[0] === '--') args.shift();
   const command = args.shift();
   const { values } = parseArgs({ args, options });
-  if (command !== 'preview' && command !== 'apply' || command === 'apply' && !values.yes ||
+  if (!commands.includes(command) || command === 'apply' && !values.yes ||
       command === 'preview' && values.yes || !isAbsolute(values.review ?? '')) throw Error(usage);
   const session = values['session-file'];
   await file(session, 16384, true);
