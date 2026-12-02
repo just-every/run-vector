@@ -4,6 +4,7 @@ import type { WorkerBindings } from '../../app/bindings'
 import { developmentSender, localMailEnabled } from './development.server'
 import branding from '../../../branding.json'
 import { createUlid } from '../../shared/ids'
+import { restoredOperatorAdmitted } from '../data/restore-authority'
 
 // Every Base operator keeps Base's owner role as an implementation detail (0011),
 // so Base's last-owner constraint still protects the last Vector operator. The
@@ -50,6 +51,12 @@ export function baseAuth(env: WorkerBindings) {
     config: authConfig(env),
     mailSender: sender, rolePolicy: productRoles(env.DB),
     clientIp: request => local ? 'loopback' : request.headers.get('CF-Connecting-IP') ?? '',
+    hooks: {
+      async afterConfirm({ operator }) {
+        if (!(await restoredOperatorAdmitted(env.DB, operator.id)))
+          throw new AuthError('restored_operator_review_required', 409)
+      },
+    },
   })
 }
 

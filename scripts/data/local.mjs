@@ -1,6 +1,5 @@
 import { remoteTransfer } from './remote.mjs';
-import { localPortability } from '@runeditrun/rer-portability/portability';
-import { RerError as ArchiveCommandError } from '@runeditrun/rer-portability/errors';
+import { localPortability } from '@runeditrun/rer/portability';
 import { portabilityPolicy,archiveImportPolicy } from '../../src/core/features/data/archive-policy.mjs';
 import { fileRecords } from '@runeditrun/rer/modules/portability/files';
 import { readLegacyArchive } from '@runeditrun/rer/modules/portability/format';
@@ -9,16 +8,7 @@ import { RerError } from '@runeditrun/rer/errors';
 import { guardLocalState } from '../installer/state.mjs';
 import { withArchiveUpgrade } from './archive-upgrade.mjs';
 function transport(policy, platformMigrations) {
- const archive = localPortability({database:'vector-local',buckets:{FILES:'FILES'},policy,platformMigrations,transient:['sessions and sign-in links','development outbox','private settings','destination restore access and effect review']});
- async function run(verb, context) {
-  try { return await archive[verb](context); }
-  catch (error) {
-   if (!(error instanceof ArchiveCommandError)) throw error;
-   const { code, exitCode, ...details } = error;
-   throw new RerError(code, error.message, exitCode, { ...details, cause: error });
-  }
- }
- return { export: context => run('export', context), import: context => run('import', context) };
+ return localPortability({database:'vector-local',buckets:{FILES:'FILES'},policy,platformMigrations,transient:['sessions and sign-in links','development outbox','private settings','destination restore access and effect review']});
 }
 // A database Platform's runner migrated keeps that runner as its sole authority: Wrangler cannot see its rer_migrations
 // ledger and would apply every file again. Such a database must already hold every migration file, as rer's transfer

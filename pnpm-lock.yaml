@@ -69,11 +69,8 @@ importers:
         specifier: 1.63.0
         version: 1.63.0
       '@runeditrun/rer':
-        specifier: 0.2.174
-        version: 0.2.174
-      '@runeditrun/rer-portability':
-        specifier: npm:@runeditrun/rer@0.2.160
-        version: '@runeditrun/rer@0.2.160'
+        specifier: 0.2.181
+        version: 0.2.181
       '@tailwindcss/vite':
         specifier: ^4.3.3
         version: 4.3.3(vite@8.2.2(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0))
@@ -730,13 +727,8 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  '@runeditrun/rer@0.2.160':
-    resolution: {integrity: sha512-Ak8UlmvF6Pwkzh1Nv3Yu05R9/3N/nZZ/fln/qBtC7i3SdkkCCDQE49K4Yhai8X1G6UnKa63ZX5QH87bgyyOWCw==}
-    engines: {node: '>=22'}
-    hasBin: true
-
-  '@runeditrun/rer@0.2.174':
-    resolution: {integrity: sha512-DQlft0Eqj6Xrs9URMQxVrV1s1COPbEbjltTZLJMk0BEBzx/+/q8p8KnkqaF8WMjjlNSN0k/6XEWJbbsIzsb4Xw==}
+  '@runeditrun/rer@0.2.181':
+    resolution: {integrity: sha512-QLDQtCNFxMLd+gG4S2cg/qEnIeQPUYevUdfR+07EfiFeudBrQqkYJM6tHLe2puDOK0mhMsZNvXnZawHyu9He2A==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -2621,9 +2613,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@runeditrun/rer@0.2.160': {}
-
-  '@runeditrun/rer@0.2.174': {}
+  '@runeditrun/rer@0.2.181': {}
 
   '@sindresorhus/is@7.2.0': {}
 

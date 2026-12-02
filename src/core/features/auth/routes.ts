@@ -1,5 +1,5 @@
 import { firstRunState } from '../first-run/repository';
-import { restoredEmailAdmitted } from '../data/restore-authority';
+import { restoredEmailAdmitted, restoredOperatorAdmitted } from '../data/restore-authority';
 // Base's bounded form/JSON reader preserves native pre-hydration admission.
 // @ts-expect-error This portable internal module has no declarations.
 import { readInput, readParameters } from '../../../../vendor/base/operator-auth/input.mjs';
@@ -60,6 +60,10 @@ export function createAuthApp() {
           host: new URL(request.url).host, cookie: cookie.split(';')[0],
         } })
         const session = await auth.getSession(sessionRequest)
+        if (path === '/auth/owner-signin' && session && !(await restoredOperatorAdmitted(c.env.DB, session.operatorId))) {
+          await auth.accounts.revokeSession(session.id)
+          throw new AuthError('restored_operator_review_required', 409)
+        }
         const operator = session && await productOperator(c.env.DB, session.operatorId)
         if (!operator) throw new AuthError('operator_unavailable', 503)
         if (!(await firstRunState(c.env.DB, operator.id)).completed) result.headers.set('Location','/setup')

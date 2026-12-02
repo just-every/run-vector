@@ -1,6 +1,10 @@
 # Native application archives
 
-Vector pins the archive engine independently of its rer CLI. The 0.2.160 engine retains Vector's owner-review flow for restoring staff access. The rer 0.2.174 CLI handles company setup. Its bundled archive engine uses reinvitations, which require a corresponding change to Vector's recovery flow.
+Vector uses the archive engine bundled with its pinned rer CLI. Its archive
+policy declares `restoredStaffAdmission: 'seed'` so a restore preserves staff
+records and their subscriptions. The restore commit requires fresh destination
+approval for staff through Vector's restore review before they can sign in,
+including when the destination enables an identity provider.
 
 `rer export --target local --output FILE --non-interactive` and
 `rer import --target local --input FILE --yes --non-interactive` use the

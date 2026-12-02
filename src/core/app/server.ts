@@ -23,6 +23,7 @@ import { createAuthApp } from "../features/auth/routes";
 import { Hono, type Context } from "hono";
 import { createApiApp, healthResponse } from "./api";
 import type { AppEnvironment } from "./bindings";
+import { deploymentHealth } from '../../base/deployment-health';
 import { lobbyResponse } from '../../base/lobby';
 import { claimedWhen, setupStateResponse } from '../../base/setup-state';
 import { identity } from './identity';
@@ -138,10 +139,10 @@ export function createServerApp() {
     );
     const { RER_DEPLOY_SOURCE, RER_DEPLOY_FINGERPRINT, RER_VERSION } = context.env;
     const deployment = RER_DEPLOY_SOURCE && RER_DEPLOY_FINGERPRINT && RER_VERSION?.id
-      ? { sourceSha: RER_DEPLOY_SOURCE, fingerprint: RER_DEPLOY_FINGERPRINT, versionId: RER_VERSION.id }
-      : null;
+      ? deploymentHealth(context.env)
+      : {};
     return health
-      ? context.json(deployment ? { ...health, ok: true, deployment } : health)
+      ? context.json({ ...health, ...deployment })
       : context.json(
           { status: "unavailable", message: "The DB binding is unavailable." },
           503,
