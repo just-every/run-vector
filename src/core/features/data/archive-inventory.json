@@ -1631,6 +1631,13 @@
     "created_by",
     "suspended_reason"
   ],
+  "vector_company_setup": [
+    "singleton",
+    "workspace_id",
+    "input",
+    "support_email",
+    "support_website"
+  ],
   "vector_initiative_channel_bindings": [
     "destination_id",
     "workspace_id",

@@ -1,4 +1,4 @@
-import { createPortability } from '@runeditrun/rer/modules/portability';
+import { createPortability } from '@runeditrun/rer-portability/modules/portability';
 import { portabilityPolicy,archiveImportPolicy } from './archive-policy.mjs';
 import { validateArchiveInventory,validateArchiveAttachments } from './archive-inventory.mjs';
 /** One engine and one product schema/attachment policy for native bindings. */
