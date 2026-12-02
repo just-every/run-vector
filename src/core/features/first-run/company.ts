@@ -38,21 +38,20 @@ export function companyBootstrapWrites(
   db: D1Database, input: NonNullable<Awaited<ReturnType<typeof pendingCompanyProjects>>>,
   workspaceId: string, ownerId: string, at: string, ownClaim: string,
 ) {
-  const names = new Set<string>();
-  const titles = new Set(input.offers.map(({ name }) => name).filter(name => name.length <= 120));
-  const records = input.offers.flatMap(({ name }, index) => {
-    if (names.has(name)) return [];
-    names.add(name);
-    // The setup model accepts 160 characters, while native project names take 120.
+  const suppliedTitles = new Set(input.offers.map(({ name }) => name).filter(name => name.length <= 120));
+  const assignedTitles = new Set<string>();
+  const records = input.offers.map(({ name }) => {
     let title = name;
-    if (name.length > 120) {
+    // Preserve one project per offer and reserve names that already fit the native limit.
+    if (name.length > 120 || assignedTitles.has(name)) {
       const prefix = name.slice(0, 112).replace(/[\uD800-\uDBFF]$/, '');
-      let number = index + 1;
-      do { title = `${prefix}… (${number++})`; } while (titles.has(title));
-      titles.add(title);
+      const ellipsis = prefix === name ? '' : '…';
+      let number = 2;
+      do { title = `${prefix}${ellipsis} (${number++})`; } while (suppliedTitles.has(title) || assignedTitles.has(title));
     }
+    assignedTitles.add(title);
     const description = [name === title ? undefined : name, input.about].filter(Boolean).join('\n\n');
-    return [{ id: createUlid(new Date(at)), name: title, description }];
+    return { id: createUlid(new Date(at)), name: title, description };
   });
   const audit = auditStatement({
     workspace: workspaceId, actor: 'installer', kind: 'automation',
