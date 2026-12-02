@@ -4,6 +4,7 @@ import { Buffer } from 'node:buffer';
 import { harborlight } from '../fixtures/import/linear/harborlight.mjs';
 import { setupImport } from './data-import-fixture';
 import { request, signIn } from './base-auth-fixture';
+import { discussionSchema } from '../../src/core/features/discussion/schema';
 import type { ImportInput } from '../../src/core/features/data/import/types';
 import type { ImportReport } from '../../src/core/features/data/import/report';
 import type { ImportJob } from '../../vendor/base/import-kit/src/d1/index';
@@ -82,6 +83,9 @@ it('[DATA-008] moves a documented Linear issue export, GraphQL roster and subscr
   expect(report.effects?.counts.followers).toEqual({ planned: 120, written: 120 });
   expect(await count('issues')).toBe(240);
   expect(await count('issue_followers')).toBe(120);
+  const duplicate = report.mapping.find(row => row.sourceId === 'ENG-80')!.identifier!;
+  const discussion = discussionSchema.parse(await (await f.call('/issues/' + duplicate + '/discussion')).json());
+  expect(discussion.links.find(row => row.name.startsWith('Duplicate of '))?.url).toMatch(/^\/app\/issues\/VENG-\d+$/);
   expect(await effects()).toEqual(baseline);
   const repeated = await f.apply(input, issueReview);
   expect((await repeated.json() as ImportJob).id).toBe(run.id);

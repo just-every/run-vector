@@ -112,6 +112,7 @@ assert.equal(repeatedRoster.created, 0);
 assert.equal(repeatedIssues.id, applied.id);
 assert.deepEqual(snapshots(), committedRows);
 assert.deepEqual(census(effects), outBefore);
+console.log(JSON.stringify({ durations, batches: applied.batchesTotal }));
 const carried = table => committed[table] - base[table];
 assert.equal(report.aliasCollisions.length, 0);
 assert.equal(carried('operators') + 1, roster.people.carried);

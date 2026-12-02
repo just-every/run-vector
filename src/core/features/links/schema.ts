@@ -48,12 +48,24 @@ export const createLinkSchema = z
   })
   .strict();
 
+// Older imports store internal duplicate references with the installation's
+// absolute loopback origin. Rebase only this exact route on the current app.
+const localIssueOrigin = /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?(?=\/)/;
+const issuePath = /^\/app\/issues\/[A-Z][A-Z0-9]{1,9}-[1-9]\d*$/;
+const displayedLinkUrl = z.string().transform((value, context) => {
+  if (isSafeHttpsUrl(value)) return value;
+  const local = value.replace(localIssueOrigin, '');
+  if (issuePath.test(local)) return local;
+  context.addIssue({ code: 'custom', message: 'Invalid named link URL.' });
+  return z.NEVER;
+});
+
 export const namedLinksSchema = z.object({
   links: z.array(
     z.object({
       id: linkId,
       name: z.string(),
-      url: z.string().refine(isSafeHttpsUrl),
+      url: displayedLinkUrl,
       commentId: linkId.nullable(),
       actor: z.string(),
       createdAt: z.string(),
