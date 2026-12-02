@@ -15,6 +15,7 @@ const addedAfterBoundary: Record<string, Record<string, unknown>> = {
     workflow_inherited: 0,
     permissions_inherited: 0,
     hierarchy_version: 1,
+    estimate_scale: 'points',
   },
   workflow_statuses: { inherited_from: null },
   operators: { suspended_at: null, suspended_by: null },

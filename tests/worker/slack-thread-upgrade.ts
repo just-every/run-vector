@@ -5,7 +5,7 @@ import {insertHistoricalSample} from './historical-sample-fixture';
 // The merged sub-team migration follows the Slack boundary. Preserve every
 // prior value and assert the exact defaults on all newly added columns.
 const addedAfterBoundary: Record<string, Record<string, unknown>> = {
- teams: {parent_team_id:null,workflow_inherited:0,permissions_inherited:0,hierarchy_version:1},
+ teams: {parent_team_id:null,workflow_inherited:0,permissions_inherited:0,hierarchy_version:1,estimate_scale:'points'},
  workflow_statuses: {inherited_from:null},
  operators: {suspended_at:null,suspended_by:null},
 };
