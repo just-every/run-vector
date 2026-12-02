@@ -38,7 +38,16 @@ export function visibilityCtes(actor: string) {
     `__vector_hidden_refs AS (SELECT id AS ref FROM main.issues WHERE id NOT IN(SELECT id FROM issues) UNION SELECT identifier FROM main.issues WHERE id NOT IN(SELECT id FROM issues) UNION SELECT id FROM main.teams WHERE id NOT IN(SELECT id FROM teams) UNION SELECT id FROM main.projects WHERE id NOT IN(SELECT id FROM projects))`,
     ...['workflow_statuses', 'cycles', 'team_members', 'team_departures', 'team_cycle_schedules', 'team_triage_rotations', 'team_triage_rotation_members', 'team_housekeeping', 'subissue_team_rules'].map(t => scoped(t, team())),
     scoped('team_join_requests', `${team()} OR r.requester_id=${literal}`),
-    ...['issue_labels', 'evidence_revisions', 'intake_decisions', 'issue_comments', 'issue_reactions', 'issue_files', 'issue_links', 'issue_followers', 'issue_mentions', 'issue_notification_mutes', 'issue_reminders', 'notification_snoozes', 'issue_description_revisions', 'triage_creation_receipts'].map(t => scoped(t, issue())),
+    ...['issue_labels', 'evidence_revisions', 'intake_decisions', 'issue_comments', 'issue_reactions', 'issue_files', 'issue_followers', 'issue_mentions', 'issue_notification_mutes', 'issue_reminders', 'notification_snoozes', 'issue_description_revisions', 'triage_creation_receipts'].map(t => scoped(t, issue())),
+    // Imported duplicate references contain a second issue's identifier. Apply
+    // the destination issue's current visibility as for other issue relations.
+    scoped('issue_links', `${issue()} AND (r.name NOT LIKE 'Duplicate of %'
+      OR substr(r.url,-length('/app/issues/'||substr(r.name,14))) <> '/app/issues/'||substr(r.name,14)
+      OR (r.url <> '/app/issues/'||substr(r.name,14)
+        AND NOT EXISTS(SELECT 1 FROM main.ik_provenance p JOIN main.vector_import_reports report ON report.job_id=p.job_id
+        WHERE p.target_kind='issue' AND p.target_id=r.issue_id AND p.reversed=0
+        AND r.id IN (SELECT value FROM json_each(report.report_json,'$.effects.duplicateLinkIds'))))
+      OR EXISTS(SELECT 1 FROM issues target WHERE target.identifier=substr(r.name,14)))`),
     `notifications AS (SELECT r.id,r.event_id,r.issue_id,r.recipient_id,r.actor_id,
       COALESCE((SELECT name FROM operators o WHERE o.id=r.actor_id),r.actor_name) actor_name,
       r.causes_json,r.created_at,r.read_at FROM main.notifications r WHERE ${issue()})`,

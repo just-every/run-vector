@@ -4,7 +4,7 @@ import type { ReportInput } from './report';
 type ReviewedOmission=Omit<ImportDiagnostic,'row'>;
 /** Reuse the original decision, not today's reference availability. Read each
  * owning run once, without loading its full occurrence review for every issue. */
-export async function readJiraReviewedOmissions(db:D1Database,jobIds:string[]) {
+export async function readReviewedOmissions(db:D1Database,jobIds:string[]) {
  const result=new Map<string,Map<string,ReviewedOmission[]>>(),jobs=[...new Set(jobIds)];
  for(let start=0;start<jobs.length;start+=1000) {
   const reports=(await db.prepare(`SELECT job_id,json_extract(report_json,'$.rows') AS rows_json,
@@ -16,7 +16,10 @@ export async function readJiraReviewedOmissions(db:D1Database,jobIds:string[]) {
    for(const {rows:affected,...item} of omissions)for(const row of affected) {
     const items=byRow.get(row)??[];items.push(item);byRow.set(row,items);
    }
-   result.set(report.job_id,new Map(rows.filter(([row])=>!erased.has(row)).map(([row,sourceId])=>[sourceId,byRow.get(row)??[]])));
+   const bySource=new Map<string,ReviewedOmission[]>();
+   for(const [row,sourceId] of rows)if(!erased.has(row) && !bySource.has(sourceId))
+    bySource.set(sourceId,byRow.get(row)??[]);
+   result.set(report.job_id,bySource);
   }
  }
  return result;

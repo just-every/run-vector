@@ -121,7 +121,7 @@ script against a local stand-in for Linear's endpoint, not against Linear.
 
 ## Move people before issues
 
-Use the workspace owner’s read-only GraphQL export of `users`. Save the JSON response and follow `pageInfo.endCursor` until both the workspace users and every user’s team memberships are complete. Combine each connection’s nodes and keep its final `pageInfo`. Vector refuses incomplete responses and responses with GraphQL errors. The published API documents both the GraphQL [schema](https://linear.app/developers/graphql) and [pagination](https://linear.app/developers/pagination).
+The roster command accepts a GraphQL JSON response. Linear’s separate Settings → Administration → Members CSV export is unsupported. Use the workspace owner’s read-only GraphQL export of `users`. Save the JSON response and follow `pageInfo.endCursor` until both the workspace users and every user’s team memberships are complete. Combine each connection’s nodes and keep its final `pageInfo`. Vector refuses incomplete responses and responses with GraphQL errors. The published API documents both the GraphQL [schema](https://linear.app/developers/graphql) and [pagination](https://linear.app/developers/pagination).
 
 ```graphql
 query VectorRoster($after: String) {
@@ -131,7 +131,7 @@ query VectorRoster($after: String) {
       id name email active owner admin guest app disableReason createdAt archivedAt
       teamMemberships(first: 50) {
         pageInfo { hasNextPage endCursor }
-        nodes { id owner createdAt team { key private } }
+        nodes { id owner createdAt team { key visibility } }
       }
     }
   }
@@ -140,7 +140,7 @@ query VectorRoster($after: String) {
 
 If a member’s team connection has additional pages, use `user(id: …) { teamMemberships(first: 50, after: …) { … } }` and request the same fields. The file retains the GraphQL response shape `data.users.nodes`. Up to 300 people and 400 combined people and team memberships fit one reviewed roster file.
 
-Prepare destination teams with matching privacy. The default matches team keys to Vector identifier prefixes. To reserve Linear keys as unambiguous issue aliases, choose distinct Vector prefixes and pass `--mapping` with a JSON object such as `{"ENG":"VENG"}` at roster preview. Review any inherited private team permissions before exporting issues. Use your private owner session and absolute paths for all files.
+Prepare destination teams with matching privacy. The default matches team keys to Vector identifier prefixes. To reserve Linear keys as unambiguous issue aliases, choose distinct Vector prefixes and pass `--mapping` with a JSON object such as `{"ENG":"VENG"}` at roster preview. Restricted teams have no matching Vector visibility. Memberships with ambiguous legacy privacy are reported. A Vector Owner can see every private team, so the roster reports an owner whose source memberships do not cover them. Use your private owner session and absolute paths for all files.
 
 ```sh
 pnpm run import:issues -- roster-preview --origin "$VECTOR_ORIGIN" --session-file "$OWNER_SESSION_FILE" --file "$LINEAR_USERS_FILE" --review "$ROSTER_REVIEW_FILE"

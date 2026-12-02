@@ -5,7 +5,7 @@ import { canonicalJson,sha256 } from '../../../../../vendor/base/import-kit/src/
 import { sourceIdentity } from '../../../../../vendor/base/import-kit/src/provenance/identity';
 import type { MappingResult,SourceBundle,TargetEffect } from '../../../../../vendor/base/import-kit/src/d1/index';
 import { readNativeIssues } from './native-targets';
-import { readJiraReviewedOmissions } from './jira-reused-review';
+import { readReviewedOmissions } from './reused-review';
 import { jiraHeader,jiraRelations } from './jira';
 import { isLinear } from './linear';
 import { linearSubscribers } from './linear-subscribers';
@@ -26,7 +26,7 @@ export async function mapImport(db:D1Database,actor:ImportActor,input:ImportInpu
   const seen=new Map<string,{hash:string;row:number}>(),inRun=new Set(source.records.map(record=>record.sourceId));let reused=0;
   const identities=[...new Set(source.records.map(record=>sourceIdentity(actor.workspace,input.source,'issue',record.sourceId)))];
   const {erased,priors,natives}=await retainedSources(db,actor.workspace,identities);
-  const reviewed=input.format==='jira-csv'?await readJiraReviewedOmissions(db,[...priors.values()].filter(prior=>!erased.has(prior.identity)).map(prior=>prior.job_id)):undefined;
+  const reviewed=input.format==='jira-csv'||isLinear(input.format)?await readReviewedOmissions(db,[...priors.values()].filter(prior=>!erased.has(prior.identity)).map(prior=>prior.job_id)):undefined;
   for(const record of source.records) {
     // Jira refuses repeated IDs in its reader and reviews every physical row.
     if(input.format!=='jira-csv' && seen.has(record.sourceId)) {
@@ -109,6 +109,7 @@ export async function mapImport(db:D1Database,actor:ImportActor,input:ImportInpu
     if(unique[0].archived_at)throw Error('The referenced issue belongs to an archived team.');
     return unique[0];
   };
+  const duplicateUrl=(identifier:string)=>(isLinear(input.format)?'':origin)+'/app/issues/'+encodeURIComponent(identifier);
   const dependencies=new Map<string,string[]>();
   for(const row of rows) {
     if(!row.value)continue;
@@ -122,7 +123,7 @@ export async function mapImport(db:D1Database,actor:ImportActor,input:ImportInpu
     row.value.dependencies.sort((a,b)=>String(a.blocking_issue_id).localeCompare(String(b.blocking_issue_id)));
     if(row.duplicateOf) {
       const target=reference('duplicateOf',row.duplicateOf);
-      if(target)row.value.links=[...row.value.links,{id:stableImportId(actor.workspace,input.source,row.record.sourceId,'duplicate-link'),issue_id:id,comment_id:null,actor_operator_id:actor.id,name:'Duplicate of '+target.identifier,url:origin+'/app/issues/'+encodeURIComponent(target.identifier),deleted_at:null,created_at:effectiveAt,updated_at:effectiveAt}].sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+      if(target)row.value.links=[...row.value.links,{id:stableImportId(actor.workspace,input.source,row.record.sourceId,'duplicate-link'),issue_id:id,comment_id:null,actor_operator_id:actor.id,name:'Duplicate of '+target.identifier,url:duplicateUrl(target.identifier),deleted_at:null,created_at:effectiveAt,updated_at:effectiveAt}].sort((a,b)=>String(a.id).localeCompare(String(b.id)));
     }
     dependencies.set(id,needs);
     const effect:TargetEffect={targetKind:'issue',targetId:id,value:row.value as unknown as TargetEffect['value']};
@@ -148,7 +149,7 @@ export async function mapImport(db:D1Database,actor:ImportActor,input:ImportInpu
     if(!link)continue;
     const target=selected(row.duplicateOf),identifier=identifiers.get(target.id)??target.identifier;
     link.name='Duplicate of '+identifier;
-    link.url=origin+'/app/issues/'+encodeURIComponent(identifier);
+    link.url=duplicateUrl(identifier);
   }
   mapRelated(rows,order,errors,effectiveAt);
   await mapManualOrder(db,actor.workspace,input,rows,errors);

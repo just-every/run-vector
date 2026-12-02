@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { planD1Import,readD1ImportJob,readD1ImportOriginals,resumeD1Import,rollbackD1Import,canonicalJson,sha256 } from '../../../../../vendor/base/import-kit/src/d1/index';
 import type { ImportJob,ImportPlan } from '../../../../../vendor/base/import-kit/src/d1/index';
 import { checkSql,valueBytes } from '../../../../../vendor/base/import-kit/src/d1/budget';
+import { stored } from '../../../../../vendor/base/import-kit/src/d1/jobs';
 import { parseImport } from './source';
 import { mapImport } from './mapper';
 import { effectPlan } from './effect-report';
@@ -92,10 +93,18 @@ export async function applyImport(db:D1Database,actor:ImportActor,input:ImportIn
   // made every record a reuse: same operation, fingerprint, mapping and exact bytes.
   const selected=normalized(input);
   const replay=await db.prepare(`SELECT j.id FROM ik_jobs j WHERE j.destination=? AND j.principal_id=? AND j.namespace=? AND j.operation_key=? AND j.fingerprint=? AND j.mapping_version=?
-    AND EXISTS(SELECT 1 FROM ik_originals o WHERE o.job_id=j.id AND o.sha256=?)
-    AND (? IS NULL OR EXISTS(SELECT 1 FROM ik_originals o WHERE o.job_id=j.id AND o.sha256=?))`).bind(actor.workspace,actor.id,selected.source,operationKey,reviewedFingerprint,mappingVersion(selected),sha256(Buffer.from(selected.base64,'base64')),
-      selected.api?sha256(Buffer.from(selected.api.base64,'base64')):null,selected.api?sha256(Buffer.from(selected.api.base64,'base64')):null).first<{id:string}>();
-  if(replay)return importStatus(db,actor,replay.id);
+`).bind(actor.workspace,actor.id,selected.source,operationKey,reviewedFingerprint,mappingVersion(selected)).first<{id:string}>();
+  if(replay){
+    const status=await importStatus(db,actor,replay.id);
+    const {plan}=await stored(replay.id,await runContext(db,actor,replay.id));
+    const files=selected.api?[selected,selected.api]:[selected];
+    if((selected.format==='linear-api-json')!==Boolean(selected.api) || files.length!==plan.source.artifacts.length ||
+      files.some((file,index)=>{
+        const retained=plan.source.artifacts[index];
+        return retained.name!==file.name || retained.original?.status!=='available' || retained.original.base64!==file.base64;
+      }))throw new ImportError(409,'import_review_changed');
+    return status;
+  }
   const preview=await planImport(db,actor,input,origin);
   if(preview.errors.some(error=>error.code==='source_content_conflict'))throw new ImportError(409,'import_conflict','The file changes records this source already imported. Nothing was overwritten.');
   if(!preview.ready || !preview.plan || !preview.batchSize)throw new ImportError(400,'import_preflight_failed');

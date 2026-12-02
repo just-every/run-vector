@@ -27,6 +27,12 @@ export function readApiFile(base64: string): { issues: Map<string, ApiIssue>; er
     const refuse = (field: string, message: string) => errors.push({ row, field: 'api ' + field, code: 'invalid_api_issue', message: `API issue ${row}${identifier ? ' (' + identifier + ')' : ''}: ${message}` });
     if (!object(node) || !identifier) return refuse('identifier', 'needs an identifier such as ENG-123.');
     if (issues.has(identifier)) return refuse('identifier', 'appears more than once.');
+    for (const field of ['comments', 'attachments', 'relations', 'subscribers']) {
+      const connection = node[field];
+      if (object(connection) && 'pageInfo' in connection &&
+          (!object(connection.pageInfo) || connection.pageInfo.hasNextPage !== false))
+        return refuse(field, 'needs the final page of this connection.');
+    }
     const comments = nodes(node.comments), attachments = nodes(node.attachments), relations = nodes(node.relations);
     if (!comments || !attachments || !relations) return refuse('connections', 'comments, attachments and relations must each be { "nodes": [...] }.');
     const parent = node.parent === undefined || node.parent === null ? null : object(node.parent) ? text(node.parent.identifier) : null;
@@ -39,7 +45,7 @@ export function readApiFile(base64: string): { issues: Map<string, ApiIssue>; er
     }
     if (node.subscribers !== undefined) {
       const subscribers = nodes(node.subscribers);
-      if (!object(node.subscribers) || !subscribers || (object(node.subscribers.pageInfo) && node.subscribers.pageInfo.hasNextPage !== false))
+      if (!object(node.subscribers) || !subscribers)
         return refuse('subscribers', 'needs a complete subscribers connection.');
       issue.subscribers = [];
       for (const subscriber of subscribers) {

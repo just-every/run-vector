@@ -29,6 +29,8 @@ export function rowOmissions(record:SourceRecord,input:ImportInput):ImportDiagno
   const payload=record.payload as Record<string,Json>,row=record.location.row!,result:ImportDiagnostic[]=[];
   const archived=importField(input,payload,'archivedAt');
   if(archived && !isLinear(input.format))result.push({row,field:'archivedAt',code:'unsupported_archive_state',message:'This profile retains the archive value in the original file.'});
+  if(input.format==='linear-api-json' && !apiIssue(payload)?.subscribers)
+    result.push({row,field:'api subscribers',code:'missing_subscriber_data',message:'The enrichment file supplies no subscriber list for this issue.'});
   const used=new Set(Object.values(input.mapping));
   for(const [field,value] of Object.entries(payload))if(field!==apiPayloadKey && !used.has(field) && value!=='' && value!==null)
     result.push({row,field,code:'unmapped_column',message:'This column is not mapped to a Vector field; its value stays in the original file.'});
@@ -116,7 +118,7 @@ export function mapImportRow(record:SourceRecord,input:ImportInput,refs:ImportRe
   }
   value.followers=[...followers].sort().map(operator_id=>({issue_id:id,operator_id,created_at:effectiveAt}));
   value.labels=data.labelIds.sort().map(label_id=>({issue_id:id,label_id,created_at:createdAt}));
-  value.activity=[{id:stableImportId(actor.workspace,input.source,record.sourceId,'activity'),issue_id:id,actor_operator_id:actor.id,actor_name:null,kind:'issue.imported',previous_value_json:null,next_value_json:canonicalJson({source:input.source,sourceId:record.sourceId,...(sourceUrl?{sourceUrl}:{}),...(input.format==='jira-csv'?{format:input.format,sourceKey:jiraValue(record,'issue key').trim()}:{}),statusCategory:status.category,omissions:omissions.map(item=>item.field)}),created_at:effectiveAt,updated_at:effectiveAt}];
+  value.activity=[{id:stableImportId(actor.workspace,input.source,record.sourceId,'activity'),issue_id:id,actor_operator_id:actor.id,actor_name:null,kind:'issue.imported',previous_value_json:null,next_value_json:canonicalJson({source:input.source,sourceId:record.sourceId,...(linearApi?.teamVisibility?{linearTeamVisibility:linearApi.teamVisibility}:{}),...(sourceUrl?{sourceUrl}:{}),...(input.format==='jira-csv'?{format:input.format,sourceKey:jiraValue(record,'issue key').trim()}:{}),statusCategory:status.category,omissions:omissions.map(item=>item.field)}),created_at:effectiveAt,updated_at:effectiveAt}];
   const activity=value.activity[0];
   value.descriptionRevisions=[{id:activity.id,issue_id:id,description:data.description,actor_operator_id:activity.actor_operator_id,actor_name:activity.actor_name,created_at:activity.created_at,version:value.issue.version}];
   // Snapshot order: native relations are read back ordered by id.

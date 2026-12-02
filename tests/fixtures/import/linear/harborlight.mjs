@@ -24,7 +24,7 @@ const people = names.map((name, index) => {
     archivedAt: index === 5 ? '2025-02-16T12:00:00.000Z' : null,
     teamMemberships: connection((index === 0 ? teams : [team]).map((target, offset) => ({
       id: uuid(2, offset ? names.length + offset : index + 1), owner: index === 0, createdAt,
-      team: { key: target.key, private: target.key === 'OPS' },
+      team: { key: target.key, private: target.key === 'OPS', visibility: target.key === 'OPS' ? 'private' : 'public' },
     }))),
   };
 });
