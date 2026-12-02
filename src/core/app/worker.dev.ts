@@ -7,7 +7,6 @@ export { VectorRestoreCoordinator } from './worker'
 import { withDevIdentity } from '../../../vendor/base/operator-auth/dev/index.mjs'
 import { authConfig } from '../features/auth/base.server'
 import { devPersonas } from '../features/auth/dev-personas'
-import { installedCompany } from '../features/first-run/company'
 import type { WorkerBindings } from './bindings'
 import { requestBindings } from './request-bindings.server'
 
@@ -20,17 +19,7 @@ const devWorker = withDevIdentity<WorkerBindings, typeof documentWorker>(documen
 // Apply the selected origin after Wrangler resolves .dev.vars, before either dev auth or host admission.
 export default {
   ...devWorker,
-  async fetch(request: Request, env: WorkerBindings, execution: ExecutionContext) {
-    const bindings = requestBindings(env)
-    const response = await devWorker.fetch(request, bindings, execution)
-    const url = new URL(request.url)
-    // The local launch link supplies no return destination. Keep explicit
-    // navigation and the gate's authentication decision intact.
-    if (url.pathname === '/auth/dev/enter' && !url.searchParams.has('returnTo') &&
-        response.status === 303 && response.headers.get('location') === '/app' &&
-        await installedCompany(bindings.DB)) {
-      response.headers.set('location', '/app/projects')
-    }
-    return response
+  fetch(request: Request, env: WorkerBindings, execution: ExecutionContext) {
+    return devWorker.fetch(request, requestBindings(env), execution)
   },
 }

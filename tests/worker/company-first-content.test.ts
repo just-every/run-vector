@@ -8,7 +8,10 @@ import { bindings, request, signIn } from './base-auth-fixture';
 it('publishes fresh company content once and keeps the staff projects private', async () => {
   await applyD1Migrations(env.DB, inject('migrations'));
   const content = {
-    offers: [{ name: 'Route planning' }, { name: 'Field sync' }, { name: 'Route planning' }],
+    offers: [
+      { name: 'Route planning' }, { name: 'Route planning' }, { name: 'Route planning (2)' },
+      { name: 'Field sync' }, { name: 'S'.repeat(159) + 'a' }, { name: 'S'.repeat(159) + 'b' },
+    ],
     about: 'Private planning context',
     email: 'support@northwind.example',
   };
@@ -29,11 +32,16 @@ it('publishes fresh company content once and keeps the staff projects private', 
   const portfolio = await (await request('/api/projects', 'GET', undefined, owner)).json() as {
     projects: Array<{ id: string; name: string; lifecycle: string }>;
   };
-  expect(portfolio.projects).toMatchObject([
-    { name: 'Field sync', lifecycle: 'planned' },
-    { name: 'Route planning', lifecycle: 'planned' },
-  ]);
-  const project = portfolio.projects[0];
+  expect(portfolio.projects).toHaveLength(content.offers.length);
+  const titles = portfolio.projects.map(project => project.name);
+  expect(new Set(titles).size).toBe(content.offers.length);
+  expect(titles.every(title => title.length <= 120)).toBe(true);
+  expect(portfolio.projects).toEqual(expect.arrayContaining([
+    expect.objectContaining({ name: 'Field sync', lifecycle: 'planned' }),
+    expect.objectContaining({ name: 'Route planning', lifecycle: 'planned' }),
+    expect.objectContaining({ name: 'Route planning (2)', lifecycle: 'planned' }),
+  ]));
+  const project = portfolio.projects.find(project => project.name === 'Field sync')!;
   const path = '/api/settings/projects/' + project.id;
   expect((await request(path, 'PATCH', { name: 'Owner plan' }, owner)).status).toBe(200);
 
