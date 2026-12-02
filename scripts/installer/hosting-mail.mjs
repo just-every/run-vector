@@ -16,8 +16,13 @@ async function read(root, file, format) {
  catch { throw Error(`Restore or delete ${file}.`); }
 }
 
+// The mail inputs a person gives; with none of them and no held key, mail is rer's to decide.
+const mailInputs = ['MAIL_PROVIDER', 'MAIL_FROM', 'MAIL_RELAY_URL', 'MAIL_API_KEY', 'SENDGRID_API_KEY'];
+
 // The mail provider and relay URL this deploy writes, refused before anything is written when the checkout's mail key
-// belongs to another provider (none included, as rer itself refuses mail off with a key bound).
+// belongs to another provider (none included, as rer itself refuses mail off with a key bound). `{ provider: undefined }`
+// when nothing was chosen: from a computer connected to a Run Edit Run Business rer asks it for its relay sender,
+// otherwise rer deploys with mail off (MAIL_PROVIDER=none, sign in with rer signin).
 export async function mailChoice(context, env, { secrets, hostingDeclaration }) {
  const refuse = words => { context.store.report(`${words} See DEPLOY.md.`); return context.fail('deploy'); };
  let key;
@@ -31,6 +36,7 @@ export async function mailChoice(context, env, { secrets, hostingDeclaration }) 
     : { provider: sending(legacy.MAIL_PROVIDER) ? legacy.MAIL_PROVIDER : 'sendgrid', relayUrl: legacy.MAIL_RELAY_URL };
   }
  } catch (error) { throw refuse(`${error.message} It holds this installation's mail setting.`); }
+ if (!key && !mailInputs.some(name => env[name]?.trim())) return { provider: undefined, relayUrl: '' };
  const provider = env.MAIL_PROVIDER || key?.provider || declaration.vars.MAIL_PROVIDER;
  if (!mailProviders.includes(provider)) throw refuse(`MAIL_PROVIDER must be one of ${mailProviders.join(', ')}.`);
  if (key && provider !== key.provider) throw refuse(`This checkout holds the ${key.provider} mail key in ${secrets}, and the Worker keeps it, so a deploy cannot use ${provider}. To change provider, follow "Changing mail provider".`);
