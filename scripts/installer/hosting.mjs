@@ -10,21 +10,22 @@ export const hostingDeclaration = '.rer/deploy/declaration.json';
 export const hostingSecrets = './.rer/deploy/secrets.env';
 export async function prepareHosting(context, env) {
  const mail = await mailChoice(context, env, { secrets: hostingSecrets, hostingDeclaration }), { provider, relayUrl } = mail;
- const mailOff = provider === 'none';
- const names = mailOff ? publicNames.filter(key => key !== 'MAIL_FROM') : publicNames;
+ const mailOff = provider === 'none', decided = provider !== undefined;
+ const names = mailOff || !decided ? publicNames.filter(key => key !== 'MAIL_FROM') : publicNames;
  const missing=names.filter(key=>typeof env[key]!=='string'||!env[key].trim());
  if (missing.length) {context.store.report(`Missing ${missing.join(', ')}. See DEPLOY.md.`);throw context.fail('deploy');}
  validatePublicConfiguration(env, names);
- const mailKey = mailOff ? undefined : env.MAIL_API_KEY ?? env.SENDGRID_API_KEY;
+ const mailKey = mailOff || !decided ? undefined : env.MAIL_API_KEY ?? env.SENDGRID_API_KEY;
  validateSuppliedSecrets({SESSION_SECRET:env.SESSION_SECRET,MAIL_API_KEY:mailKey});
  const secretContext={...context};
  await prepareSettings(secretContext,{secrets:{file:hostingSecrets,generate:env.SESSION_SECRET?[]:['SESSION_SECRET'],values:{SENDGRID_API_KEY:mailKey,SESSION_SECRET:env.SESSION_SECRET}}});
  await privateDirectory(context.root,['.rer','deploy']);
  if (!mailOff && secretContext.vars.SENDGRID_API_KEY) await recordMailKey(context.root, mail);
  const vars = { ...declaration.vars, ...Object.fromEntries(names.map(name => [name, env[name]])),
-  // Every deploy writes the provider as a public var, so a deploy after a mail-off install can turn mail on.
-  MAIL_PROVIDER: provider, MAIL_RELAY_URL: relayUrl,
-  ...(mailOff ? {} : { MAIL_FROM: parseAddress(env.MAIL_FROM).email }),
+  // Every deploy writes the provider as a public var, so a deploy after a mail-off install can turn mail on. With none
+  // chosen it is blank: rer binds the relay sender a connected Business gives, or MAIL_PROVIDER=none.
+  MAIL_PROVIDER: provider ?? '', MAIL_RELAY_URL: relayUrl,
+  ...(mailOff || !decided ? {} : { MAIL_FROM: parseAddress(env.MAIL_FROM).email }),
  };
  await writePrivateFile(join(context.root,hostingDeclaration),JSON.stringify({...declaration,vars},null,2)+'\n');
  context.store.report?.(`Owner secrets are kept in ${hostingSecrets}; preserve this file and .rer/deploy state.`);

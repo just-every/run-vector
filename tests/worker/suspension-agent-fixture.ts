@@ -11,6 +11,8 @@ export async function suspensionAgentFixture(member:string,email:string) {
   await env.DB.batch([
     env.DB.prepare("INSERT INTO bs_settings(singleton,owner_id) VALUES(1,'synthetic-vector-9362') ON CONFLICT(singleton) DO UPDATE SET owner_id=excluded.owner_id"),
     env.DB.prepare("INSERT INTO bs_team(email,operator_id,invite,state,business_id,business_role) VALUES(?,?,1,'active','synthetic-vector-9363','member')").bind(email,member),
+    // A paired installation holds the Business's signed policy envelope; until one binds it, no Business token is admitted.
+    env.DB.prepare("INSERT INTO agent_door_state(id,envelope) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET envelope=excluded.envelope").bind(JSON.stringify({business:'synthetic-vector-9365'})),
   ]);
   const encode=(value:Uint8Array)=>btoa(String.fromCharCode(...value)).replaceAll('=','').replaceAll('+','-').replaceAll('/','_');
   const body=(value:unknown)=>encode(new TextEncoder().encode(JSON.stringify(value)));

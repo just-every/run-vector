@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, relative, resolve, sep } from 'node:path';
 import { chromium } from '@playwright/test';
 import { createAdminRuntime, bootstrapOwner } from './admin-runtime-support.mjs';
 import { beforePrivateNavigation, settleReads } from './collaboration-navigation.mjs';
@@ -8,7 +10,17 @@ import { contrastFailures, canvasLuminance } from './theme-contrast.mjs';
 // VIEW-011: System follows the device before first paint, a saved choice follows the member, both themes pass AA for text and controls.
 const output = resolve(process.env.VECTOR_THEME_SHOTS ?? '.artifacts/verification/theme');
 await mkdir(output, { recursive: true });
-const runtime = createAdminRuntime(1440, [], { port: 15976, inspectorPort: 15977 });
+// The run serves a build under a long company name, as `rer setup` writes it to src/branding.json: the signed-in
+// shell must show that name, not the seed's, and still fit at 390 px.
+const company = 'Ashgrove Commercial Joinery and Fit-out', root = process.cwd(), branded = await mkdtemp(join(tmpdir(), 'vector-branding-'));
+await cp(root, branded, { recursive: true, filter: source => {
+  const top = relative(root, source).split(sep)[0];
+  return !top.startsWith('.') && !['dist', 'node_modules', 'exports'].includes(top);
+} });
+await symlink(join(root, 'node_modules'), join(branded, 'node_modules'), 'dir');
+await writeFile(join(branded, 'src/branding.json'), JSON.stringify({ ...JSON.parse(await readFile(join(branded, 'src/branding.json'), 'utf8')), name: company }));
+execFileSync(process.execPath, [join(branded, 'node_modules/vite/bin/vite.js'), 'build', '--logLevel', 'warn'], { cwd: branded, stdio: 'pipe', env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } });
+const runtime = createAdminRuntime(1440, [], { port: 15976, inspectorPort: 15977, server: join(branded, 'dist/server/wrangler.json') });
 const launch = { headless: true, args: ['--use-mock-keychain', '--password-store=basic'] };
 const isDark = async page => (await canvasLuminance(page)) < 0.2;
 let browser, second, page;
@@ -59,6 +71,10 @@ try {
   const still = await noScript.newPage();
   await still.goto(runtime.base + '/app/issues'); await still.locator('main').first().waitFor();
   assert.ok(await isDark(still), 'dark before any script runs'); await noScript.close();
+
+  // The signed-in shell names the company setup saved: the browser title and both wordmarks (sidebar, narrow bar).
+  await show(page, '/app/issues');
+  assert.deepEqual([await page.title(), ...await page.locator('.vector-mark [data-rer-name]').allTextContents()], [company, company, company]);
 
   const screens = [['issues', '/app/issues'], ['issue', '/app/issues/' + issue.identifier], ['board', '/app/board'], ['projects', '/app/projects'], ['project', '/app/projects/' + project.id], ['settings', '/app/settings']];
   async function auditTheme(theme) {
@@ -111,4 +127,4 @@ try {
   assert.equal((await api.patch(runtime.base + '/api/settings/appearance', { headers, data: { theme: 'sepia' } })).status(), 400);
   console.log('[VIEW-011] dark first paint, per-member Light across reload and a second browser, live System, AA text and control contrast in both themes at 1440/390');
 } catch (error) { if (page) await page.screenshot({ path: output + '/failure.png' }).catch(() => {}); throw error; }
-finally { if (browser) await browser.close(); if (second) await second.close(); await runtime.stop(); }
+finally { if (browser) await browser.close(); if (second) await second.close(); await runtime.stop(); await rm(branded, { recursive: true, force: true }); }

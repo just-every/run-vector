@@ -4,7 +4,7 @@ Runtime selections come from Base revision `e3467bf282312cc46c36a57145e054757b60
 
 | Local selection | Source or role |
 | --- | --- |
-| @runeditrun/rer 0.2.134 | exact package pin for the public `rer` command and shared lifecycle runtime |
+| @runeditrun/rer 0.2.160 | exact package pin for the public `rer` command and shared lifecycle runtime |
 | scripts/installer | Vector's existing installer adapter using package exports |
 | src/base | unchanged Lobby, setup-state and run-site runtime from Base rer 0.2.40 (`9eb83c8`) |
 | vendor/base/operator-auth, owner-claim, demo, mail, dependencies, editor, egress-service, integrations, import-kit, d1-transport | every recorded module copy, refreshed together from Base rer 0.2.40 (`9eb83c8`) |

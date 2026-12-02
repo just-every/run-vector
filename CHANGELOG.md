@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2 — 2026-12-02
+
+- **The company's name in the signed-in app.** The sidebar and narrow-bar wordmarks, every page's browser title, the Business link name and the sign-in page now read the name `rer setup` saves in `src/branding.json`, which sign-in already used. Before, `src/ext/config.ts` held its own `Vector`, so a company set up with its own name still saw Vector on every signed-in screen. A long name wraps in the sidebar and fits the narrow bar at 390 px; dev and demo keep their suffix. The sign-in page's credit still says Powered by Vector.
+- **Agent connection before a company is linked.** A Business token is refused until a signed policy binds the Business, as rer 0.2.153 and later check (agent-door copy refreshed to Base 44603ff0).
+- **A first deploy with no mail settings.** `rer deploy` with no mail provider, sender or key chosen no longer stops at `Missing MAIL_FROM`. From a computer connected to a Run Edit Run Business it asks the Business for its relay sender, and sign-in mail goes through the relay to the Business owner; from any other computer it deploys with mail off (`MAIL_PROVIDER=none`) and prints the `rer signin` command. A chosen provider, and the key a checkout already holds, are kept as before.
+- No migrations; pinned rer moves from 0.2.134 to 0.2.160.
+
 ## 0.5.1 — 2026-11-30
 
 - **Relay mail with no edit.** `rer deploy` with `mail.sender`'s `MAIL_PROVIDER=rer`, `MAIL_FROM`, `MAIL_RELAY_URL` and `MAIL_API_KEY` deploys a Worker that sends sign-in, invitation and notification mail through Run Edit Run's relay. Before, the owner deploy wrote `MAIL_PROVIDER=sendgrid` and no relay URL, so the owner's sign-in answered 503. `MAIL_PROVIDER=resend` is passed through too.

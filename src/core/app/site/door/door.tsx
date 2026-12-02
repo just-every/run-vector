@@ -29,7 +29,7 @@ export function Door({ children, drawing, signIn = false }: DoorProps) {
       {productConfig.showPoweredByCredit ? (
         <HydrationUnit>
           <p className="vx-wrap vx-door-credit">
-            Powered by {productConfig.productName} · <a href="https://runeditrun.com">runeditrun.com</a>
+            Powered by Vector · <a href="https://runeditrun.com">runeditrun.com</a>
           </p>
         </HydrationUnit>
       ) : null}
