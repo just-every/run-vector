@@ -35,7 +35,14 @@ try{
  proof.categories=[...verifyRoundtripCategories(before),...verifyIntegrationCategories(before)];proof.rows=before[0].tables.reduce((sum,row)=>sum+row.count,0);proof.objects=before[0].objects.length;assert.equal(proof.objects,2);proof.equality=true;
  assert.deepEqual(destination.sql('PRAGMA foreign_key_check'),[]);await destination.configure();
  await unlink(join(destination.root,'node_modules'));await destination.installDependencies();
- await destination.start();const restored=await destination.signIn();
+ await destination.start();
+ const restoredSetupState=await destination.req('/setup/state');
+ assert.equal(restoredSetupState.status,200);
+ assert.deepEqual(await restoredSetupState.json(),{state:'claimed'});
+ const restoredLobby=await destination.req('/');
+ assert.equal(restoredLobby.status,200);
+ assert.match(await restoredLobby.text(), /href="\/signin(?:\?|")/, 'restored signed-out lobby offers sign-in');
+ const restored=await destination.signIn();
  assert.equal((await destination.req('/api/issues/'+fixture.identifier,'GET',undefined,restored)).status,200);
  const references=await destination.req('/api/issues/'+fixture.referenceSource+'/references','GET',undefined,restored);assert.equal(references.status,200);assert.equal((await references.json()).references.some(row=>row.identifier===fixture.referenceTarget),true);
  console.log('ISSUE-027 portable archive restores reference subjects through native public doors.');

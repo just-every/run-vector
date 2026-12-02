@@ -3874,7 +3874,7 @@
       "executable": false
     },
     "src/core/app/server.ts": {
-      "sha256": "2b6a80a9af580cc9d81922a34383a27f09f26dbc9980ee4e8f4b46c7141e4bd9",
+      "sha256": "910d69aa7a895175c1551333d528020a220ce580fdb5709a502ea361b221e0d5",
       "executable": false
     },
     "src/core/app/settings-page-resources.server.ts": {
@@ -8830,7 +8830,7 @@
       "executable": false
     },
     "tests/e2e/data-roundtrip.mjs": {
-      "sha256": "3693372192727ad188100cc3e5ae2d3dda3533b8fd798824912205018df4b22f",
+      "sha256": "3cca815e7975e31a2dd31e1dd38b495b9a69eefab6646dcea577a09e486edd1c",
       "executable": false
     },
     "tests/e2e/data-runtime.mjs": {
@@ -9585,8 +9585,12 @@
       "sha256": "baf8f0ece302cdd153dbd8250aee104d5c60a173915fc7d2840eb3c7551752ac",
       "executable": false
     },
+    "tests/worker/data-archive-empty.test.ts": {
+      "sha256": "648ddce926f97e924f85088b72d5df283e58d76c22773521e3a9710916680096",
+      "executable": false
+    },
     "tests/worker/data-archive-failure.test.ts": {
-      "sha256": "b226400d98a3db00c7880974a3acd912a418900d036e917f3882b705cb520e53",
+      "sha256": "42dedd755281e0bad56140730e1307ff8cb696237e41838e7ebb1664723e9b95",
       "executable": false
     },
     "tests/worker/data-http-audit-recovery.test.ts": {

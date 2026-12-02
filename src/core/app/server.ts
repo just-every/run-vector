@@ -25,7 +25,14 @@ import { lobbyResponse } from '../../base/lobby';
 import { claimedWhen, setupStateResponse } from '../../base/setup-state';
 import { identity } from './identity';
 
-const claimed = claimedWhen('SELECT 1 FROM oa_bootstrap WHERE singleton = 1');
+// A stopped restore has no Base bootstrap receipt. After it commits, restored
+// auth identities prevent a new Base claim even if access still needs review.
+const claimed = claimedWhen(`
+  SELECT 1 FROM oa_bootstrap WHERE singleton = 1
+  UNION ALL
+  SELECT 1 FROM vector_restore_status WHERE id = 1 AND EXISTS (SELECT 1 FROM oa_operators)
+  LIMIT 1
+`);
 
 export type { WorkerBindings } from "./bindings";
 

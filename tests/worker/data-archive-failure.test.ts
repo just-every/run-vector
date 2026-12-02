@@ -28,6 +28,7 @@ it('[DATA-001 DATA-005 BASE-DATA-001] bad native references roll back publicatio
  expect((await target.ARCHIVE_TARGET_DB.prepare('SELECT count(*) AS n FROM operators').first())?.n).toBe(0);
  expect((await target.ARCHIVE_TARGET_DB.prepare('SELECT count(*) AS n FROM issues').first())?.n).toBe(0);
  expect((await target.ARCHIVE_TARGET_DB.prepare('SELECT count(*) AS n FROM vector_restore_status').first())?.n).toBe(0);
+ expect(await (await request('/setup/state','GET',undefined,'',{DB:target.ARCHIVE_TARGET_DB})).json()).toEqual({state:'unclaimed'});
  expect((await target.ARCHIVE_TARGET_FILES.list()).objects).toEqual([]);
  expect(await (await env.FILES.get('retained-file'))!.text()).toBe('one');
  expect((await destination.imports.status(id)).phase).toBe('staging');await destination.imports.abort(id);
@@ -45,6 +46,10 @@ it('[DATA-001 DATA-005 BASE-DATA-001] bad native references roll back publicatio
  const app=createServerApp(),restored={...bindings,DB:target.ARCHIVE_TARGET_DB,FILES:target.ARCHIVE_TARGET_FILES,FIRST_OWNER_EMAIL:'replacement@archive.test'};
  const call=(path:string,method='GET',body?:unknown,session='')=>app.request(restored.APP_ORIGIN+path,{method,headers:{host:new URL(restored.APP_ORIGIN).host,Origin:restored.APP_ORIGIN,'Content-Type':'application/json',cookie:session},body:body===undefined?undefined:JSON.stringify(body)},restored);
  expect((await call('/health')).status).toBe(200);
+ expect(await (await call('/setup/state')).json()).toEqual({state:'claimed'});
+ const lobby=await request('/','GET',undefined,'',{...restored,SETUP_TOKEN:crypto.randomUUID()});
+ expect(lobby.status).toBe(200);
+ expect(await lobby.text()).toMatch(/href="\/signin(?:\?|")/);
  expect((await call('/auth/request','POST',{email:'uninvited@archive.test'})).status).toBe(409);
  expect((await call('/auth/request','POST',{email:'replacement@archive.test'})).status).toBe(202);
  const mail=(await target.ARCHIVE_TARGET_DB.prepare("SELECT json_extract(message,'$.text') AS text FROM rer_mail_development_outbox ORDER BY sequence DESC LIMIT 1").first<{text:string}>())!;
