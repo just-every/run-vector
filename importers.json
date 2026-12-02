@@ -38,6 +38,25 @@
       }
     },
     {
+      "incumbent": "Asana",
+      "product": "Vector",
+      "status": "documented format",
+      "inputs": [
+        "Asana resource export JSONL or JSONL.gz",
+        "Owner-assembled Asana projects API file with confirmed workspace edit access",
+        "Owner-assembled Asana memberships API file with confirmed joined identities"
+      ],
+      "testedScale": {
+        "issues": 360,
+        "method": "deterministic generator"
+      },
+      "evidence": {
+        "link": "docs/ASANA-IMPORT.md",
+        "validation": "synthetic-only",
+        "realExport": "not-supplied"
+      }
+    },
+    {
       "incumbent": "Plane",
       "product": "Vector",
       "status": "documented format",

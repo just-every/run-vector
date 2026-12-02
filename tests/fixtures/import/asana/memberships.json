@@ -1,0 +1,1423 @@
+{
+  "data": [
+    {
+      "gid": "1209900000000001",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000001",
+        "resource_type": "user",
+        "name": "Nora Kestrel"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": true,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000002",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000002",
+        "resource_type": "user",
+        "name": "Sofía Kestrel"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": true,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000003",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000003",
+        "resource_type": "user",
+        "name": "Ren Kestrel"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000004",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000004",
+        "resource_type": "user",
+        "name": "Amara Kestrel"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000005",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000005",
+        "resource_type": "user",
+        "name": "Henrik Kestrel"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000006",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000006",
+        "resource_type": "user",
+        "name": "Yuna Kestrel"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000007",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000007",
+        "resource_type": "user",
+        "name": "Omar Kestrel"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000008",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000008",
+        "resource_type": "user",
+        "name": "Inés Kestrel"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000009",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000009",
+        "resource_type": "user",
+        "name": "Mei Kestrel"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000010",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000010",
+        "resource_type": "user",
+        "name": "Noor Kestrel"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000011",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000011",
+        "resource_type": "user",
+        "name": "Dario Kestrel"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000012",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000012",
+        "resource_type": "user",
+        "name": "Léa Kestrel"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000013",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000013",
+        "resource_type": "user",
+        "name": "Nora Valdez"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000014",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000014",
+        "resource_type": "user",
+        "name": "Sofía Valdez"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000015",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000015",
+        "resource_type": "user",
+        "name": "Ren Valdez"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000016",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000016",
+        "resource_type": "user",
+        "name": "Amara Valdez"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000017",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000017",
+        "resource_type": "user",
+        "name": "Henrik Valdez"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000018",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000018",
+        "resource_type": "user",
+        "name": "Yuna Valdez"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000019",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000019",
+        "resource_type": "user",
+        "name": "Omar Valdez"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000020",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000020",
+        "resource_type": "user",
+        "name": "Inés Valdez"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000021",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000021",
+        "resource_type": "user",
+        "name": "Mei Valdez"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000022",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000022",
+        "resource_type": "user",
+        "name": "Noor Valdez"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000023",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000023",
+        "resource_type": "user",
+        "name": "Dario Valdez"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000024",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000024",
+        "resource_type": "user",
+        "name": "Léa Valdez"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000025",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000025",
+        "resource_type": "user",
+        "name": "Nora Okafor"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000026",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000026",
+        "resource_type": "user",
+        "name": "Sofía Okafor"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000027",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000027",
+        "resource_type": "user",
+        "name": "Ren Okafor"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000028",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000028",
+        "resource_type": "user",
+        "name": "Amara Okafor"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000029",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000029",
+        "resource_type": "user",
+        "name": "Henrik Okafor"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000030",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000030",
+        "resource_type": "user",
+        "name": "Yuna Okafor"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000031",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000031",
+        "resource_type": "user",
+        "name": "Omar Okafor"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000032",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000032",
+        "resource_type": "user",
+        "name": "Inés Okafor"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000033",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000033",
+        "resource_type": "user",
+        "name": "Mei Okafor"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000034",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000034",
+        "resource_type": "user",
+        "name": "Noor Okafor"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000035",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000035",
+        "resource_type": "user",
+        "name": "Dario Okafor"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000036",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000036",
+        "resource_type": "user",
+        "name": "Léa Okafor"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000037",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000037",
+        "resource_type": "user",
+        "name": "Nora Ito"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000038",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000038",
+        "resource_type": "user",
+        "name": "Sofía Ito"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000039",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000039",
+        "resource_type": "user",
+        "name": "Ren Ito"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000040",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000040",
+        "resource_type": "user",
+        "name": "Amara Ito"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000041",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000041",
+        "resource_type": "user",
+        "name": "Henrik Ito"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000042",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000042",
+        "resource_type": "user",
+        "name": "Yuna Ito"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000043",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000043",
+        "resource_type": "user",
+        "name": "Omar Ito"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000044",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000044",
+        "resource_type": "user",
+        "name": "Inés Ito"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000045",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000045",
+        "resource_type": "user",
+        "name": "Mei Ito"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000046",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000046",
+        "resource_type": "user",
+        "name": "Noor Ito"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000047",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000047",
+        "resource_type": "user",
+        "name": "Dario Ito"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000048",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000048",
+        "resource_type": "user",
+        "name": "Léa Ito"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000049",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000049",
+        "resource_type": "user",
+        "name": "Nora Rossi"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000050",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000050",
+        "resource_type": "user",
+        "name": "Sofía Rossi"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000051",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000051",
+        "resource_type": "user",
+        "name": "Ren Rossi"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000052",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000052",
+        "resource_type": "user",
+        "name": "Amara Rossi"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000053",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000053",
+        "resource_type": "user",
+        "name": "Henrik Rossi"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000054",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000054",
+        "resource_type": "user",
+        "name": "Yuna Rossi"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000055",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000055",
+        "resource_type": "user",
+        "name": "Omar Rossi"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000056",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000056",
+        "resource_type": "user",
+        "name": "Inés Rossi"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000057",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000057",
+        "resource_type": "user",
+        "name": "Mei Rossi"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000058",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000058",
+        "resource_type": "user",
+        "name": "Noor Rossi"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000059",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000059",
+        "resource_type": "user",
+        "name": "Dario Rossi"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000060",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000060",
+        "resource_type": "user",
+        "name": "Léa Rossi"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000061",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000061",
+        "resource_type": "user",
+        "name": "Nora Haddad"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": false,
+      "is_admin": false,
+      "is_guest": false
+    },
+    {
+      "gid": "1209900000000062",
+      "resource_type": "workspace_membership",
+      "user": {
+        "gid": "1209200000000062",
+        "resource_type": "user",
+        "name": "Sofía Haddad"
+      },
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "is_view_only": false,
+      "is_active": true,
+      "is_admin": false,
+      "is_guest": true
+    }
+  ],
+  "next_page": null,
+  "vector_confirmed_joined": [
+    {
+      "membership_gid": "1209900000000001",
+      "user_gid": "1209200000000001",
+      "email": "nora.kestrel@example.com"
+    },
+    {
+      "membership_gid": "1209900000000002",
+      "user_gid": "1209200000000002",
+      "email": "sofia.kestrel@example.com"
+    },
+    {
+      "membership_gid": "1209900000000003",
+      "user_gid": "1209200000000003",
+      "email": "ren.kestrel@example.com"
+    },
+    {
+      "membership_gid": "1209900000000004",
+      "user_gid": "1209200000000004",
+      "email": "amara.kestrel@example.com"
+    },
+    {
+      "membership_gid": "1209900000000005",
+      "user_gid": "1209200000000005",
+      "email": "henrik.kestrel@example.com"
+    },
+    {
+      "membership_gid": "1209900000000006",
+      "user_gid": "1209200000000006",
+      "email": "yuna.kestrel@example.com"
+    },
+    {
+      "membership_gid": "1209900000000007",
+      "user_gid": "1209200000000007",
+      "email": "omar.kestrel@example.com"
+    },
+    {
+      "membership_gid": "1209900000000008",
+      "user_gid": "1209200000000008",
+      "email": "ines.kestrel@example.com"
+    },
+    {
+      "membership_gid": "1209900000000009",
+      "user_gid": "1209200000000009",
+      "email": "mei.kestrel@example.com"
+    },
+    {
+      "membership_gid": "1209900000000010",
+      "user_gid": "1209200000000010",
+      "email": "noor.kestrel@example.com"
+    },
+    {
+      "membership_gid": "1209900000000011",
+      "user_gid": "1209200000000011",
+      "email": "dario.kestrel@example.com"
+    },
+    {
+      "membership_gid": "1209900000000012",
+      "user_gid": "1209200000000012",
+      "email": "lea.kestrel@example.com"
+    },
+    {
+      "membership_gid": "1209900000000013",
+      "user_gid": "1209200000000013",
+      "email": "nora.valdez@example.com"
+    },
+    {
+      "membership_gid": "1209900000000014",
+      "user_gid": "1209200000000014",
+      "email": "sofia.valdez@example.com"
+    },
+    {
+      "membership_gid": "1209900000000015",
+      "user_gid": "1209200000000015",
+      "email": "ren.valdez@example.com"
+    },
+    {
+      "membership_gid": "1209900000000016",
+      "user_gid": "1209200000000016",
+      "email": "amara.valdez@example.com"
+    },
+    {
+      "membership_gid": "1209900000000017",
+      "user_gid": "1209200000000017",
+      "email": "henrik.valdez@example.com"
+    },
+    {
+      "membership_gid": "1209900000000018",
+      "user_gid": "1209200000000018",
+      "email": "yuna.valdez@example.com"
+    },
+    {
+      "membership_gid": "1209900000000019",
+      "user_gid": "1209200000000019",
+      "email": "omar.valdez@example.com"
+    },
+    {
+      "membership_gid": "1209900000000020",
+      "user_gid": "1209200000000020",
+      "email": "ines.valdez@example.com"
+    },
+    {
+      "membership_gid": "1209900000000021",
+      "user_gid": "1209200000000021",
+      "email": "mei.valdez@example.com"
+    },
+    {
+      "membership_gid": "1209900000000022",
+      "user_gid": "1209200000000022",
+      "email": "noor.valdez@example.com"
+    },
+    {
+      "membership_gid": "1209900000000023",
+      "user_gid": "1209200000000023",
+      "email": "dario.valdez@example.com"
+    },
+    {
+      "membership_gid": "1209900000000024",
+      "user_gid": "1209200000000024",
+      "email": "lea.valdez@example.com"
+    },
+    {
+      "membership_gid": "1209900000000025",
+      "user_gid": "1209200000000025",
+      "email": "nora.okafor@example.com"
+    },
+    {
+      "membership_gid": "1209900000000026",
+      "user_gid": "1209200000000026",
+      "email": "sofia.okafor@example.com"
+    },
+    {
+      "membership_gid": "1209900000000027",
+      "user_gid": "1209200000000027",
+      "email": "ren.okafor@example.com"
+    },
+    {
+      "membership_gid": "1209900000000028",
+      "user_gid": "1209200000000028",
+      "email": "amara.okafor@example.com"
+    },
+    {
+      "membership_gid": "1209900000000029",
+      "user_gid": "1209200000000029",
+      "email": "henrik.okafor@example.com"
+    },
+    {
+      "membership_gid": "1209900000000030",
+      "user_gid": "1209200000000030",
+      "email": "yuna.okafor@example.com"
+    },
+    {
+      "membership_gid": "1209900000000031",
+      "user_gid": "1209200000000031",
+      "email": "omar.okafor@example.com"
+    },
+    {
+      "membership_gid": "1209900000000032",
+      "user_gid": "1209200000000032",
+      "email": "ines.okafor@example.com"
+    },
+    {
+      "membership_gid": "1209900000000033",
+      "user_gid": "1209200000000033",
+      "email": "mei.okafor@example.com"
+    },
+    {
+      "membership_gid": "1209900000000034",
+      "user_gid": "1209200000000034",
+      "email": "noor.okafor@example.com"
+    },
+    {
+      "membership_gid": "1209900000000035",
+      "user_gid": "1209200000000035",
+      "email": "dario.okafor@example.com"
+    },
+    {
+      "membership_gid": "1209900000000036",
+      "user_gid": "1209200000000036",
+      "email": "lea.okafor@example.com"
+    },
+    {
+      "membership_gid": "1209900000000037",
+      "user_gid": "1209200000000037",
+      "email": "nora.ito@example.com"
+    },
+    {
+      "membership_gid": "1209900000000038",
+      "user_gid": "1209200000000038",
+      "email": "sofia.ito@example.com"
+    },
+    {
+      "membership_gid": "1209900000000039",
+      "user_gid": "1209200000000039",
+      "email": "ren.ito@example.com"
+    },
+    {
+      "membership_gid": "1209900000000040",
+      "user_gid": "1209200000000040",
+      "email": "amara.ito@example.com"
+    },
+    {
+      "membership_gid": "1209900000000041",
+      "user_gid": "1209200000000041",
+      "email": "henrik.ito@example.com"
+    },
+    {
+      "membership_gid": "1209900000000042",
+      "user_gid": "1209200000000042",
+      "email": "yuna.ito@example.com"
+    },
+    {
+      "membership_gid": "1209900000000043",
+      "user_gid": "1209200000000043",
+      "email": "omar.ito@example.com"
+    },
+    {
+      "membership_gid": "1209900000000044",
+      "user_gid": "1209200000000044",
+      "email": "ines.ito@example.com"
+    },
+    {
+      "membership_gid": "1209900000000045",
+      "user_gid": "1209200000000045",
+      "email": "mei.ito@example.com"
+    },
+    {
+      "membership_gid": "1209900000000046",
+      "user_gid": "1209200000000046",
+      "email": "noor.ito@example.com"
+    },
+    {
+      "membership_gid": "1209900000000047",
+      "user_gid": "1209200000000047",
+      "email": "dario.ito@example.com"
+    },
+    {
+      "membership_gid": "1209900000000048",
+      "user_gid": "1209200000000048",
+      "email": "lea.ito@example.com"
+    },
+    {
+      "membership_gid": "1209900000000049",
+      "user_gid": "1209200000000049",
+      "email": "nora.rossi@example.com"
+    },
+    {
+      "membership_gid": "1209900000000050",
+      "user_gid": "1209200000000050",
+      "email": "sofia.rossi@example.com"
+    },
+    {
+      "membership_gid": "1209900000000051",
+      "user_gid": "1209200000000051",
+      "email": "ren.rossi@example.com"
+    },
+    {
+      "membership_gid": "1209900000000052",
+      "user_gid": "1209200000000052",
+      "email": "amara.rossi@example.com"
+    },
+    {
+      "membership_gid": "1209900000000053",
+      "user_gid": "1209200000000053",
+      "email": "henrik.rossi@example.com"
+    },
+    {
+      "membership_gid": "1209900000000054",
+      "user_gid": "1209200000000054",
+      "email": "yuna.rossi@example.com"
+    },
+    {
+      "membership_gid": "1209900000000055",
+      "user_gid": "1209200000000055",
+      "email": "omar.rossi@example.com"
+    },
+    {
+      "membership_gid": "1209900000000056",
+      "user_gid": "1209200000000056",
+      "email": "ines.rossi@example.com"
+    },
+    {
+      "membership_gid": "1209900000000057",
+      "user_gid": "1209200000000057",
+      "email": "mei.rossi@example.com"
+    },
+    {
+      "membership_gid": "1209900000000058",
+      "user_gid": "1209200000000058",
+      "email": "noor.rossi@example.com"
+    },
+    {
+      "membership_gid": "1209900000000059",
+      "user_gid": "1209200000000059",
+      "email": "dario.rossi@example.com"
+    },
+    {
+      "membership_gid": "1209900000000060",
+      "user_gid": "1209200000000060",
+      "email": "lea.rossi@example.com"
+    }
+  ]
+}

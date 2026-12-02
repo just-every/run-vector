@@ -1,3 +1,4 @@
+import { asanaFiles } from './asana-fixture';
 import {automationRuleProbe} from './automation-rule-roles';
 import {jsonMediaType} from '../../src/core/features/oauth-apps/media-types';
 import { bucketScheduleInput } from './warehouse-schedule-journey';
@@ -250,6 +251,7 @@ export function probes(w: Workspace): Record<RowId, Probe> {
       const created = await actor.call("/portability/exports", "POST", {});
       if (created.ok) await owner.call(`/portability/exports/${((await created.clone().json()) as { id: string }).id}/abort`, "POST", {});
       return created; } },
+    "data.asana-import": { session: async (_who, actor) => () => actor.call("/data/import/asana/preview", "POST", asanaFiles) },
     "data.import": { session: async (_who, actor) => () => actor.call("/data/import/runs") },
     "data.restore": { session: async (_who, actor) => () => actor.call("/data/restore") },
     "data.aliases": { session: async (_who, actor) => () => actor.call("/data/aliases/prefixes") },

@@ -1039,6 +1039,14 @@
     "hierarchy_version",
     "estimate_scale"
   ],
+  "vector_asana_imports": [
+    "workspace_id",
+    "source_workspace",
+    "id",
+    "file_digest",
+    "receipt_json",
+    "created_at"
+  ],
   "vector_auth_operators": [
     "auth_id",
     "operator_id"

@@ -46,4 +46,8 @@ export const commandDoors: Record<string, Record<string, readonly string[]>> = {
     rollback: ['GET /data/import/runs/:id/rollback', 'POST /data/import/runs/:id/rollback'],
     report: ['GET /data/import/runs/:id/report', 'GET /data/import/runs/:id/report.csv'],
   },
+  'scripts/data/import-asana.mjs': {
+    preview: ['POST /data/import/asana/preview'],
+    apply: ['POST /data/import/asana/apply'],
+  },
 }

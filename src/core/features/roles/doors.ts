@@ -330,6 +330,8 @@ export const doors: Door[] = [
   {method:'GET',path:'/data/aliases/prefixes',row:'data.aliases'},
   {method:'PATCH',path:'/data/aliases/prefixes/:prefix',row:'data.aliases'},
   // Import, export and portability
+  { method: 'POST', path: '/data/import/asana/preview', row: 'data.asana-import' },
+  { method: 'POST', path: '/data/import/asana/apply', row: 'data.asana-import' },
   { method: 'ALL', path: '/portability/*', row: ({ path }) => /^\/api\/portability\/imports(?:\/|$)/.test(path) ? 'data.restore' : 'data.export', teams:({db,actor})=>teamsOf(db,actor,'all') },
   ...([['GET', '/data/import/options'], ['GET', '/data/import/runs'], ['GET', '/data/import/runs/:id'], ['GET', '/data/import/runs/:id/originals'], ['GET', '/data/import/runs/:id/report'],
     ['GET', '/data/import/runs/:id/report.csv'], ['GET', '/data/import/runs/:id/rollback'], ['POST', '/data/import/preview'], ['POST', '/data/import/apply'],
