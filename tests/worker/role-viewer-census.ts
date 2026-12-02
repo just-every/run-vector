@@ -1,3 +1,4 @@
+import { harborlight } from '../fixtures/import/linear/harborlight.mjs';
 import {hierarchySchema} from "../../src/core/features/sub-teams/hierarchy";
 import {generateReleaseNotes,editReleaseNotes} from '../../src/core/features/releases/notes/schema';
 import {templateInputSchema as issueTemplateInputSchema} from '../../src/core/features/issue-templates/schema';
@@ -115,6 +116,8 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
  const applyBody=importApplySchema.parse({input:{...importInput,effectiveAt:review.effectiveAt},reviewedFingerprint:review.fingerprint,operationKey:'synthetic-vector-31030',acknowledgeOmissions:true});
  const run=await call(owner,'/data/import/apply','POST',applyBody);
  await call(owner,'/data/import/runs/'+run.id+'/resume','POST',{});
+ const roster={export:harborlight.roster};
+ const rosterReview=await call(owner,'/data/import/linear-roster','POST',roster);
  const subject={names:[importedName]};
  const erasure=await call(owner,'/data/erasure/preview','POST',subject);
  const email=await seedIntakeForTeam(w.team.id,owner.cookie);
@@ -264,6 +267,7 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
   native('DELETE','/settings/oauth-apps/grants/:id',undefined,{id:oauthGrant.grant_id});
   native('POST','/oauth/consent',{request:oauthRequest,decision:'approve'});
   native('POST','/settings/integrations/tokens',{name:'synthetic-vector-31074',scopes:['issues:read']});native('DELETE','/settings/integrations/tokens/:id',undefined,{id:personalToken.credential.id});native('ALL','/portability/*',{}, {},'/portability/exports');
+  native('POST','/data/import/linear-roster',{...roster,fingerprint:rosterReview.fingerprint});
   native('POST','/data/import/preview',importInput);native('POST','/data/import/apply',applyBody);native('POST','/data/import/runs/:id/resume',{}, {id:run.id});native('POST','/data/import/runs/:id/rollback',{confirmed:true},{id:run.id});native('POST','/data/erasure/preview',subject);native('POST','/data/erasure',{subject,confirmation:erasure.confirmation});
   const roadmap=await call(member,'/roadmap');
   const roadmapProject=roadmap.projects.find((row:any)=>row.id===project.id);

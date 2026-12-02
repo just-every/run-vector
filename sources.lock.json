@@ -10158,7 +10158,7 @@
       "executable": false
     },
     "tests/worker/role-viewer-census.ts": {
-      "sha256": "08f6e04494397bc6f8ce818e800c2e45327a779ef96fa2d790b8a0522aa535bd",
+      "sha256": "8dc793f506bd1ae7fa29553c8f467cf4bc4d59cedf676ce69ee1bb3285ef7cb1",
       "executable": false
     },
     "tests/worker/role-viewer-journey.ts": {
