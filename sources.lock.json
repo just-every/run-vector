@@ -486,7 +486,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "28d57e2d95bc28ae2270f29fdee67dab013fd55cd833dc74047d85154f524a35",
+      "sha256": "7ebe1e04f9bfe28c33a78673abb0a1b420d26f9fa4a5e263fea5590a3336c0fd",
       "executable": false
     },
     "ADOPTING.md": {
@@ -522,7 +522,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "1ab5598af81c9650bd162ff43604ad8356ed40ff24e0003fe8147fa4b77db74f",
+      "sha256": "500da7eeb13f3ed5258a3ec728b7af7df30db411a2d391ce0ad656c9904f4697",
       "executable": false
     },
     "DEMO.md": {
@@ -558,7 +558,7 @@
       "executable": false
     },
     "docs/ARCHIVES.md": {
-      "sha256": "2f4ae08693e4e892cd29d2bc2ca8eb4567a054cc5f29f4bf62a84466d6a7c810",
+      "sha256": "36e52a1e6165f77bdb4bed8a77f9be237881418d85e26be0caddb921678e4e98",
       "executable": false
     },
     "docs/ASANA-IMPORT.md": {
@@ -586,7 +586,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "4a6875fe93c418ffe12537d88d96ef228e518ccefb8c3e680f3b1132dafb9e5a",
+      "sha256": "786a4fdd33fbc7d15f410dc589dd87a5d071992ca70962a03fd91f526ba0fe65",
       "executable": false
     },
     "docs/DATA-OWNERSHIP.md": {
@@ -4814,7 +4814,7 @@
       "executable": false
     },
     "src/core/features/data/http-restore.ts": {
-      "sha256": "17b2060c4e35a887f0272eaa57f3f3c83cffc9f34737d7e55693f9d8147441d9",
+      "sha256": "eaa7739fdef09f6ecbd02af5a8115536e578e759322d1a27d47377bbd8107d41",
       "executable": false
     },
     "src/core/features/data/import/api-file.ts": {
@@ -9690,7 +9690,7 @@
       "executable": false
     },
     "tests/worker/data-http-company.test.ts": {
-      "sha256": "ca65c5e061a83d1ee4a9a13cc6ea47d43483f791d18c498a6ae4a2ed737dd6ce",
+      "sha256": "c8927e1c68aba4957704f0555ada23e9fbcaa1611bbd38b87b6b1abdb3dd62d2",
       "executable": false
     },
     "tests/worker/data-http-concurrency.test.ts": {

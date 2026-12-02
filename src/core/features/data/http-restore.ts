@@ -1,7 +1,7 @@
 import { createPortabilityHandler, PortabilityError, MAX_LINE_BYTES, canonicalJson, type Staged } from '@runeditrun/rer-portability/modules/portability';
 // Base's bounded transport reader; no private restore internals are changed.
 // @ts-expect-error The native ESM transport helper has no declarations.
-import { boundedJson } from '@runeditrun/rer/modules/portability/http';
+import { boundedJson } from '@runeditrun/rer-portability/modules/portability/http';
 import inventory from './archive-inventory.json';
 import { portabilityPolicy,archiveImportPolicy } from './archive-policy.mjs';
 import { requireOperator, clearSessionCookie } from '../auth/service';
@@ -9,7 +9,12 @@ import { mutationDatabase } from '../auth/mutation-database';
 import { validateArchiveInventory,validateArchiveAttachments } from './archive-inventory.mjs';
 import type { WorkerBindings } from '../../app/bindings';
 
-const bootstrapTables = ['workspace_bootstrap', 'workspace_settings', 'workspace_installation', 'operators', 'oa_operators', 'vector_auth_operators', 'teams', 'workflow_statuses', 'team_members', 'audit_records', 'projects'];
+const bootstrapTables = [
+  'workspace_bootstrap', 'workspace_settings', 'workspace_installation', 'operators', 'oa_operators',
+  'vector_auth_operators', 'teams', 'workflow_statuses', 'team_members', 'audit_records', 'projects',
+  // Daily counts can accrue without owner activity and belong to the snapshot-checked projects.
+  'project_report_days',
+];
 const response = (error: string, status: number) => Response.json({error}, {status, headers:{'Cache-Control':'no-store'}});
 
 /** Forwarding to the object conveys no authority, including for custody/status. */
