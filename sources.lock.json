@@ -4210,11 +4210,11 @@
       "executable": false
     },
     "src/core/app/worker.dev.ts": {
-      "sha256": "349768cd7e4de678c268fa87faf13ea1f248b444e86fcef80a9d999fbde583da",
+      "sha256": "4202af27bf99c829560c16f72da6c2587d8ab6328a9c9c4e5aaa1b6e3e19e744",
       "executable": false
     },
     "src/core/app/worker.ts": {
-      "sha256": "8835efd7182eb7ba4d2c04a51e97577d272d037eaabcc51ce9c07c3bc73e612d",
+      "sha256": "76d5471fb52d51d8c6c29a57ad4683dfdeaf1503fce58efc7a33913703a1e5f4",
       "executable": false
     },
     "src/core/editor/config.server.ts": {
@@ -5282,7 +5282,7 @@
       "executable": false
     },
     "src/core/features/first-run/company.ts": {
-      "sha256": "15f8cd533588ef2583bd8b552f220802fb4e0dfdb0aa2d7befaa3142e05f92b0",
+      "sha256": "63bebda2f51ce69d6e906da896df03081e925daa720f2916e991531ff4f42cae",
       "executable": false
     },
     "src/core/features/first-run/loader.ts": {
@@ -9542,7 +9542,7 @@
       "executable": false
     },
     "tests/worker/company-first-content.test.ts": {
-      "sha256": "f583b52cc6cd1e501591e87c0fc86711435dea617338495c7546cb6857f07375",
+      "sha256": "fe3a14c3264ec95721f10c6ecc30979f9a93ae787e7ea0af644c7b1f94dc4f19",
       "executable": false
     },
     "tests/worker/current-disjoint.test.ts": {

@@ -7,7 +7,7 @@ import { receiveIntakeMail } from '../features/email-intake/inbound';
 import { SettingsError } from '../features/settings/repository';
 import { withDemo } from '../../../vendor/base/demo/index.mjs';
 import { withFirstRun } from '@runeditrun/rer/modules/first-run';
-import { applyCompanyContent, companyContent } from '../features/first-run/company';
+import { applyCompanyContent, companyContent, installedCompany } from '../features/first-run/company';
 import { seedDemo } from '../../demo';
 import { isDependencyPath } from '../features/auth/dependencies.server';
 import { scheduled } from './scheduled';
@@ -92,6 +92,14 @@ export async function handleRequest(
           Location: target.pathname + target.search,
           "Cache-Control": "no-store",
         },
+      });
+    }
+    if ((url.pathname === "/app" || url.pathname === "/app/") && !url.search &&
+      ["GET", "HEAD"].includes(request.method) && admitted.setupCompleted &&
+      await installedCompany(env.DB, admitted.workspaceId)) {
+      return new Response(null, {
+        status: 302,
+        headers: { Location: "/app/projects", "Cache-Control": "no-store" },
       });
     }
   }
