@@ -514,7 +514,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "2f36d3d9374d0581c0a4b880ab411dfd4d0fc09586a5e154687b956f88c1c56d",
+      "sha256": "221f2dbe4ad9e2be71685aadf5eb9b9314f53404cfc4bede44a50d5f3e77a7db",
       "executable": false
     },
     "CLAUDE.md": {
@@ -542,7 +542,7 @@
       "executable": false
     },
     "DEPLOY.md": {
-      "sha256": "c775cb643617f73242226c1fcbf910585d736dacd9550c978dd069aa6fb262a5",
+      "sha256": "d337b8e9e1da40462105b2dca014a73e40c3778f698b4ac8e7e33dd10e12c594",
       "executable": false
     },
     "DIVERGENCE.md": {
@@ -2690,7 +2690,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "a3c69df3df205c4bd5a3c8ffdc92f6ab571307082e08fc519df102cb085426dc",
+      "sha256": "f303a4d3cfd2419db3dc22113dd60b9f74793947f4b1810de166992eeeb170c8",
       "executable": false
     },
     "rer-project.json": {
@@ -3558,11 +3558,11 @@
       "executable": false
     },
     "scripts/installer/hosting-mail.mjs": {
-      "sha256": "8b473374affd901cb4b3828c21258821d41592ee3d2f46a98002b15c68695dff",
+      "sha256": "c11e3f2056b02b6e4e429ff771dbdeb28288c123d6cf5820d3615bd585063f19",
       "executable": false
     },
     "scripts/installer/hosting.mjs": {
-      "sha256": "12b7673114f8c76d25078f72acdfec6eb49597a1c6700dc8257c16da1e3de923",
+      "sha256": "d57857caf849ecb3d3786dd772a4739aceb571e62a731815f454c7fb2c20ce33",
       "executable": false
     },
     "scripts/installer/local.mjs": {
