@@ -108,7 +108,7 @@ it('[DATA-019] reads only candidate email collisions without loading a foreign i
   const workspace = (await env.DB.prepare('SELECT workspace_id FROM operators WHERE id=?').bind(f.owner).first<string>('workspace_id'))!;
   await env.DB.prepare("INSERT INTO workspace_settings(id,name,timezone,created_at,updated_at) VALUES('other','Other','UTC','2026-01-01','2026-01-01')").run();
   await env.DB.prepare("INSERT INTO operators(id,workspace_id,name,email,role,created_at,updated_at) VALUES('foreign-user','other','Private Name','foreign@example.test','member','2026-01-01','2026-01-01')").run();
-  const destination = await readDestination(env.DB, workspace, ['foreign@example.test']);
+  const destination = await readDestination(env.DB, workspace, ['foreign@example.test'], initial.workspace.gid);
   expect([...destination.people.keys()]).toEqual(['foreign@example.test']);
   expect(destination.people.get('foreign@example.test')).toEqual({ email: 'foreign@example.test', id: null, name: null, status: null });
 });
@@ -139,4 +139,38 @@ it('[DATA-019] requires the admitted session to stay active when reading a store
   await env.DB.prepare('UPDATE oa_sessions SET revoked_at=1 WHERE id=?').bind(actor.fence.sessionId).run();
   await expect.soft(previewAsana(admitted, actor, asanaFiles)).rejects.toBeInstanceOf(MutationAccessError);
   await expect(applyAsana(admitted, actor, asanaFiles, '0'.repeat(64), '2026-01-01T00:00:00Z', true)).rejects.toBeInstanceOf(MutationAccessError);
+});
+
+it('[DATA-019] rolls back a late write failure and returns the receipt when an identical retry overlaps publication', async () => {
+  const f = await setupImport();
+  const preview = await f.call('/data/import/asana/preview', 'POST', asanaFiles);
+  const review = await preview.json() as Review;
+  const approved = { ...asanaFiles, effectiveAt: review.effectiveAt, fingerprint: review.fingerprint, acknowledgeOmissions: true };
+  const apply = () => f.call('/data/import/asana/apply', 'POST', approved);
+  const initialTeams = await env.DB.prepare('SELECT count(*) n FROM teams').first('n');
+  await env.DB.prepare("CREATE TRIGGER unavailable_audit BEFORE INSERT ON audit_records WHEN NEW.action='asana.imported' BEGIN SELECT RAISE(ABORT,'fixture audit unavailable'); END").run();
+  expect((await apply()).status).toBe(503);
+  expect(await env.DB.prepare('SELECT count(*) n FROM vector_asana_imports').first('n')).toBe(0);
+  expect(await env.DB.prepare('SELECT count(*) n FROM teams').first('n')).toBe(initialTeams);
+  await env.DB.prepare('DROP TRIGGER unavailable_audit').run();
+
+  const fence = (await env.DB.prepare('SELECT id AS sessionId,operator_version AS operatorVersion FROM oa_sessions').first<{ sessionId: string; operatorVersion: number }>())!;
+  const workspace = (await env.DB.prepare('SELECT workspace_id FROM operators WHERE id=?').bind(f.owner).first<string>('workspace_id'))!;
+  let published = false;
+  // Commit the first request after the retry's first database snapshot.
+  const overlapping = new Proxy(env.DB, { get(db, key) {
+    if (key === 'batch') return async (statements: D1PreparedStatement[]) => {
+      const results = await db.batch(statements);
+      if (!published) {
+        published = true;
+        expect((await apply()).status).toBe(200);
+      }
+      return results;
+    };
+    const value = Reflect.get(db, key, db);
+    return typeof value === 'function' ? value.bind(db) : value;
+  } });
+  const retry = await applyAsana(overlapping, { id: f.owner, workspace, fence }, asanaFiles, review.fingerprint, review.effectiveAt, true);
+  expect(retry).toEqual({ replayed: true, result: review.result });
+  expect(await env.DB.prepare("SELECT count(*) n FROM audit_records WHERE action='asana.imported'").first('n')).toBe(1);
 });

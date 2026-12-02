@@ -5,24 +5,13 @@ import { AuthorityChangedError, isMutationAccessError, RestoreReservationError }
 import type { ImportActor } from '../authority';
 import { ImportError } from '../types';
 import { wireDatabase } from '../wire';
-import { add, importState, planPeople, planProjects, planTeams, readDestination, type Writes } from './catalogue';
+import { add, importState, planPeople, planProjects, planTeams, readDestination, receiptStatement, type StoredReceipt, type Writes } from './catalogue';
 import { reconciliation, type Receipt } from './receipt';
 import { readAsanaFiles, type AsanaInput } from './source';
 import { planTasks } from './tasks';
 
 type Result = Receipt & { id: string; sourceWorkspace: string; appliedAt: string };
-type Stored = { file_digest: string; receipt_json: string };
-
-async function retained(db: D1Database, actor: ImportActor, sourceWorkspace: string) {
-  // A replay has no later write. Bind the receipt read to the request's
-  // live session and Owner authority in the same snapshot as the result.
-  const [receipt] = await db.batch<Stored>([
-    db.prepare('SELECT file_digest, receipt_json FROM vector_asana_imports WHERE workspace_id=? AND source_workspace=?')
-      .bind(actor.workspace, sourceWorkspace),
-  ]);
-  return receipt.results[0];
-}
-function readReceipt(row: Stored, digest: string): Result {
+function readReceipt(row: StoredReceipt, digest: string): Result {
   if (row.file_digest !== digest)
     throw new ImportError(409, 'asana_source_changed', 'This Asana workspace already has an import. Changed files cannot overwrite it.');
   return JSON.parse(row.receipt_json) as Result;
@@ -31,12 +20,14 @@ const planVersion = 'asana-resource-v2';
 
 async function plan(db: D1Database, actor: ImportActor, input: AsanaInput, effectiveAt: string) {
   const source = await readAsanaFiles(input);
-  const existing = await retained(db, actor, source.workspace);
-  if (existing) {
-    const result = readReceipt(existing, source.digest);
+  // The durable receipt and destination must describe the same snapshot. A
+  // retry overlapping a commit must never plan against its own published rows.
+  // This batch also rechecks the admitted session and Owner authority.
+  const destination = await readDestination(db, actor.workspace, [...source.joined.values()], source.workspace);
+  if (destination.stored) {
+    const result = readReceipt(destination.stored, source.digest);
     return { replayed: true as const, result, fingerprint: sha256(planVersion + source.digest), effectiveAt: result.appliedAt };
   }
-  const destination = await readDestination(db, actor.workspace, [...source.joined.values()]);
   const report = reconciliation();
   const state = importState(actor, source.workspace, effectiveAt, destination, report);
   const people = planPeople(state, source.memberRows, source.joined);
@@ -140,7 +131,8 @@ export async function applyAsana(db: D1Database, actor: ImportActor, input: Asan
     ]);
   } catch (error) {
     if (isMutationAccessError(error) || error instanceof AuthorityChangedError || error instanceof RestoreReservationError || error instanceof ImportError) throw error;
-    const existing = await retained(db, actor, reviewed.result.sourceWorkspace);
+    const [receipt] = await db.batch<StoredReceipt>([receiptStatement(db, actor.workspace, reviewed.result.sourceWorkspace)]);
+    const existing = receipt.results[0];
     if (existing) return { result: readReceipt(existing, reviewed.digest), replayed: true };
     if (/UNIQUE constraint|malformed JSON/.test(String(error)))
       throw new ImportError(409, 'asana_destination_changed', 'Destination records changed during apply. Preview again.');

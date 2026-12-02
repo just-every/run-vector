@@ -45,8 +45,15 @@ export function importState(actor: ImportActor, workspace: string, at: string, d
   const source = 'asana-' + workspace;
   return { actor, source, at, destination, report, writes: new Map(), id: (kind, gid) => stableImportId(actor.workspace, source, gid, kind) };
 }
-export async function readDestination(db: D1Database, workspace: string, emails: string[]): Promise<Destination> {
-  const [people, settings, teams, projects, sequences] = await db.batch<Record<string, unknown>>([
+export type StoredReceipt = { file_digest: string; receipt_json: string };
+export function receiptStatement(db: D1Database, workspace: string, sourceWorkspace: string) {
+  return db.prepare('SELECT file_digest, receipt_json FROM vector_asana_imports WHERE workspace_id=? AND source_workspace=?')
+    .bind(workspace, sourceWorkspace);
+}
+
+export async function readDestination(db: D1Database, workspace: string, emails: string[], sourceWorkspace: string) {
+  const [receipt, people, settings, teams, projects, sequences] = await db.batch<Record<string, unknown>>([
+    receiptStatement(db, workspace, sourceWorkspace),
     // Email uniqueness is installation-wide. Only inspect submitted addresses.
     // Project identity details exclusively from the admitted workspace.
     db.prepare(`SELECT e.value AS email, o.id, o.name, CASE WHEN o.id IS NOT NULL THEN a.status END AS status
@@ -61,6 +68,7 @@ export async function readDestination(db: D1Database, workspace: string, emails:
     db.prepare('SELECT identifier_prefix FROM issue_prefix_sequences WHERE workspace_id=?').bind(workspace),
   ]);
   return {
+    stored: receipt.results[0] as StoredReceipt | undefined,
     timezone: String(settings.results[0].timezone),
     people: new Map(people.results.map(row => [String(row.email).toLowerCase(), row as unknown as ExistingPerson])),
     teams: new Set(teams.results.map(row => String(row.name))),
