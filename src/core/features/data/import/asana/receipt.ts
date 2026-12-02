@@ -33,6 +33,10 @@ export function reconciliation() {
     defaults(entity: string, id: string, field: string, reason: string) {
       receipt.destinationDefaults.push({ entity, id, field, reason });
     },
+    missing(entity: string, row: Record<string, unknown> & { gid: string }, fields: string) {
+      for (const field of fields.split(' '))
+        if (!(field in row)) receipt.fieldDifferences.push({ entity, id: row.gid, field, reason: 'field_not_exported' });
+    },
     unknown(entity: string, id: string, value: Record<string, unknown>, known: string) {
       const fields = new Set(known.split(' '));
       for (const [field, content] of Object.entries(value)) {

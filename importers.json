@@ -43,8 +43,8 @@
       "status": "documented format",
       "inputs": [
         "Asana resource export JSONL or JSONL.gz",
-        "Asana workspace projects API file",
-        "Asana workspace memberships API file"
+        "Owner-assembled Asana projects API file with confirmed workspace edit access",
+        "Owner-assembled Asana memberships API file with confirmed joined identities"
       ],
       "testedScale": {
         "issues": 360,

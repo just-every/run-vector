@@ -24,9 +24,10 @@ export function time(value: unknown): string | null {
   return new Date(value).toISOString();
 }
 
-type ExistingPerson = { id: string; email: string; name: string; role: string; status: string | null; workspace_id: string | null };
+type ExistingPerson = { id: string | null; email: string; name: string | null; status: string | null };
 export type Destination = {
   people: Map<string, ExistingPerson>;
+  timezone: string;
   teams: Set<string>;
   prefixes: Set<string>;
   projects: Set<string>;
@@ -44,17 +45,23 @@ export function importState(actor: ImportActor, workspace: string, at: string, d
   const source = 'asana-' + workspace;
   return { actor, source, at, destination, report, writes: new Map(), id: (kind, gid) => stableImportId(actor.workspace, source, gid, kind) };
 }
-export async function readDestination(db: D1Database, workspace: string): Promise<Destination> {
-  const [people, teams, projects, sequences] = await db.batch<Record<string, unknown>>([
-    db.prepare(`SELECT COALESCE(o.id,a.id) AS id, a.email, o.name, o.role, a.status, o.workspace_id
-      FROM oa_operators a LEFT JOIN vector_auth_operators m ON m.auth_id=a.id LEFT JOIN operators o ON o.id=m.operator_id
-      UNION ALL SELECT o.id, o.email, o.name, o.role, NULL, o.workspace_id FROM operators o
-      WHERE NOT EXISTS(SELECT 1 FROM vector_auth_operators m WHERE m.operator_id=o.id)`),
+export async function readDestination(db: D1Database, workspace: string, emails: string[]): Promise<Destination> {
+  const [people, settings, teams, projects, sequences] = await db.batch<Record<string, unknown>>([
+    // Email uniqueness is installation-wide. Only inspect submitted addresses.
+    // Project identity details exclusively from the admitted workspace.
+    db.prepare(`SELECT e.value AS email, o.id, o.name, CASE WHEN o.id IS NOT NULL THEN a.status END AS status
+      FROM json_each(?) e LEFT JOIN oa_operators a ON a.email=e.value
+      LEFT JOIN vector_auth_operators m ON m.auth_id=a.id
+      LEFT JOIN operators o ON o.id=m.operator_id AND o.workspace_id=?
+      WHERE a.id IS NOT NULL OR EXISTS (SELECT 1 FROM main.operators reserved WHERE reserved.email=e.value COLLATE NOCASE)`)
+      .bind(JSON.stringify([...new Set(emails)]), workspace),
+    db.prepare('SELECT timezone FROM workspace_settings WHERE id=?').bind(workspace),
     db.prepare('SELECT name, identifier_prefix FROM teams WHERE workspace_id=?').bind(workspace),
     db.prepare('SELECT name FROM projects WHERE workspace_id=?').bind(workspace),
     db.prepare('SELECT identifier_prefix FROM issue_prefix_sequences WHERE workspace_id=?').bind(workspace),
   ]);
   return {
+    timezone: String(settings.results[0].timezone),
     people: new Map(people.results.map(row => [String(row.email).toLowerCase(), row as unknown as ExistingPerson])),
     teams: new Set(teams.results.map(row => String(row.name))),
     prefixes: new Set([...teams.results, ...sequences.results].map(row => String(row.identifier_prefix).toUpperCase())),
@@ -66,11 +73,11 @@ export type Person = { id: string };
 const emailOf = (user: ReturnType<typeof object>) =>
   typeof user?.email === 'string' ? z.email().safeParse(user.email.toLowerCase()).data : undefined;
 
-function conflictingIdentities(rows: SourceRecord[]) {
+function conflictingIdentities(rows: SourceRecord[], joined: Map<string, string>) {
   const byGid = new Map<string, Set<string>>();
   const byEmail = new Map<string, Set<string>>();
   for (const row of rows) {
-    const user = object(row.user), sourceId = gid(user), email = emailOf(user);
+    const user = object(row.user), sourceId = gid(user), email = joined.get(row.gid) ?? emailOf(user);
     if (!sourceId) continue;
     if (!byGid.has(sourceId)) byGid.set(sourceId, new Set());
     byGid.get(sourceId)!.add(row.gid);
@@ -80,24 +87,25 @@ function conflictingIdentities(rows: SourceRecord[]) {
   }
   return { byGid, byEmail };
 }
-export function planPeople(state: ImportState, rows: SourceRecord[]) {
+export function planPeople(state: ImportState, rows: SourceRecord[], joined: Map<string, string>) {
   const { actor, report, writes, at, destination, id } = state;
   const people = new Map<string, Person>();
-  const { byGid, byEmail } = conflictingIdentities(rows);
+  const { byGid, byEmail } = conflictingIdentities(rows, joined);
   const seen = new Set<string>();
   for (const row of rows) {
     const user = object(row.user);
     const sourceId = gid(user);
     const name = text(user?.name, 200, true);
-    const email = emailOf(user);
+    const email = joined.get(row.gid);
     const existing = email && destination.people.get(email);
-    const role = row.is_admin === true ? 'admin' : 'member';
+    const role = row.is_view_only === true ? 'viewer' : row.is_admin === true ? 'admin' : 'member';
     const reason = seen.has(row.gid) || (sourceId && people.has(sourceId)) ? 'duplicate_membership'
       : sourceId && (byGid.get(sourceId)!.size > 1 || email && byEmail.get(email)!.size > 1) ? 'conflicting_source_identity'
       : row.is_active !== true ? 'inactive_or_unverified_membership'
-      : row.is_guest !== false || row.is_admin === undefined || typeof row.is_admin !== 'boolean' ? 'guest_or_unverified_access'
-      : !sourceId || !name || !email ? 'missing_or_invalid_identity'
-      : existing && (existing.id !== actor.id || existing.status !== 'active' || existing.workspace_id !== actor.workspace)
+      : row.is_guest !== false || typeof row.is_admin !== 'boolean' || typeof row.is_view_only !== 'boolean' || row.is_view_only && row.is_admin ? 'guest_or_unverified_access'
+      : !email ? 'joined_identity_not_confirmed'
+      : !sourceId || !name ? 'missing_or_invalid_identity'
+      : existing && (existing.id !== actor.id || existing.status !== 'active')
         ? 'email_already_present_requires_owner_review' : undefined;
     seen.add(row.gid);
     report.record('people', row.gid, reason, Boolean(existing));
@@ -111,9 +119,8 @@ export function planPeople(state: ImportState, rows: SourceRecord[]) {
       add(writes, 'operators', 'id,workspace_id,name,email,role,created_at,updated_at', operator, actor.workspace, name, email, role, at, at);
       add(writes, 'notification_preferences', 'operator_id,email_enabled', operator, 0);
       report.defaults('people', row.gid, 'email_preferences', 'email_off_source_preferences_unavailable');
-      destination.people.set(email, { id: operator, name, email, role, status: 'active', workspace_id: actor.workspace });
     }
-    report.unknown('people', row.gid, row, 'gid resource_type workspace user is_active is_admin is_guest');
+    report.unknown('people', row.gid, row, 'gid resource_type workspace user is_active is_admin is_guest is_view_only');
     report.unknown('people', row.gid, user!, 'gid resource_type name email');
   }
   return people;
@@ -177,7 +184,7 @@ export function planTeams(state: ImportState, rows: SourceRecord[], people: Map<
 }
 
 export type Project = { id: string; team: Team };
-export function planProjects(state: ImportState, rows: SourceRecord[], people: Map<string, Person>, teams: Map<string, Team>) {
+export function planProjects(state: ImportState, rows: SourceRecord[], people: Map<string, Person>, teams: Map<string, Team>, editable: Set<string>) {
   const { actor, report, writes, at, destination, id } = state;
   const projects = new Map<string, Project>();
   const seen = new Set<string>();
@@ -188,6 +195,7 @@ export function planProjects(state: ImportState, rows: SourceRecord[], people: M
     const description = row.notes == null ? '' : text(row.notes, 100000);
     const reason = seen.has(row.gid) ? 'duplicate_resource'
       : row.privacy_setting !== 'public_to_workspace' ? 'project_visibility_cannot_be_preserved'
+      : !editable.has(row.gid) || !['editor', 'admin'].includes(String(row.default_access_level)) ? 'project_edit_access_unverified_or_restricted'
       : !team ? 'team_not_carried'
       : !name || description === undefined ? 'name_or_notes_outside_vector_bounds'
       : typeof row.archived !== 'boolean' ? 'archive_state_not_exported'
@@ -197,13 +205,18 @@ export function planProjects(state: ImportState, rows: SourceRecord[], people: M
     const members = list(row, 'members');
     for (const [index, member] of members.entries())
       report.record('projectMemberships', row.gid + ':' + (gid(member) ?? index + 1), reason ? 'project_not_carried' : 'project_membership_has_no_equivalent');
+    for (const [index, follower] of list(row, 'followers').entries())
+      report.record('projectFollowers', row.gid + ':' + (gid(follower) ?? index + 1), reason ? 'project_not_carried' : 'project_status_subscription_has_no_equivalent');
     if (reason || !team || !name || description === undefined) continue;
     const projectId = id('project', row.gid);
     const ownerGid = gid(row.owner);
     const owner = ownerGid ? people.get(ownerGid) : undefined;
     const createdAt = time(row.created_at) ?? at;
     const updatedAt = time(row.modified_at) ?? createdAt;
-    const completed = time(row.completed_at);
+    const completed = typeof row.completed === 'boolean' ? row.completed : Boolean(time(row.completed_at));
+    if (typeof row.completed !== 'boolean' && !('completed_at' in row))
+      report.difference('projects', row.gid, 'completed', 'completion_not_exported_used_active');
+    report.missing('projects', row, 'members followers notes owner start_on due_on');
     const start = date(row.start_on), due = date(row.due_on);
     const datesConsistent = !start || !due || start <= due;
     if (!owner) report.defaults('projects', row.gid, 'owner', 'installation_owner_required_as_lead');
@@ -218,7 +231,7 @@ export function planProjects(state: ImportState, rows: SourceRecord[], people: M
       completed ? 'completed' : 'active', row.archived ? updatedAt : null, createdAt, updatedAt);
     destination.projects.add(name);
     projects.set(row.gid, { id: projectId, team });
-    report.unknown('projects', row.gid, row, 'gid resource_type workspace team name notes owner start_on due_on archived created_at modified_at completed_at privacy_setting members');
+    report.unknown('projects', row.gid, row, 'gid resource_type workspace team name notes owner start_on due_on archived created_at modified_at completed completed_at privacy_setting default_access_level members followers');
   }
   return projects;
 }

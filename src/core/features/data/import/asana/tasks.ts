@@ -1,3 +1,4 @@
+import { reminderCalendar } from '../../../due-reminders/calendar';
 import { aliasKey } from '../../aliases/identity';
 import { add, date, text, time, type ImportState, type Person, type Project } from './catalogue';
 import { gid, list, object, type SourceRecord } from './source';
@@ -6,10 +7,18 @@ type Task = { row: SourceRecord; id: string; identifier: string; project: Projec
 const sourceKey = (id: string) => 'ASANA-' + id;
 
 function taskProjects(row: SourceRecord) {
-  return [...new Set([
-    ...list(row, 'projects').map(project => gid(project)),
-    ...list(row, 'memberships').map(membership => gid(object(membership)?.project)),
-  ])];
+  // Asana exposes each placement twice. Match occurrences across the two
+  // representations, retaining duplicates within either one for reconciliation.
+  const links = list(row, 'projects').map(gid);
+  const unmatched = new Map<string | undefined, number>();
+  for (const link of links) unmatched.set(link, (unmatched.get(link) ?? 0) + 1);
+  for (const membership of list(row, 'memberships')) {
+    const link = gid(object(membership)?.project);
+    const count = unmatched.get(link) ?? 0;
+    if (count) unmatched.set(link, count - 1);
+    else links.push(link);
+  }
+  return links;
 }
 function taskReason(row: SourceRecord, projects: Map<string, Project>, links: (string | undefined)[]) {
   if (row.resource_subtype !== 'default_task') return 'task_subtype_cannot_be_preserved';
@@ -19,6 +28,16 @@ function taskReason(row: SourceRecord, projects: Map<string, Project>, links: (s
   if (typeof row.completed !== 'boolean' || !time(row.created_at) || !time(row.modified_at) ||
       time(row.modified_at)! < time(row.created_at)!) return 'invalid_or_missing_task_state_or_timestamps';
   return undefined;
+}
+
+function taskDate(state: ImportState, row: SourceRecord, kind: 'due' | 'start') {
+  const dayField = kind + '_on', timeField = kind + '_at';
+  const day = date(row[dayField]), instant = time(row[timeField]);
+  if (row[dayField] != null && !day) state.report.difference('tasks', row.gid, dayField, 'invalid_date');
+  if (row[timeField] == null) return day;
+  state.report.difference('tasks', row.gid, timeField, !instant ? 'invalid_timestamp' :
+    day ? 'explicit_calendar_date_kept' : 'kept_workspace_calendar_date_without_time');
+  return day ?? (instant ? reminderCalendar(new Date(instant), state.destination.timezone).date : null);
 }
 
 export function planTasks(state: ImportState, rows: SourceRecord[], projects: Map<string, Project>, people: Map<string, Person>) {
@@ -33,9 +52,12 @@ export function planTasks(state: ImportState, rows: SourceRecord[], projects: Ma
     const reason = seen.has(row.gid) ? 'duplicate_resource' : taskReason(row, projects, links);
     seen.add(row.gid);
     report.record('tasks', row.gid, reason);
-    for (const [index, link] of links.entries())
+    const seenLinks = new Set<string | undefined>();
+    for (const [index, link] of links.entries()) {
       report.record('taskProjects', row.gid + ':' + (link ?? 'unknown'),
-        reason ? 'task_not_carried' : index ? 'vector_has_one_project_per_issue' : undefined);
+        reason ? 'task_not_carried' : seenLinks.has(link) ? 'duplicate_placement' : index ? 'vector_has_one_project_per_issue' : undefined);
+      seenLinks.add(link);
+    }
     for (const [index, membership] of list(row, 'memberships').entries()) {
       const section = object(membership)?.section;
       if (section) report.record('sectionPlacements', row.gid + ':' + (gid(section) ?? index + 1),
@@ -62,15 +84,13 @@ export function planTasks(state: ImportState, rows: SourceRecord[], projects: Ma
     const assignee = assigneeId ? people.get(assigneeId)?.id ?? null : null;
     const created = time(row.created_at)!, modified = time(row.modified_at)!;
     const completedAt = row.completed === true ? time(row.completed_at) ?? modified : null;
-    const start = date(row.start_on), due = date(row.due_on);
+    const start = taskDate(state, row, 'start'), due = taskDate(state, row, 'due');
     const datesConsistent = !start || !due || start <= due;
     if (row.assignee && !assignee) report.difference('tasks', row.gid, 'assignee', 'person_not_carried');
     if (row.completed === true && !time(row.completed_at)) report.difference('tasks', row.gid, 'completed_at', 'used_modified_time');
     if (row.completed === false && row.completed_at) report.difference('tasks', row.gid, 'completed_at', 'task_is_currently_incomplete');
-    if (row.start_on && (!start || !datesConsistent)) report.difference('tasks', row.gid, 'start_on', 'invalid_or_after_due_date');
-    if (row.due_on && !due) report.difference('tasks', row.gid, 'due_on', 'invalid_date');
-    if (row.due_at) report.difference('tasks', row.gid, 'due_at', 'vector_due_date_has_no_time_of_day');
-    if (row.start_at) report.difference('tasks', row.gid, 'start_at', 'vector_start_date_has_no_time_of_day');
+    if (!datesConsistent) report.difference('tasks', row.gid, row.start_on ? 'start_on' : 'start_at', 'start_after_due_date');
+    report.missing('tasks', row, 'notes assignee followers stories attachments dependencies tags custom_fields parent memberships projects start_on start_at due_on due_at');
     const status = row.completed ? 'completed' : 'unstarted';
     add(writes, 'issues', 'id,identifier,origin_prefix,sequence_number,team_id,title,description,status_id,priority,assignee_operator_id,project_id,start_date,due_date,completed_at,created_at,updated_at',
       issue, identifier, team.prefix, sequence, team.id, String(row.name), String(row.notes ?? ''), team.statuses[status],

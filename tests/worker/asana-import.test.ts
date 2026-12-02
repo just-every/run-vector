@@ -102,6 +102,8 @@ it('[DATA-019] reviews and atomically moves Asana resource JSONL and API files, 
   // Standard sign-in exercises imported admission after checking that import sent nothing.
   const customer = await signIn('ren.kestrel@example.com');
   const customerIssue = await read<{ id: string; title: string; description: string }>(await request('/api/issues/' + ownerView.identifier, 'GET', undefined, customer));
+  const subscription = await read<{ following: boolean }>(await request('/api/issues/' + ownerView.identifier + '/subscription', 'GET', undefined, customer));
+  expect(subscription.following).toBe(true);
   expect(customerIssue).toMatchObject({ id: ownerView.id, title: original.name, description: original.notes });
   expect((await request('/api' + endpoints.preview, 'POST', files, customer)).status).toBe(403);
   const importedAdmin = await signIn('sofia.kestrel@example.com');

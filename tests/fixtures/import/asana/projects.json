@@ -32,6 +32,9 @@
         }
       ],
       "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
       "privacy_setting": "public_to_workspace",
       "notes": "Delivery notes for Search rollout",
       "created_at": "2026-05-09T14:15:00.000Z",
@@ -72,6 +75,9 @@
         }
       ],
       "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
       "privacy_setting": "public_to_workspace",
       "notes": "Delivery notes for Mobile onboarding",
       "created_at": "2026-05-09T14:15:00.000Z",
@@ -112,6 +118,9 @@
         }
       ],
       "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
       "privacy_setting": "public_to_workspace",
       "notes": "Delivery notes for Support handoff",
       "created_at": "2026-05-09T14:15:00.000Z",
@@ -152,6 +161,9 @@
         }
       ],
       "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
       "privacy_setting": "public_to_workspace",
       "notes": "Delivery notes for Incident readiness",
       "created_at": "2026-05-09T14:15:00.000Z",
@@ -192,6 +204,9 @@
         }
       ],
       "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
       "privacy_setting": "public_to_workspace",
       "notes": "Delivery notes for SDK updates",
       "created_at": "2026-05-09T14:15:00.000Z",
@@ -232,6 +247,9 @@
         }
       ],
       "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
       "privacy_setting": "public_to_workspace",
       "notes": "Delivery notes for Billing controls",
       "created_at": "2026-05-09T14:15:00.000Z",
@@ -272,6 +290,9 @@
         }
       ],
       "archived": true,
+      "completed": true,
+      "default_access_level": "editor",
+      "followers": [],
       "privacy_setting": "public_to_workspace",
       "notes": "Archived after the API clients migrated.\nHistorical work stays linked.",
       "created_at": "2026-05-09T14:15:00.000Z",
@@ -312,6 +333,9 @@
         }
       ],
       "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
       "privacy_setting": "private",
       "notes": "Delivery notes for Strategy draft",
       "created_at": "2026-05-09T14:15:00.000Z",
@@ -321,5 +345,14 @@
       "completed_at": null
     }
   ],
-  "next_page": null
+  "next_page": null,
+  "vector_workspace_editable": [
+    "1209400000000001",
+    "1209400000000002",
+    "1209400000000003",
+    "1209400000000004",
+    "1209400000000005",
+    "1209400000000006",
+    "1209400000000007"
+  ]
 }

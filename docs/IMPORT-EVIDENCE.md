@@ -119,7 +119,12 @@ Named file profiles now use the shared reviewed staged run and reconciliation re
 
 Kestrel Works is a fictional 62-person software company. The checked-in
 fixture follows Asana's task/team JSON Lines export and workspace projects
-and memberships API responses. The rehearsal gzipped the JSON Lines file,
+and memberships API responses. The reviewed fixture includes an independent
+joined roster for 60 people and confirmed workspace edit rights for seven
+projects. The Worker suite checks the counts below using those confirmations.
+It also exercises pending and read-only memberships, compact users without
+emails, restore admission, restricted projects and timed dates across a timezone
+boundary. The original CLI rehearsal at `d946a98c` gzipped the JSON Lines file,
 set up a fresh local Vector workspace, exported a stopped restore point and
 used `pnpm import:asana` through the normal Owner HTTP session.
 
@@ -149,7 +154,7 @@ were withheld, as were project memberships, sections, unsupported history,
 tags and additional project placements. The receipt includes one source ID
 and reason per omitted record, plus field differences and destination defaults.
 
-Local CLI times were 0.681 s to preview, 0.536 s to apply and 0.543 s to
+Original CLI times were 0.681 s to preview, 0.536 s to apply and 0.543 s to
 replay. Replay returned the same receipt ID and body. Native D1 counts
 matched the carried issue, person, team, membership, project, comment, follow,
 attachment and relationship counts. The invitation, notification and webhook

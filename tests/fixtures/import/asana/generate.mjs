@@ -22,7 +22,7 @@ const projects = names.map((name, i) => ({
   ...ref(1209400000000001 + i, 'project', name), workspace,
   team: ref(teams[i === 7 ? 5 : i % 5].gid, 'team', teams[i === 7 ? 5 : i % 5].name),
   owner: compact(people[1 + i]), members: [compact(people[0]), compact(people[1 + i])],
-  archived: i === 6, privacy_setting: i === 7 ? 'private' : 'public_to_workspace',
+  archived: i === 6, completed: i === 6, default_access_level: 'editor', followers: [], privacy_setting: i === 7 ? 'private' : 'public_to_workspace',
   notes: i === 6 ? 'Archived after the API clients migrated.\nHistorical work stays linked.' : 'Delivery notes for ' + name,
   created_at: '2026-05-09T14:15:00.000Z', modified_at: '2026-10-15T12:00:00.000Z',
   start_on: '2026-05-11', due_on: '2026-10-15', completed_at: i === 6 ? '2026-09-30T16:00:00.000Z' : null,
@@ -73,9 +73,14 @@ const secretTask = {
   permalink_url: 'https://app.asana.com/0/' + projects[7].gid + '/' + taskRef(360).gid,
 };
 const membershipRows = people.map((user, i) => ({
-  ...ref(1209900000000001 + i, 'workspace_membership'), user, workspace,
+  ...ref(1209900000000001 + i, 'workspace_membership'), user: compact(user), workspace, is_view_only: false,
   is_active: i !== 60, is_admin: i <= 1, is_guest: i === 61,
 }));
 write('resources.jsonl', [...tasks.slice(0, 20), ...teams, ...tasks.slice(20), secretTask, tasks[4]].map(row => JSON.stringify(row)).join('\n') + '\n');
-write('projects.json', JSON.stringify({ data: projects, next_page: null }, null, 2) + '\n');
-write('memberships.json', JSON.stringify({ data: membershipRows, next_page: null }, null, 2) + '\n');
+write('projects.json', JSON.stringify({ data: projects, next_page: null, vector_workspace_editable: projects.slice(0, 7).map(project => project.gid) }, null, 2) + '\n');
+write('memberships.json', JSON.stringify({ data: membershipRows, next_page: null,
+  // The fixture's independently confirmed company roster, excluding the guest
+  // and former member. Asana's is_active flag alone also includes invitees.
+  vector_confirmed_joined: people.slice(0, 60).map((person, i) => ({
+    membership_gid: membershipRows[i].gid, user_gid: person.gid, email: person.email,
+  })) }, null, 2) + '\n');

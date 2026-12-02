@@ -17,7 +17,8 @@ export function importedFromStatement(db:D1Database,issueId:string) {
     UNION ALL
     SELECT r.id,json_extract(a.next_value_json,'$.sourceId'),json_extract(a.next_value_json,'$.sourceKey'),
       'asana-'||r.source_workspace,'completed'
-    FROM issue_activity a JOIN vector_asana_imports r ON r.id=json_extract(a.next_value_json,'$.runId')
+    FROM issue_activity a JOIN issues i ON i.id=a.issue_id JOIN teams t ON t.id=i.team_id
+    JOIN vector_asana_imports r ON r.workspace_id=t.workspace_id AND r.id=json_extract(a.next_value_json,'$.runId')
     WHERE a.issue_id=?1 AND a.kind='issue.imported' AND NOT EXISTS(SELECT 1 FROM staged)
     LIMIT 1`).bind(issueId);
 }

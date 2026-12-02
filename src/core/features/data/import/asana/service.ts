@@ -22,7 +22,7 @@ function readReceipt(row: Stored, digest: string): Result {
     throw new ImportError(409, 'asana_source_changed', 'This Asana workspace already has an import. Changed files cannot overwrite it.');
   return JSON.parse(row.receipt_json) as Result;
 }
-const planVersion = 'asana-resource-v1';
+const planVersion = 'asana-resource-v2';
 
 async function plan(db: D1Database, actor: ImportActor, input: AsanaInput, effectiveAt: string) {
   const source = await readAsanaFiles(input);
@@ -31,12 +31,12 @@ async function plan(db: D1Database, actor: ImportActor, input: AsanaInput, effec
     const result = readReceipt(existing, source.digest);
     return { replayed: true as const, result, fingerprint: sha256(planVersion + source.digest), effectiveAt: result.appliedAt };
   }
-  const destination = await readDestination(db, actor.workspace);
+  const destination = await readDestination(db, actor.workspace, [...source.joined.values()]);
   const report = reconciliation();
   const state = importState(actor, source.workspace, effectiveAt, destination, report);
-  const people = planPeople(state, source.memberRows);
+  const people = planPeople(state, source.memberRows, source.joined);
   const teams = planTeams(state, source.rows.filter(row => row.resource_type === 'team'), people);
-  const projects = planProjects(state, source.projectRows, people, teams);
+  const projects = planProjects(state, source.projectRows, people, teams, source.editable);
   planTasks(state, source.rows.filter(row => row.resource_type === 'task'), projects, people);
   for (const row of source.rows)
     if (row.resource_type !== 'task' && row.resource_type !== 'team')
@@ -96,6 +96,14 @@ function inserts(db: D1Database, writes: Writes) {
       size += json.length * 6 + 1;
     }
     if (chunk.length) statements.push(db.prepare(sql).bind('[' + chunk.join(',') + ']'));
+    if (table === 'operators') {
+      // A restored installation checks this grant on every sign-in, even after
+      // releasing held effects. Grant only the new identities in this batch.
+      statements.push(db.prepare(`INSERT INTO vector_restore_operator_grants(auth_id,approved_at)
+        SELECT m.auth_id,o.created_at FROM json_each(?) n JOIN operators o ON o.id=n.value
+        JOIN vector_auth_operators m ON m.operator_id=o.id WHERE EXISTS(SELECT 1 FROM vector_restore_status)`)
+        .bind(JSON.stringify(group.rows.map(row => row[0]))));
+    }
   }
   if (written.length !== writes.size) throw Error('Asana import has an unclassified write set');
   if (statements.length > 400)
