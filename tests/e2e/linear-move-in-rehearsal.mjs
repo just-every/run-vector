@@ -104,11 +104,13 @@ const applied = await cli('apply', '--review', paths('issue-review.json'), '--ye
 assert.equal(applied.state, 'completed');
 const report = await cli('report', '--run', applied.id, '--csv', paths('reconciliation.csv'));
 const committed = census(products);
+const snapshots = () => products.map(table => JSON.stringify(db.prepare('SELECT * FROM ' + table + ' ORDER BY rowid').all()));
+const committedRows = snapshots();
 const repeatedRoster = await cli('roster-apply', '--review', paths('roster-review.json'), '--yes');
 const repeatedIssues = await cli('apply', '--review', paths('issue-review.json'), '--yes');
 assert.equal(repeatedRoster.created, 0);
 assert.equal(repeatedIssues.id, applied.id);
-assert.deepEqual(census(products), committed);
+assert.deepEqual(snapshots(), committedRows);
 assert.deepEqual(census(effects), outBefore);
 const carried = table => committed[table] - base[table];
 assert.equal(report.aliasCollisions.length, 0);
@@ -135,6 +137,7 @@ try {
     const issuePath = '/issues/' + identifier;
     const apiIssue = source.api.issues.find(issue => issue.identifier === sourceId);
     const detail = await call(issuePath);
+    assert.equal((await call('/issues/' + sourceId)).identifier, identifier);
     const expected = {
       title: row.Title, description: row.Description, status: row.Status.toLowerCase(),
       priority: row.Priority === 'No priority' ? 'none' : row.Priority.toLowerCase(),

@@ -8,7 +8,7 @@ export async function loadImportReferences(db:D1Database,workspace:string): Prom
   const queries = {
     teams:'SELECT * FROM teams WHERE workspace_id=? ORDER BY name,id',
     statuses:'SELECT s.* FROM workflow_statuses s JOIN teams t ON t.id=s.team_id WHERE t.workspace_id=? ORDER BY s.name,s.id',
-    operators:`SELECT o.*,EXISTS(SELECT 1 FROM vector_auth_operators m JOIN oa_operators a ON a.id=m.auth_id WHERE m.operator_id=o.id AND a.status='active') AS identity_active FROM operators o WHERE workspace_id=? ORDER BY name,id`,
+    operators:`SELECT o.*,EXISTS(SELECT 1 FROM vector_auth_operators m JOIN oa_operators a ON a.id=m.auth_id WHERE m.operator_id=o.id AND a.status='active') AS identity_active FROM main.operators o WHERE workspace_id=? ORDER BY name,id`,
     projects:'SELECT * FROM projects WHERE workspace_id=? ORDER BY name,id',
     cycles:'SELECT c.* FROM cycles c JOIN teams t ON t.id=c.team_id WHERE t.workspace_id=? ORDER BY c.name,c.id',
     labels:'SELECT * FROM labels WHERE workspace_id=? ORDER BY name,id',

@@ -4870,7 +4870,7 @@
       "executable": false
     },
     "src/core/features/data/import/linear-roster.ts": {
-      "sha256": "74f7a768bf57889f1aa38d25ff83a36df0038781044029cbbe53d56b5fe3f661",
+      "sha256": "2a864649493228969c9a3924f2a388b6c00be797df079edb86bc3378b0667216",
       "executable": false
     },
     "src/core/features/data/import/linear-subscribers.ts": {
@@ -4918,7 +4918,7 @@
       "executable": false
     },
     "src/core/features/data/import/references.ts": {
-      "sha256": "b8c70ada446e9fb5e4e4fb48574483e58e5a1d838a74a3712defd79fdf85b9ab",
+      "sha256": "b89f489354576b09ed1d5ae958e53a928fd50919827669c7c1b3fad2d0481b60",
       "executable": false
     },
     "src/core/features/data/import/related.ts": {
@@ -9058,7 +9058,7 @@
       "executable": false
     },
     "tests/e2e/linear-move-in-rehearsal.mjs": {
-      "sha256": "a198aa8b7267ef9a3ee7a44c464025c39a8924feeb1501737d05252f52e53c4b",
+      "sha256": "c7e3ad8957ea90168dc65c43a8f915cfa7019a357bcd3befae001f901c83c540",
       "executable": false
     },
     "tests/e2e/local-d1-read.mjs": {
@@ -9354,7 +9354,7 @@
       "executable": false
     },
     "tests/fixtures/import/linear/README.md": {
-      "sha256": "643b732d08996180fa6082beb9b3ec16d7c42a55975cbe4bf927dac012a89430",
+      "sha256": "000d7c2493ee0e54cc4012bbb29ec91fb79638a65074f3dc529827e258ff1da6",
       "executable": false
     },
     "tests/fixtures/import/linear/workspace.csv": {

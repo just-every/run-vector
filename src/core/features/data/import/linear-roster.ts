@@ -63,7 +63,7 @@ export async function moveLinearRoster(db: D1Database, actor: string, file: Rost
       WHERE o.workspace_id=? AND lower(o.email) IN (SELECT value FROM json_each(?))`).bind(ctx.workspace, JSON.stringify([...emails])),
     ctx.db.prepare('SELECT email FROM oa_operators WHERE email IN (SELECT value FROM json_each(?))').bind(JSON.stringify([...emails])),
   ]);
-  const authEmails = new Set(authAccounts.results.map(row => String(row.email)));
+  const authEmails = new Set((authAccounts.results as { email: string }[]).map(row => row.email));
   const existing = operators.results as Operator[];
   const byId = new Map(existing.map(row => [row.id, row]));
   const byEmail = new Map(existing.map(row => [row.email.toLowerCase(), row]));
@@ -104,7 +104,9 @@ export async function moveLinearRoster(db: D1Database, actor: string, file: Rost
       inserts.push(ctx.db.prepare(`INSERT INTO operators(id,workspace_id,name,email,role,created_at,updated_at,removed_at,suspended_at,suspended_by)
         SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM oa_operators WHERE email=?)`)
         .bind(id, ctx.workspace, person.name, person.email, role, person.createdAt, ctx.at, suspendedAt, suspendedAt, suspendedAt ? actor : null, person.email));
-      inserts.push(guard(ctx.db, 'EXISTS(SELECT 1 FROM vector_auth_operators WHERE operator_id=?)', id));
+      inserts.push(guard(ctx.db, `EXISTS(SELECT 1 FROM main.operators o JOIN vector_auth_operators m ON m.operator_id=o.id JOIN oa_operators a ON a.id=m.auth_id
+        WHERE o.id=? AND o.workspace_id=? AND o.email=? AND o.name=? AND o.role=? AND (o.removed_at IS NULL)=? AND a.status=?)`,
+        id, ctx.workspace, person.email, person.name, role, Number(person.active), person.active ? 'active' : 'inactive'));
     }
 
     reviewedIdentities.push(current?.id ?? id);
