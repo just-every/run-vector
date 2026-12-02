@@ -2754,7 +2754,7 @@
       "executable": false
     },
     "scripts/data/import-asana.mjs": {
-      "sha256": "e269272d664f54306122d1747a4ef91c4450a71ab41ce959f21c9c8e49203064",
+      "sha256": "b4ee793e496835471c2d19f55c4b23e35e662b8185f03aec336d458030a25381",
       "executable": false
     },
     "scripts/data/import-issues.mjs": {
@@ -7234,7 +7234,7 @@
       "executable": false
     },
     "src/core/features/roles/settings-doors.ts": {
-      "sha256": "522f05625cfa0f6e3e9e91ac57b9bce77564e4bfe922eb83858df4ecb188e489",
+      "sha256": "debe39c81b9fba454e31a6e2958d598f453fb3476ec280f369efd4a552f4fe75",
       "executable": false
     },
     "src/core/features/roles/visibility-database.ts": {
