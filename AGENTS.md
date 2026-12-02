@@ -6,13 +6,15 @@ From this checkout, run `rer dev`. It installs and sets up a fresh checkout auto
 
 ## Run it locally
 
-Use Node 22.20.0 and the published `rer` command. `rer install` provisions the pinned pnpm automatically. From this checkout:
+Use the Node and rer pins in `package.json`. `rer install` provisions the pinned pnpm automatically. To choose the local owner before starting Vector, run these commands from this checkout:
 
 ```sh
 rer install
 rer setup --owner-email owner@example.test --non-interactive
 rer dev
 ```
+
+For a rer pin update, use `rer pnpm add -D -E @runeditrun/rer@VERSION`. Then use `rer refresh-base --ref BASE_COMMIT --copy vendor/base/agent-door`, where `BASE_COMMIT` is the full commit behind `rer-vVERSION` in Base. Include any additional recorded copies the command requests.
 
 Dev prints its health-ready URL, `RER_SIGNED_IN` (the owner) and `RER_OPEN`. Open `RER_OPEN` on this computer to enter as the owner; finish the first workspace review at `/setup`. The link carries this checkout's private dev key in its fragment. Never share it; reset removes the key and invalidates earlier dev browser sessions. Local titles and the app name carry a Dev suffix. Development has no toolbar or captured-mail UI. After opening the owner link, `rer dev --as teammate` in that same browser selects a second member of the same workspace, a Member (ROLE-001), and `--as signed-out` selects no session. Legacy `--login` uses the same automatic owner entry. `rer preview` serves production output and prints its ready address without captured-mail sign-in. Scripts can use `rer dev --json` or the key header. Dev sessions and their API tokens require the checkout key and are excluded from archives; `--login` no longer creates production-style credentials. Use a configured production sign-in for an external client. Stop development before resetting or restoring. Use `rer verify` for build/artifact and contract boundaries; Vector CI runs the test suites through `pnpm verify:ci`. Use `rer reset --yes` for a confirmed local reset, and `rer export --output exports/vector.jsonl` / `rer import --input exports/vector.jsonl --yes` for local archives. Deploy only when requested with `rer deploy --environment production`; with `MAIL_PROVIDER=none`, the hosted owner uses `rer signin` from the deploying checkout with its Cloudflare credentials. `rer describe` lists the remaining commands.
 

@@ -2,9 +2,10 @@
 
 ## 0.5.2 — 2026-12-02
 
-- **The company's name in the signed-in app.** The sidebar and narrow-bar wordmarks, every page's browser title, the Business link name and the sign-in page now read the name `rer setup` saves in `src/branding.json`, which sign-in already used. Before, `src/ext/config.ts` held its own `Vector`, so a company set up with its own name still saw Vector on every signed-in screen. A long name wraps in the sidebar and fits the narrow bar at 390 px; dev and demo keep their suffix. The sign-in page's credit still says Powered by Vector.
-- **Agent connection before a company is linked.** A Business token is refused until a signed policy binds the Business, as rer 0.2.153 and later check (agent-door copy refreshed to Base 44603ff0).
-- No migrations; pinned rer moves from 0.2.134 to 0.2.160.
+- **The company's name in the signed-in app.** The sidebar and narrow-bar wordmarks, browser titles and sign-in page use the name `rer setup` saves in `src/branding.json`. A long name wraps in the sidebar and fits the narrow bar at 390 px. The sign-in page still credits Vector.
+- **Faster first local start.** The first `rer dev` compiles the development app directly. A production bundle is built when needed for preview or deployment.
+- **Agent connections and relay mail.** Updated Base adapters support managed relay configuration and require signed policy before accepting a connected issuer's agent tokens.
+- No new migrations. The pinned rer moves from 0.2.134 to 0.2.175.
 
 ## 0.5.1 — 2026-11-30
 

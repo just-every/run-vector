@@ -134,7 +134,7 @@ root, inspect the live queue with
 `node node_modules/@runeditrun/rer/modules/job-queue/cli.mjs status`).
 
 For the real owner mailbox, `setup` can prompt instead of receiving
-`--owner-email` on the command line. Setup builds the app, applies local
+`--owner-email` on the command line. Setup applies local
 migrations, prepares the first owner and stops its temporary app before it exits. Existing owner data and private
 settings are preserved on a repeated setup.
 

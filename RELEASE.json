@@ -6,6 +6,6 @@
   "extensionPointChanges": [],
   "migrations": [],
   "breaking": false,
-  "agentUpdateInstructions": "Pull v0.5.2 and pnpm install --frozen-lockfile; there are no new migrations, and the pinned @runeditrun/rer moves from 0.2.134 to 0.2.160. Set the company's name with rer setup (it writes src/branding.json); do not edit the shell or src/ext/config.ts for it. Deploy with rer deploy and the same environment and custody files as before.",
-  "publicReleaseNotes": "Vector 0.5.2 shows the company's own name across the signed-in app. The sidebar and narrow-bar wordmarks, the browser titles, the Business link and the sign-in page read the name rer setup saves in src/branding.json, so a company set up with its own name no longer sees Vector on every screen; a long name wraps and fits at 390 px. The agent connection refuses a Business token until a signed policy binds the Business. The pinned rer moves to 0.2.160. There are no new migrations."
+  "agentUpdateInstructions": "Pull v0.5.2 and run rer install to pick up rer 0.2.175. Set the company's name with rer setup, which writes src/branding.json. Deploy with rer deploy and the same environment and custody files as before. There are no new migrations.",
+  "publicReleaseNotes": "Vector 0.5.2 shows the company's own name across the signed-in app. The first rer dev compiles the development app directly and keeps the existing migration history. The release takes rer 0.2.175 and refreshes the Base agent door and managed mail adapters."
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, cp, mkdir, readFile, rm, writeFile, access } from 'node:fs/promises';
+import { mkdtemp, cp, mkdir, readFile, rm, writeFile, access, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseContract } from '../../src/base/seed-contract.mjs';
@@ -87,6 +87,9 @@ test('legacy local data refuses setup and automatic development before private s
  try {
   const cloned=spawnSync('git',['clone','--quiet','--shared',process.cwd(),root],{encoding:'utf8'});
   assert.equal(cloned.status,0,cloned.stderr);
+  // This fixture represents an installed checkout with retained local data.
+  await cp(resolve('pnpm-lock.yaml'),join(root,'pnpm-lock.yaml'),{preserveTimestamps:true});
+  await symlink(resolve('node_modules'),join(root,'node_modules'),'dir');
   for(const file of ['state.mjs','local.mjs'])await cp(resolve('scripts/installer',file),join(root,'scripts/installer',file));
   const retained=join(root,'.wrangler/vector-dev/retained');
   await mkdir(join(root,'.wrangler/vector-dev'),{recursive:true});

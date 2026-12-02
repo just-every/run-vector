@@ -12,7 +12,7 @@ Run from the project root, or use `--cwd PATH`. Every new verb accepts `--help`,
 | Required verb | Additional flags | Successful end state |
 | --- | --- | --- |
 | `install` | `--no-queue` | Frozen dependency installation using the pinned pnpm and lockfile; no app setup, global tool changes or deployment. |
-| `setup` | `--owner-email EMAIL`, `--owner-name NAME`, `--port P`, `--host HOST`, `--answers FILE`, `--door`, `--no-queue` | Manifest answers validated; real build, all local migrations, private settings and first owner prepared; temporary app stopped before exit. `--door` sets a fresh checkout up at its front-door origin `http://NAME.localhost:PORT` once `rer door enable` has run. |
+| `setup` | `--owner-email EMAIL`, `--owner-name NAME`, `--port P`, `--host HOST`, `--answers FILE`, `--door`, `--no-queue` | Validates manifest answers, applies pending local migrations and prepares private settings and the first owner. Stops the temporary development app before exit. `--door` sets a fresh checkout up at its front-door origin `http://NAME.localhost:PORT` once `rer door enable` has run. |
 | `dev` | `--port P`, `--host HOST`, `--idle-timeout SECONDS`, `--stop`, `--as PERSONA`, `--login`, `--door`, `--direct`, `--no-queue` | Managed foreground development server with assets/HMR, health-gated readiness and the project's declared Cron Triggers run locally on their schedule (`commandAdapter` option `scheduled: false` turns that off). The Cron Triggers are read from every file the deployed-Worker check reads: `devIdentity.deployConfig` when declared, else `wrangler.jsonc`, `wrangler.json`, `wrangler.toml` (unless `generatedOutputs` lists it) and deploy templates such as `deploy/wrangler.template.toml`. Two of those files that both declare `triggers.crons` must declare the same ones, or the command refuses with one line naming both files and their crons. A seed declaring `devIdentity` opens signed in as the owner `rer setup` claimed; `--as` starts as another declared persona or `signed-out`, and legacy `--login` uses the same automatic sign-in. A checkout whose saved origin is a front-door origin serves on `127.0.0.1` behind the machine's door; `--door` moves a direct checkout there and `--direct` moves it back, rewriting only the saved origin; `--port` and `--host` always serve directly. |
 | `preview` | `--port P`, `--host HOST`, `--idle-timeout SECONDS`, `--stop`, `--no-queue` | Managed foreground fixed production output, actual health readiness, same owner and canonical durable state, and the same local Cron Triggers as `dev` (the seed's `preview` target receives `scheduled: true` and must start its runtime with Miniflare's trigger handler, `unsafeTriggerHandlers`, which the shared `previewTarget` does). |
 | `build` | `--site`, `--no-queue` | With `--site`, the static run site (see Installed homepage and run site) written to the declared folder, checked and named in the output; a seed without a declared run site refuses with exit 4 before any effect. Otherwise: real production Worker/assets built with private local settings excluded, then restored exactly. A `devIdentity` seed's build fails with exit 4, naming the file, when its output contains the dev layer's marker. |
@@ -80,7 +80,7 @@ Release keeps 0 success, 1 BLOCKED receipt, 2 failed argument/source/artifact va
 ## Local sign-in and state
 
 Local dev uses automatic `RER_OPEN` sign-in; the legacy `--login` flag uses the
-same flow. Setup builds and migrates, briefly starts the app, claims its first
+same flow. Setup applies migrations, briefly starts the development app, claims its first
 owner using the private setup token and then stops. Existing owners, data and
 private settings survive repeat setup. No captured-mail UI or sign-in messages
 participate in this lifecycle. Local operator tooling can obtain a native owner
@@ -263,7 +263,7 @@ D1/R2/KV/DO. Verify application health before ready; preview prints no captured-
 
 Heavy install/build/verify targets, directly documented browser suites and
 indirect/generated scripts use the exported dependency-free Base job queue module.
-Setup uses the shared RER installer lifecycle for build, migrations and a
+Setup uses the shared RER installer lifecycle for migrations and a
 bounded temporary runtime. Dev/preview queue finite preparation; managed serving uses the server
 cap and never outlives a released job as its descendant. Deploy queues local
 build/validation including zero-provider dry run; release queues expensive steps

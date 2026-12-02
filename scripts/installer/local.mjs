@@ -13,7 +13,9 @@ import { guardLocalState } from './state.mjs';
 import { recordDevelopmentOrigin } from '../development-origin.mjs';
 export const hooks = {
  features, node: '22.20.0', guard: guardLocalState, secrets: settings,
- build: ['pnpm', ['run', 'build:source']], migrate,
+ // Setup proves the owner through Vite, which compiles its own modules.
+ build: ({ verb }) => verb === 'setup' ? false : ['pnpm', ['run', 'build:source']],
+ migrate,
  // Local setup uses the dev entry for owner proof and automatic entry.
  start: developmentTarget,
  prepare: async context => { await guardLocalState(context); context.devKey ??= await ensureDevKey(context.root); context.store.addSecrets?.([context.devKey]); },

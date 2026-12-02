@@ -377,9 +377,9 @@
     {
       "path": "scripts/delivery/base/mail.mjs",
       "originPath": "modules/delivery-producer/mail.mjs",
-      "revision": "e881e6f66ce7cd737d17dbeb945995aab83c30d8",
+      "revision": "57d1cef88ce57a540d2ae662c86b6a2292537ceb",
       "files": {
-        "scripts/delivery/base/mail.mjs": "fbe18b3678e88db8f98d760d72d39f4a94552c4685e3b8ce27e15d761ed6a981"
+        "scripts/delivery/base/mail.mjs": "5b7b069f1316e2251e5be02adc73d17a07a01f2c7e44f21b7efaad8d9dd06fd4"
       },
       "modes": {
         "scripts/delivery/base/mail.mjs": "100644"
@@ -1381,7 +1381,7 @@
     {
       "path": "vendor/base/agent-door",
       "originPath": "modules/agent-door",
-      "revision": "44603ff00a296d4484dc083b9491eb6c3fc91873",
+      "revision": "57d1cef88ce57a540d2ae662c86b6a2292537ceb",
       "files": {
         "vendor/base/agent-door/admission.ts": "c67ee28a1ae61b963619ffc64807baaa37b618aec41d6a2d90f1852f5beebf9e",
         "vendor/base/agent-door/ADOPTING.md": "80b27ced9223b7d6b6dbd259fb7d50494f3dc7376540d7eeccc25977977686d5",
@@ -4393,7 +4393,7 @@
     {
       "path": "vendor/base/mail/src/adapters",
       "originPath": "modules/mail/src/adapters",
-      "revision": "e881e6f66ce7cd737d17dbeb945995aab83c30d8",
+      "revision": "57d1cef88ce57a540d2ae662c86b6a2292537ceb",
       "files": {
         "vendor/base/mail/src/adapters/cloudflare/headers.mjs": "6bee46c1edb6228b9d3df8b26ca1acbb163c36d94ecbd8e28ace1a6811095f23",
         "vendor/base/mail/src/adapters/cloudflare/index.mjs": "377e4a322ac7803a1c56986ac909c35c1328896cff07c0610abbad5e8f8c3f86",
@@ -4409,6 +4409,7 @@
         "vendor/base/mail/src/adapters/rer/contract.mjs": "b5daebf8e3b3e0a8cb9482d93af021db74e5202d75d1d414a98259841fa35ac3",
         "vendor/base/mail/src/adapters/rer/index.mjs": "bbf0d393bc9a5488595cc6f50854e3e7a90fe7272c4ba80721239913ca8be5c7",
         "vendor/base/mail/src/adapters/rer/list-headers.mjs": "2ee80e4fa4e9185efebc5ce02fca2f777dfce7b423f31d6a1ede5a19f411195b",
+        "vendor/base/mail/src/adapters/rer/owner.mjs": "2bc6966d74ea883f7b5f42616e8ec932f4166b1367d4c778e93b14b47dcfe6de",
         "vendor/base/mail/src/adapters/resend/index.mjs": "03d292468577cb51b012b2c71c13654cd7b0af82c240ec124921ee88e05639dc",
         "vendor/base/mail/src/adapters/resend/README.md": "07487907a351cde380774bed9b1f7b8d387f55f19be02990a521e25bdb09d468",
         "vendor/base/mail/src/adapters/resend/response.mjs": "a0f26cafacdae8c6b8070a9ddeb7c1a68a67b47310d27932e59f425450b4b650",
@@ -4433,6 +4434,7 @@
         "vendor/base/mail/src/adapters/rer/contract.mjs": "100644",
         "vendor/base/mail/src/adapters/rer/index.mjs": "100644",
         "vendor/base/mail/src/adapters/rer/list-headers.mjs": "100644",
+        "vendor/base/mail/src/adapters/rer/owner.mjs": "100644",
         "vendor/base/mail/src/adapters/resend/index.mjs": "100644",
         "vendor/base/mail/src/adapters/resend/README.md": "100644",
         "vendor/base/mail/src/adapters/resend/response.mjs": "100644",
@@ -4457,6 +4459,7 @@
         "modules/mail/src/adapters/rer/contract.mjs",
         "modules/mail/src/adapters/rer/index.mjs",
         "modules/mail/src/adapters/rer/list-headers.mjs",
+        "modules/mail/src/adapters/rer/owner.mjs",
         "modules/mail/src/adapters/resend/README.md",
         "modules/mail/src/adapters/resend/index.mjs",
         "modules/mail/src/adapters/resend/response.mjs",
