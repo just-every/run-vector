@@ -157,9 +157,12 @@ export async function bootstrapWorkspace(
           workspaceId,
         ),
     ),
-    db.prepare(`INSERT INTO vector_http_bootstrap(id,snapshot)
-      SELECT 1,snapshot FROM vector_http_bootstrap_current WHERE ${ownClaim}
-      ON CONFLICT(id) DO NOTHING`).bind(workspaceId),
     ...(company ? companyBootstrapWrites(db, company, workspaceId, ownerId, at, ownClaim) : []),
+    db.prepare(`INSERT INTO vector_http_bootstrap(id,snapshot,projects_snapshot,company_setup_audit_id)
+      SELECT 1,bootstrap.snapshot,projects.snapshot,
+        (SELECT id FROM audit_records WHERE workspace_id=? AND action='workspace.company_setup')
+      FROM vector_http_bootstrap_current bootstrap CROSS JOIN vector_http_bootstrap_projects_current projects
+      WHERE ${ownClaim}
+      ON CONFLICT(id) DO NOTHING`).bind(workspaceId, workspaceId),
   ]);
 }
