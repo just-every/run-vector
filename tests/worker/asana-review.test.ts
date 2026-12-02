@@ -2,6 +2,8 @@ import { env } from 'cloudflare:workers';
 import { Buffer } from 'node:buffer';
 import { reset } from 'cloudflare:test';
 import { beforeEach, expect, it } from 'vitest';
+import { MutationAccessError, mutationDatabase } from '../../src/core/features/auth/mutation-database';
+import { previewAsana, applyAsana } from '../../src/core/features/data/import/asana/service';
 import { importedFromStatement } from '../../src/core/features/data/import/issue-source';
 import { readDestination } from '../../src/core/features/data/import/asana/catalogue';
 import { setupImport } from './data-import-fixture';
@@ -123,4 +125,18 @@ it('[DATA-019] refuses inconsistent source workspaces and keeps native issue pro
   await env.DB.prepare("INSERT INTO issue_activity(id,issue_id,kind,next_value_json,created_at,updated_at) VALUES('history',?,'issue.imported',?,'2026-01-01','2026-01-01')")
     .bind(issue.id, JSON.stringify({ sourceId: '9400', runId: 'other-run' })).run();
   expect(await importedFromStatement(env.DB, issue.id).first()).toBeNull();
+});
+
+it('[DATA-019] requires the admitted session to stay active when reading a stored receipt', async () => {
+  const f = await setupImport();
+  await publish(f, asanaFiles);
+  const fence = await env.DB.prepare(`SELECT s.id AS sessionId,s.operator_version AS operatorVersion
+    FROM oa_sessions s JOIN vector_auth_operators m ON m.auth_id=s.operator_id WHERE m.operator_id=?`)
+    .bind(f.owner).first<{ sessionId: string; operatorVersion: number }>();
+  const workspace = (await env.DB.prepare('SELECT workspace_id FROM operators WHERE id=?').bind(f.owner).first<string>('workspace_id'))!;
+  const actor = { workspace, id: f.owner, fence: fence! };
+  const admitted = mutationDatabase(env.DB, actor.id, actor.fence);
+  await env.DB.prepare('UPDATE oa_sessions SET revoked_at=1 WHERE id=?').bind(actor.fence.sessionId).run();
+  await expect.soft(previewAsana(admitted, actor, asanaFiles)).rejects.toBeInstanceOf(MutationAccessError);
+  await expect(applyAsana(admitted, actor, asanaFiles, '0'.repeat(64), '2026-01-01T00:00:00Z', true)).rejects.toBeInstanceOf(MutationAccessError);
 });

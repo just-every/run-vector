@@ -13,9 +13,14 @@ import { planTasks } from './tasks';
 type Result = Receipt & { id: string; sourceWorkspace: string; appliedAt: string };
 type Stored = { file_digest: string; receipt_json: string };
 
-function retained(db: D1Database, actor: ImportActor, sourceWorkspace: string) {
-  return db.prepare('SELECT file_digest, receipt_json FROM vector_asana_imports WHERE workspace_id=? AND source_workspace=?')
-    .bind(actor.workspace, sourceWorkspace).first<Stored>();
+async function retained(db: D1Database, actor: ImportActor, sourceWorkspace: string) {
+  // A replay has no later write. Bind the receipt read to the request's
+  // live session and Owner authority in the same snapshot as the result.
+  const [receipt] = await db.batch<Stored>([
+    db.prepare('SELECT file_digest, receipt_json FROM vector_asana_imports WHERE workspace_id=? AND source_workspace=?')
+      .bind(actor.workspace, sourceWorkspace),
+  ]);
+  return receipt.results[0];
 }
 function readReceipt(row: Stored, digest: string): Result {
   if (row.file_digest !== digest)

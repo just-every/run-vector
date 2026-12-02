@@ -4830,7 +4830,7 @@
       "executable": false
     },
     "src/core/features/data/import/asana/service.ts": {
-      "sha256": "a11b294663a0e972877b0f8c361c87f1ca5756e6dae6f8a68759371ffff494a7",
+      "sha256": "f43249ea44c2e165cd61d8b34d3b5915eb18e89a26059b9a1c82a1e845acd264",
       "executable": false
     },
     "src/core/features/data/import/asana/source.ts": {
@@ -9502,7 +9502,7 @@
       "executable": false
     },
     "tests/worker/asana-review.test.ts": {
-      "sha256": "75e290d827fa6b1dfd69657191791ca5785093552e132546f3c013c48a27f3af",
+      "sha256": "42409a74bff5623c893eac2ec567d7231cc763fff32b97691d7aa749db6057b1",
       "executable": false
     },
     "tests/worker/audit-archive.ts": {
