@@ -1,4 +1,5 @@
 import { createUlid } from "../../shared/ids";
+import { companyBootstrapWrites, companyContent, pendingCompanyProjects } from "../first-run/company";
 import {
   bootstrapConfig,
   BootstrapConfigurationError,
@@ -20,6 +21,7 @@ export async function bootstrapWorkspace(
   db: D1Database,
   env: BootstrapEnvironment,
   now = new Date(),
+  preparedCompany = Boolean(companyContent),
 ) {
   const config = bootstrapConfig(env);
   const existing = await db
@@ -77,6 +79,7 @@ export async function bootstrapWorkspace(
     ownerId = createUlid(now),
     teamId = createUlid(now);
   const at = now.toISOString();
+  const company = preparedCompany ? await pendingCompanyProjects(db) : null;
   const ownClaim =
     "EXISTS(SELECT 1 FROM workspace_bootstrap WHERE id=1 AND workspace_id=?)";
   await db.batch([
@@ -157,5 +160,6 @@ export async function bootstrapWorkspace(
     db.prepare(`INSERT INTO vector_http_bootstrap(id,snapshot)
       SELECT 1,snapshot FROM vector_http_bootstrap_current WHERE ${ownClaim}
       ON CONFLICT(id) DO NOTHING`).bind(workspaceId),
+    ...(company ? companyBootstrapWrites(db, company, workspaceId, ownerId, at, ownClaim) : []),
   ]);
 }
