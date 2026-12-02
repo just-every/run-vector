@@ -114,3 +114,53 @@ actual workflow statuses. Release, tag and deployment wait for owner review.
 ## Plane, Huly and Shortcut (DATA-015)
 
 Named file profiles now use the shared reviewed staged run and reconciliation report. [Plane CSV](PLANE-CSV.md), [Huly JSON](HULY-JSON.md) and [Shortcut CSV](SHORTCUT-CSV.md) document exact supported fields and omissions against primary export sources. Each two-issue synthetic fixture is exercised by `tests/worker/plane-huly-shortcut-import.test.ts`, including review acknowledgement, mapped fields, source-to-native counts, replay and whole-run rollback. `tests/e2e/data-staged-cli.mjs` exercises the Plane fixture through terminal preview/apply/report/rollback. `tests/e2e/data-profile-journey.mjs` exercises Huly JSON review, staged apply and reconciliation at 1440 and 390. No real owner export, live API, attachment-byte or hosted source acceptance is claimed. Base copies and the import-kit door are unchanged in this round.
+
+## Asana resource export and workspace API files
+
+Kestrel Works is a fictional 62-person software company. The checked-in
+fixture follows Asana's task/team JSON Lines export and workspace projects
+and memberships API responses. The rehearsal gzipped the JSON Lines file,
+set up a fresh local Vector workspace, exported a stopped restore point and
+used `pnpm import:asana` through the normal Owner HTTP session.
+
+| Entity | In | Carried | Reported not carried |
+| --- | ---: | ---: | ---: |
+| Workspace people | 62 | 60 | 2 |
+| Teams | 6 | 5 | 1 |
+| Team memberships | 66 | 55 | 11 |
+| Projects | 8 | 7 | 1 |
+| Project memberships | 16 | 0 | 16 |
+| Tasks | 362 | 360 | 2 |
+| Task-to-project placements | 364 | 360 | 4 |
+| Section placements | 363 | 0 | 363 |
+| Task follows | 75 | 73 | 2 |
+| Comments | 120 | 120 | 0 |
+| System stories | 1 | 0 | 1 |
+| Attachment records | 1 | 0 | 1 |
+| Task tags | 1 | 0 | 1 |
+| Task dependencies | 3 | 1 | 2 |
+| Parent links | 1 | 1 | 0 |
+
+One person was the already-active installation Owner. The two omitted task
+rows were a private task and a duplicate of a carried GID. The three
+dependency records include a reference to an absent task and the same
+reference on the duplicate row. Attachment bytes and private project access
+were withheld, as were project memberships, sections, unsupported history,
+tags and additional project placements. The receipt includes one source ID
+and reason per omitted record, plus field differences and destination defaults.
+
+Local CLI times were 0.681 s to preview, 0.536 s to apply and 0.543 s to
+replay. Replay returned the same receipt ID and body. Native D1 counts
+matched the carried issue, person, team, membership, project, comment, follow,
+attachment and relationship counts. The invitation, notification and webhook
+ledgers recorded zero effects from import.
+
+Task GIDs `1209500000000001` through `1209500000000005` were checked in
+headless Chromium in separate Owner and imported Member sessions. Native
+issue reads matched source title, notes, assignee, first project, creation
+and update instants, supported dates, and completion. The rendered pages
+showed the source aliases. The imported Member already had the Unfollow
+control on the issue they followed in Asana. The Worker test also verifies
+the archived project, the original author and timestamp on a comment, the
+missing dependency, authorization and omission review. No Asana account or
+hosted installation participated in the rehearsal.

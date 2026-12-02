@@ -1,3 +1,5 @@
+import { asanaFiles } from './asana-fixture';
+import { asanaInput, asanaApply } from '../../src/core/features/data/import/asana/source';
 import {hierarchySchema} from "../../src/core/features/sub-teams/hierarchy";
 import {generateReleaseNotes,editReleaseNotes} from '../../src/core/features/releases/notes/schema';
 import {templateInputSchema as issueTemplateInputSchema} from '../../src/core/features/issue-templates/schema';
@@ -264,6 +266,11 @@ export async function prepareViewerCensus(w:Workspace,seed:{issue:any;comment:an
   native('DELETE','/settings/oauth-apps/grants/:id',undefined,{id:oauthGrant.grant_id});
   native('POST','/oauth/consent',{request:oauthRequest,decision:'approve'});
   native('POST','/settings/integrations/tokens',{name:'synthetic-vector-31074',scopes:['issues:read']});native('DELETE','/settings/integrations/tokens/:id',undefined,{id:personalToken.credential.id});native('ALL','/portability/*',{}, {},'/portability/exports');
+  const asanaReview = await call(owner, '/data/import/asana/preview', 'POST', asanaFiles);
+  native('POST','/data/import/asana/preview',asanaInput.parse(asanaFiles));
+  native('POST','/data/import/asana/apply',asanaApply.parse({
+    ...asanaFiles, fingerprint: asanaReview.fingerprint, effectiveAt: asanaReview.effectiveAt, acknowledgeOmissions: true,
+  }));
   native('POST','/data/import/preview',importInput);native('POST','/data/import/apply',applyBody);native('POST','/data/import/runs/:id/resume',{}, {id:run.id});native('POST','/data/import/runs/:id/rollback',{confirmed:true},{id:run.id});native('POST','/data/erasure/preview',subject);native('POST','/data/erasure',{subject,confirmation:erasure.confirmation});
   const roadmap=await call(member,'/roadmap');
   const roadmapProject=roadmap.projects.find((row:any)=>row.id===project.id);

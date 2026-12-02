@@ -7,6 +7,8 @@ Preview reads it once and
 reports every error and omission; apply then publishes the run in staged
 batches. Each batch publishes all its issues and relationships or none.
 
+The terminal also accepts Asana’s resource export with project and workspace membership API files. [Asana move-in](ASANA-IMPORT.md)
+
 ## Measured run limits
 
 The limits come from measurement on the local Workers/D1 runtime
@@ -156,7 +158,7 @@ Vector has no issue archive state, and importing it does not invent one.
 
 Unsupported columns remain in the exact originals. This file does not provide
 private file bytes or full comments and memberships. Vector does not fetch URLs,
-create operators from assignee names, call Linear, or offer an Asana importer.
+create operators from assignee names or call Linear.
 A deterministic generator (`tests/fixtures/import/linear/generate.mjs`) that
 follows the documented columns produces the 2,000-issue file the tests move in.
 No owner export has been supplied; this is not a verified real-export claim.

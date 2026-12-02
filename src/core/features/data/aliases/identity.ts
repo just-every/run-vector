@@ -4,6 +4,11 @@ export function aliasKey(value:string):string|null {
  if(/^[A-Z][A-Z0-9_]{0,99}-[1-9][0-9]*$/i.test(text))return text.toUpperCase();
  let url:URL;try{url=new URL(text);}catch{return null;}
  if(url.protocol!=='https:'||url.username||url.password||url.port)return null;
+ if(url.hostname==='app.asana.com'){
+  const task=url.pathname.match(/^\/0\/(?:[0-9]+|my_tasks)\/([1-9][0-9]{0,39})\/?$/)
+   ??url.pathname.match(/^\/1\/[0-9]+\/(?:project\/[0-9]+\/)?task\/([1-9][0-9]{0,39})\/?$/);
+  return task?'ASANA-'+task[1]:null;
+ }
  const github=url.hostname==='github.com'?url.pathname.match(/^\/([A-Z0-9_.-]+)\/([A-Z0-9_.-]+)\/issues\/([1-9][0-9]*)(?:\/|$)/i):null;
  if(github)return 'https://github.com/'+github[1].toLowerCase()+'/'+github[2].toLowerCase()+'/issues/'+github[3];
  const match=url.hostname==='linear.app'?url.pathname.match(/^\/[^/]+\/issue\/([A-Z][A-Z0-9_]{0,99}-[1-9][0-9]*)(?:\/|$)/i)

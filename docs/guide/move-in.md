@@ -2,6 +2,8 @@
 
 Bring issues across from another tracker in a CSV or JSON file, from Linear's issue export, or from Jira Cloud's supported All Fields CSV profile. Vector shows you what it will create before it creates anything, and you can undo an import afterwards.
 
+For Asana, the Owner can use the terminal to move active people and work from [Asana resource export and API files](../ASANA-IMPORT.md).
+
 ## Before you start
 
 - Create the teams, statuses, people, projects, cycles and labels your issues need. Vector matches them by exact name (people by email or name) and never creates them from the file.
