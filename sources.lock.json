@@ -10214,7 +10214,7 @@
       "executable": false
     },
     "tests/worker/slack-thread-upgrade.ts": {
-      "sha256": "331425c7d5b42311bb804e5d6c7a4eec7bf13845bc1dc74ab65bdb9f52f81eca",
+      "sha256": "4eef5fd87e3829db0384104f180864504c5387d2fa527494b26936a04dd9b418",
       "executable": false
     },
     "tests/worker/slack-unfurl-scenario.ts": {
@@ -10278,7 +10278,7 @@
       "executable": false
     },
     "tests/worker/team-cycles-journey.ts": {
-      "sha256": "9b4d6302b1689f6677f67c0679771b2aab330bec1d62dc6aa454e696d6b3e9df",
+      "sha256": "a3f062b6ec42c12e6e50b6900a630bc9044697f83c9de7c6ac09a174100314ab",
       "executable": false
     },
     "tests/worker/team-estimate-scale.test.ts": {
@@ -10294,7 +10294,7 @@
       "executable": false
     },
     "tests/worker/triage-upgrade.ts": {
-      "sha256": "00a3e19e0a657373476d79899bf0168856c13f7244f9ad8f64079f692aeacd25",
+      "sha256": "b3185f517d169176f673620c3491c2ec6aaffaa4222001e3e1d232f60d8b3157",
       "executable": false
     },
     "tests/worker/video-preview-journey.ts": {
