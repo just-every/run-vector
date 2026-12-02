@@ -4886,7 +4886,7 @@
       "executable": false
     },
     "src/core/features/data/import/mapper.ts": {
-      "sha256": "5757865b14708dfe41d048dfbaa0713f70a4c32a62a415650d4280ea8508892b",
+      "sha256": "ba3d53d3e20ae049f4023fcbdbc3e23c3ee8b9859ca5023ab48491201d28dbff",
       "executable": false
     },
     "src/core/features/data/import/native-snapshot.ts": {
@@ -4918,7 +4918,7 @@
       "executable": false
     },
     "src/core/features/data/import/related.ts": {
-      "sha256": "1d0e7d97f137962249e7177c7e98514b58fa26a2d3fed53ad7db3c962bc45d8f",
+      "sha256": "5e5345f2ac7b716834f76a268e5e34d57bb677950f21a97d4a8164d386e20534",
       "executable": false
     },
     "src/core/features/data/import/report.ts": {
@@ -9894,7 +9894,7 @@
       "executable": false
     },
     "tests/worker/linear-import-boundaries.test.ts": {
-      "sha256": "d9c7e7a81dd3591bd4f7a4a87240f0987502f1a4122874af895b310742b7b15f",
+      "sha256": "c8ea3908a2b343eedbdb5620516f00cd830c59e29e9f762e70d1a903cf0e6a8f",
       "executable": false
     },
     "tests/worker/linear-import.test.ts": {

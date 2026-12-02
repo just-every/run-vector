@@ -89,7 +89,12 @@ export async function mapImport(db:D1Database,actor:ImportActor,input:ImportInpu
         errors.push({...problem,field:`${relation.header} [column ${relation.column}]`,column:relation.column,value:relation.value});
       continue;
     }
-    if(target&&!target.dependencies.includes('source:'+row.record.sourceId))target.dependencies.push('source:'+row.record.sourceId);
+    const blocker='source:'+row.record.sourceId;
+    if(isLinear(input.format) && (!target || target.dependencies.includes(blocker))) {
+      const omission={row:row.record.location.row!,field:'api blocks',code:target?'duplicate_linear_relation':'retained_blocks_target',
+        message:target?`Repeated Blocks reference to ${blocked}; the dependency is carried once.`:`The target ${blocked} belongs to a previous run. Its issue was left unchanged.`};
+      omissions.push(omission);row.omissions.push(omission);
+    } else if(target&&!target.dependencies.includes(blocker))target.dependencies.push(blocker);
   }
   const referenceValues=rows.flatMap(row=>[row.parent,...row.dependencies,row.duplicateOf]).filter(Boolean).map(value=>value.replace(/^native:/,''));
   const existing=(await db.prepare(`SELECT i.id,i.identifier,t.archived_at FROM issues i JOIN teams t ON t.id=i.team_id
@@ -151,7 +156,7 @@ export async function mapImport(db:D1Database,actor:ImportActor,input:ImportInpu
     link.name='Duplicate of '+identifier;
     link.url=duplicateUrl(identifier);
   }
-  mapRelated(rows,order,errors,effectiveAt);
+  mapRelated(rows,order,errors,effectiveAt,isLinear(input.format)?omissions:undefined);
   await mapManualOrder(db,actor.workspace,input,rows,errors);
   const ranked=new Map(order.map((id,index)=>[id,index]));
   const records=[...source.records].sort((a,b)=>{

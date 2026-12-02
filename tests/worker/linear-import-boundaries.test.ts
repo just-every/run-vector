@@ -157,3 +157,24 @@ it('requires the final GraphQL page before accepting an enrichment connection', 
     expect(review.errors).toContainEqual(expect.objectContaining({ row: 1, field: 'api ' + field }));
   }
 });
+
+it('reconciles repeated Linear relations and a new blocker of an already imported issue', async () => {
+  const blocks = { type: 'blocks', relatedIssue: { identifier: 'SRC-2' } };
+  const related = (identifier: string) => ({ type: 'related', relatedIssue: { identifier } });
+  const input = issueFile(f, [
+    { identifier: 'SRC-1', relations: { nodes: [blocks, blocks, related('SRC-2')] } },
+    { identifier: 'SRC-2', relations: { nodes: [related('SRC-1')] } },
+  ], [f.team, f.team]);
+  const review = await f.preview(input);
+  expect(review.ready).toBe(true);
+  expect.soft(review.omissions.filter(o => o.code === 'duplicate_linear_relation').map(o => o.row).sort()).toEqual([2, 3]);
+  const committed = await f.finish(await (await f.apply(input, review)).json() as ImportJob);
+  const report = await (await f.call('/data/import/runs/' + committed.id + '/report')).json();
+  expect(report).toMatchObject({ effects: { counts: { related: { written: 1 }, dependencies: { written: 1 } } } });
+
+  const extended = issueFile(f, [...JSON.parse(Buffer.from(input.api!.base64, 'base64').toString()).issues,
+    { identifier: 'SRC-3', relations: { nodes: [blocks] } }], [f.team, f.team, f.team]);
+  const next = await f.preview({ ...extended, source: input.source });
+  expect(next.ready).toBe(true);
+  expect(next.omissions).toContainEqual(expect.objectContaining({row: 4, code: 'retained_blocks_target'}));
+});

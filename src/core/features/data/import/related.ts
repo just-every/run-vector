@@ -3,7 +3,7 @@ import type { MappedRow } from './row-values';
 
 /** A related pair belongs to the endpoint published last. It never enters the
  * directed reference graph, so reciprocal and circular related links are valid. */
-export function mapRelated(rows:MappedRow[],order:string[],errors:ImportDiagnostic[],at:string) {
+export function mapRelated(rows:MappedRow[],order:string[],errors:ImportDiagnostic[],at:string,omissions?:ImportDiagnostic[]) {
   const bySource=new Map(rows.filter(row=>row.value).map(row=>[row.record.sourceId,row]));
   const rank=new Map(order.map((id,index)=>[id,index])),seen=new Set<string>();
   for(const row of rows)for(const source of row.related) {
@@ -13,7 +13,13 @@ export function mapRelated(rows:MappedRow[],order:string[],errors:ImportDiagnost
     }
     const a=String(row.value.issue.id),b=String(target.value.issue.id);
     if(a===b){errors.push({row:row.record.location.row!,field:'related',code:'invalid_issue_reference',message:'An issue cannot relate to itself.'});continue;}
-    const key=[a,b].sort().join(':');if(seen.has(key))continue;seen.add(key);
+    const key=[a,b].sort().join(':');
+    if(seen.has(key)){
+      omissions?.push({row:row.record.location.row!,field:'api related',code:'duplicate_linear_relation',
+        message:`The related pair with ${source} is listed more than once. One native relation represents both issues.`});
+      continue;
+    }
+    seen.add(key);
     const [owner,other]=rank.get(a)!>rank.get(b)!?[row,target]:[target,row];
     (owner.value!.related??=[]).push({first_issue_id:owner.value!.issue.id,second_issue_id:other.value!.issue.id,created_at:at});
   }
