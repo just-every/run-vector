@@ -15,6 +15,11 @@ const base = await developmentOrigin(), evidence = verificationDirectory;
 await mkdir(evidence, { recursive: true });
 assert.equal((await fetch(base + "/health")).status, 200);
 for(const path of ["/","/signin","/does-not-exist"])assert.equal((await fetch(base+path)).status,path==="/does-not-exist"?404:200);
+for (const path of ["/src/first-run.json", "/src/first-run.json?import"]) {
+  const response = await fetch(base + path);
+  await response.body?.cancel();
+  assert.ok([403, 404].includes(response.status), "Company installer input stays outside Vite's public file serving");
+}
 const sent = await fetch(base + "/auth/request", {
   method: "POST",
   headers: { Origin: base, "Content-Type": "application/json" },

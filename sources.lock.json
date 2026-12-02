@@ -8882,7 +8882,7 @@
       "executable": false
     },
     "tests/e2e/dev-runtime.mjs": {
-      "sha256": "366a26d12edd73669d4616e6c43576c02d4ff5b086bdb4e3518ec0d4bf782785",
+      "sha256": "42a4d20a1238651438113a576bdb381ed0308a29a063b5b07ea45fac5b68f166",
       "executable": false
     },
     "tests/e2e/dev-setup.mjs": {
@@ -12966,7 +12966,7 @@
       "executable": false
     },
     "vite.config.ts": {
-      "sha256": "ae6cd5e45eb97ce6fffd6045d24c144ab5f1e84cfdad25843a553af30d59242e",
+      "sha256": "041f1e7f8a8005f9edb5e7ca466376630a76054972e5e9a5d611ef7f7605c4f3",
       "executable": false
     },
     "vite.site.config.ts": {
