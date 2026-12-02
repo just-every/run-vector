@@ -3,7 +3,7 @@ import { resolve,basename,isAbsolute } from 'node:path';
 import { options as transportOptions,cookieFile,privateFile } from '@runeditrun/rer/modules/portability/cli-options';
 // The server enforces the measured run limits (docs/MOVE-IN.md); these bound local reads.
 const fileBytes=4194304,reviewBytes=16777216;
-const commands=['preview','apply','status','resume','rollback','report'];
+const commands=['preview','apply','status','resume','rollback','report','roster-preview','roster-apply'];
 const args=process.argv.slice(2);if(args[0]==='--')args.shift();
 const command=args.shift(),selected={};
 const summary=run=>({id:run.id,state:run.state,checkpoint:run.checkpoint,total:run.total,batchesApplied:run.progress?.batchesApplied,batchesTotal:run.progress?.batchesTotal,issuesRemaining:run.progress?.issuesRemaining,detachedIssues:run.progress?.detachedIssues,detachedIdentifiers:run.progress?.detachedIdentifiers});
@@ -21,6 +21,21 @@ async function main(){
   while(run.progress?.unfinished){console.error(run.state==='rolling_back'?`rolling back: ${run.progress.issuesRemaining} reversible imported issues remain; ${run.progress.detachedIssues} erasure-detached issues retained: ${run.progress.detachedIdentifiers.join(', ')}`:`applied ${run.progress.batchesApplied} of ${run.progress.batchesTotal} batches (${run.checkpoint} of ${run.total} source records)`);run=await request('runs/'+run.id+'/resume',{});last=run;}
   return run;
  };
+ if(command==='roster-preview'){
+  if(!isAbsolute(selected.file??'')||!isAbsolute(selected.review??''))throw Error('paths');
+  const stat=await lstat(selected.file);
+  if(!stat.isFile()||stat.size>1024*1024)throw Error('file');
+  const teamPrefixes=selected.mapping?JSON.parse(await readFile(selected.mapping,'utf8')):undefined;
+  const input={export:JSON.parse(await readFile(selected.file,'utf8')),...(teamPrefixes?{teamPrefixes}:{})};
+  const receipt=await request('linear-roster',input), file=await privateFile(selected.review);
+  try{await file.writeFile(JSON.stringify({input,fingerprint:receipt.fingerprint})+'\n');await file.sync();}finally{await file.close();}
+  console.log(JSON.stringify(receipt));return;
+ }
+ if(command==='roster-apply'){
+  if(!selected.yes)throw Error('confirmation');
+  const review=await readPrivate(selected.review);
+  console.log(JSON.stringify(await request('linear-roster',{...review.input,fingerprint:review.fingerprint})));return;
+ }
  if(command==='preview'){
   if(!isAbsolute(selected.file??'')||!isAbsolute(selected.review??''))throw Error('paths');
   const stat=await lstat(selected.file);if(!stat.isFile()||stat.size>fileBytes)throw Error('file');

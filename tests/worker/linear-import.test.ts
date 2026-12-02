@@ -13,13 +13,13 @@ it('[DATA-002 DATA-004] documented-format Linear CSV imports through reviewed na
  const state=await f.state();const label=state.labels.find(row=>row.name==='Customer')!,project=state.projects.find(row=>row.name==='Migration')!,cycle=state.cycles.find(row=>row.name==='Import cycle')!;
  const other=state.teams.find(row=>row.name==='Other team')!;
  const before=await f.effects(),input={format:'linear-csv' as const,source:'linear-export-one',name:'workspace.csv',base64:Buffer.from(csv).toString('base64'),mapping:{},references:{status:{'In progress':other.statuses.find(row=>row.category==='started')!.id}}};
- const preview=await f.preview(input);expect(preview.errors).toEqual([]);expect(preview.ready).toBe(true);expect(preview.omissions.some(row=>row.code==='unsupported_archive_state')).toBe(true);expect(preview.omissions.some(row=>row.field==='Creator')).toBe(true);
+ const preview=await f.preview(input);expect(preview.errors).toEqual([]);expect(preview.ready).toBe(true);expect(preview.omissions.some(row=>row.field==='archivedAt')).toBe(false);expect(preview.omissions.some(row=>row.field==='Creator')).toBe(true);
  const unacknowledged=await f.call('/data/import/apply','POST',{input:{...input,effectiveAt:preview.effectiveAt},reviewedFingerprint:preview.fingerprint,operationKey:'linear-file',acknowledgeOmissions:false});expect(unacknowledged.status).toBe(400);
  const job=await f.publish(input);
  const rows=(await env.DB.prepare('SELECT * FROM issues ORDER BY title').all()).results;expect(rows.length).toBe(3);
  const parent=rows.find(row=>row.title==='Parent exported work')!,child=rows.find(row=>row.title==='Child exported work')!,archived=rows.find(row=>row.title==='Archived source record')!;
  expect(parent.priority).toBe('none');expect(parent.assignee_operator_id).toBe(f.owner);expect(parent.project_id).toBe(project.id);expect(parent.cycle_id).toBe(cycle.id);expect(parent.estimate).toBe(3);expect(parent.due_date).toBe('2026-10-20');expect(parent.description).toBe('Quoted "evidence", café\nSecond line');
- expect(child.priority).toBe('high');expect(child.assignee_operator_id).toBeNull();expect(archived.priority).toBe('low');
+ expect(child.priority).toBe('high');expect(child.assignee_operator_id).toBeNull();expect(archived.priority).toBe('low');expect(archived.archived_at).toBe('2026-09-10T00:00:00.000Z');
  expect((await env.DB.prepare('SELECT label_id FROM issue_labels WHERE issue_id=?').bind(parent.id).first())?.label_id).toBe(label.id);
  expect((await env.DB.prepare('SELECT parent_issue_id FROM issue_parents WHERE issue_id=?').bind(child.id).first())?.parent_issue_id).toBe(parent.id);
  const originals=await (await f.call('/data/import/runs/'+job.id+'/originals')).json() as {name:string;original:{base64:string}}[];expect(originals.find(row=>row.name==='workspace.csv')?.original.base64).toBe(input.base64);

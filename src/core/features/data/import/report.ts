@@ -24,7 +24,7 @@ const notInFile: Record<ImportInput['format'],string[]> = {
   'huly-json': ['attachment file bytes','complete history and memberships'],
   'shortcut-csv': ['attachment file bytes','complete history and memberships; list/date encodings outside the supported profile'],
   'jira-csv': ['attachment file bytes','complete workflow transition history, permissions and complete plugin state are not established by this CSV'],
-  'linear-csv': ['comments','attachment files and links','issue history','team and project memberships','relations other than the parent issue (blocks, related, duplicate)'],
+  'linear-csv': ['issue subscribers','comments','attachment files and links','issue history','team and project memberships','relations other than the parent issue (blocks, related, duplicate)'],
   'linear-api-json': ['attachment file bytes (the API file lists attachment links only)','issue history','team and project memberships'],
   csv: ['comments, attachments, history and memberships: a mapped file carries only its columns'],
   json: ['comments, attachments, history and memberships: a mapped file carries only its keys'],
@@ -59,12 +59,13 @@ export async function buildReport(db:D1Database,job:{id:string;namespace:string;
     FROM ik_provenance p JOIN issues i ON i.id=p.target_id JOIN teams t ON t.id=i.team_id JOIN workflow_statuses s ON s.id=i.status_id
     LEFT JOIN projects pr ON pr.id=i.project_id LEFT JOIN cycles c ON c.id=i.cycle_id LEFT JOIN operators o ON o.id=i.assignee_operator_id
     WHERE p.job_id=? AND p.target_kind='issue' AND p.reversed=0`).bind(job.id).all<Written>()).results;
+  const duplicateRows=new Set(input.omissions.filter(group=>group.code==='duplicate_source_row').flatMap(group=>group.rows));
   const bySource=new Map(written.map(row=>[row.source_id,row]));
   const dimensions=Object.fromEntries(reportFields.map((field,index)=>{
     const groups=new Map<string,{source:string;read:number;written:number;vector:Map<string,number>}>();
     for(const row of input.rows) {
       const value=row[2+index] as string,group=groups.get(value)??{source:value,read:0,written:0,vector:new Map<string,number>()};
-      group.read++;const issue=bySource.get(row[1]);
+      group.read++;const issue=duplicateRows.has(row[0])?undefined:bySource.get(row[1]);
       if(issue){group.written++;const name=issue[field]??'(none)';group.vector.set(name,(group.vector.get(name)??0)+1);}
       groups.set(value,group);
     }
@@ -85,9 +86,9 @@ export async function buildReport(db:D1Database,job:{id:string;namespace:string;
     ...(input.effects?{effects:await effectReport(db,job.id,input.effects)}:{}),
     ...(input.jiraReview?{jiraReview:input.jiraReview}:{}),
     run:{id:job.id,source:job.namespace.replace(/^vector-import:/,''),fileName:input.fileName,format:input.format,state:job.state},
-    totals:{rowsRead:input.rows.length,issuesWritten:written.length,rowsNotWritten:input.rows.filter(row=>!bySource.has(row[1])).length,omittedValues:input.omissions.reduce((sum,group)=>sum+group.rows.length,0),unresolvedReferences:references.length},
+    totals:{rowsRead:input.rows.length,issuesWritten:written.length,rowsNotWritten:input.rows.filter(row=>duplicateRows.has(row[0])||!bySource.has(row[1])).length,omittedValues:input.omissions.reduce((sum,group)=>sum+group.rows.length,0),unresolvedReferences:references.length},
     dimensions,omitted:input.omissions.map(group=>({...group,count:group.rows.length})).sort((a,b)=>b.count-a.count),references,notInFile:input.notInFile,
-    mapping:input.rows.map(row=>({row:row[0],sourceId:row[1],identifier:bySource.get(row[1])?.identifier??null})),
+    mapping:input.rows.map(row=>({row:row[0],sourceId:row[1],identifier:duplicateRows.has(row[0])?null:bySource.get(row[1])?.identifier??null})),
   };
 }
 const cell=(value:string|number|null)=>{const raw=value===null?'':String(value),text=/^[=+@\-\t\r]/.test(raw)?"'"+raw:raw;return /[",\r\n]/.test(text)?'"'+text.replaceAll('"','""')+'"':text;};

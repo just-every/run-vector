@@ -1,4 +1,5 @@
 import {importAlias} from '../aliases/import';
+import { activeSubscriber } from './linear-subscribers';
 import type { D1TargetAdapter, TargetRow, D1Sql, Json } from '../../../../../vendor/base/import-kit/src/d1/index';
 import { canonicalJson } from '../../../../../vendor/base/import-kit/src/d1/index';
 import { releaseNoteReferences,nativeRelations,snapshotExpression,legacyWithSlaSnapshotExpression,insertNative,type NativeIssueValue } from './native-snapshot';
@@ -54,6 +55,9 @@ export const nativeTargets: D1TargetAdapter = {
     if (issue.project_id) statements.push(guard('EXISTS(SELECT 1 FROM projects WHERE id=? AND workspace_id=? AND archived_at IS NULL)',issue.project_id,row.destination));
     if (issue.cycle_id) statements.push(guard(`EXISTS(SELECT 1 FROM cycles WHERE id=? AND team_id=? AND closed_at IS NULL)
       AND EXISTS(SELECT 1 FROM workflow_statuses WHERE id=? AND category NOT IN ('completed','canceled','duplicate'))`,issue.cycle_id,issue.team_id,issue.status_id));
+    for (const follower of value.followers) statements.push(guard(
+      `EXISTS(SELECT 1 FROM operators o WHERE o.id=? AND o.workspace_id=? AND ${activeSubscriber('o','?')})`,
+      follower.operator_id,row.destination,issue.team_id));
     for (const label of value.labels) statements.push(guard('EXISTS(SELECT 1 FROM labels WHERE id=? AND workspace_id=?)',label.label_id,row.destination));
     statements.push(insertNative('issues',issue),{sql:'INSERT INTO vector_import_revisions(issue_id,revision) VALUES(?,?)',params:[row.targetId,row.revision]});
     for(const dependency of value.dependencies)statements.push(guard(`(EXISTS(SELECT 1 FROM issues i JOIN teams t ON t.id=i.team_id WHERE i.id=? AND t.workspace_id=?)

@@ -1,8 +1,8 @@
 # The Linear API file
 
 Linear's CSV export ([Exporting data](https://linear.app/docs/exporting-data))
-carries issues but not their comments, attachment links or relations other than
-the parent. Linear's GraphQL API has them. You can produce one JSON file with
+carries issues and their parent references. Linear’s GraphQL API also provides
+comments, attachment links, relations and issue subscribers. You can produce one JSON file with
 them, on your own machine with your own Linear API key, and Vector merges it
 with the CSV in the same reviewed run (`--format linear-api-json`, or "Linear CSV
 with API file" in Settings → Move in).
@@ -22,7 +22,7 @@ LINEAR_API_KEY=lin_api_your_key node scripts/data/linear-api-file.mjs --team ENG
 
 `--team` is the team key (the `ENG` in `ENG-123`). Run it once per team you move.
 The script pages through every issue of that team, including archived ones, and
-through any issue with more than 50 comments, attachments or relations, then
+through any issue with more than 50 comments, attachments, relations or subscribers, then
 writes the file with mode 0600. Your key stays in the environment variable; it is
 never printed or written.
 
@@ -37,10 +37,13 @@ query VectorMoveIn($team: String!, $after: String) {
     nodes {
       id
       identifier
+      sortOrder
       parent { identifier }
+      team { visibility }
       comments(first: 50) { pageInfo { hasNextPage endCursor } nodes { body createdAt user { displayName name } externalUser { name } botActor { name } } }
       attachments(first: 50) { pageInfo { hasNextPage endCursor } nodes { title url } }
       relations(first: 50) { pageInfo { hasNextPage endCursor } nodes { type relatedIssue { identifier } } }
+      subscribers(first: 50, includeDisabled: true) { pageInfo { hasNextPage endCursor } nodes { id email } }
     }
   }
 }
@@ -54,7 +57,7 @@ query VectorMoveInMore($id: String!, $after: String) {
 }
 ```
 
-(with `attachments` or `relations` in place of `comments`). The field names come
+(with `attachments`, `relations`, or `subscribers` in place of `comments`). The field names come
 from Linear's published schema: `Issue.identifier`, `Issue.parent`,
 `Comment.body`, `Comment.createdAt`, `Comment.user`, `Comment.externalUser`,
 `Comment.botActor`, `Attachment.title`, `Attachment.url`, `IssueRelation.type`
@@ -69,6 +72,8 @@ from Linear's published schema: `Issue.identifier`, `Issue.parent`,
     {
       "identifier": "ENG-123",
       "parent": { "identifier": "ENG-100" },
+      "team": { "visibility": "public" },
+      "subscribers": { "nodes": [{ "id": "00000000-0000-4000-8000-000000000001", "email": "jane@example.com" }] },
       "comments": { "nodes": [ { "body": "Markdown text", "createdAt": "2025-03-04T10:11:12.000Z", "user": { "displayName": "Jane", "name": "Jane Doe" } } ] },
       "attachments": { "nodes": [ { "title": "Design", "url": "https://docs.example.com/design" } ] },
       "relations": { "nodes": [ { "type": "blocks", "relatedIssue": { "identifier": "ENG-124" } } ] }
@@ -90,7 +95,8 @@ the reviewed fingerprint, retained originals (both files, byte for byte) and the
 - **Comments** become imported comments with their original body and creation
   time. The author's name is kept as a read-only name snapshot, shown as
   "Jane (imported)". No operator is created for that person, no mention resolves,
-  nobody is subscribed and no notification, mail or webhook is sent.
+  no notification, mail or webhook is sent.
+- **Issue subscribers** become followers if their exact email matches an active Vector member who can already see the team. The review lists inaccessible, missing, inactive and repeated subscribers by source issue row and user ID. A known source team with different destination visibility blocks issue preview.
 - **Attachments** become named links through the same HTTPS-only rule as links a
   person adds (ISSUE-009). Vector never fetches them. Any other scheme
   (`javascript:`, `http:`, `file:`, or a URL with credentials) is refused with its
@@ -112,3 +118,33 @@ an unsafe link, a malformed node, or a repeated identifier.
 No owner API file has been supplied. This is tested with files from the
 generator in `tests/fixtures/import/linear/generate.mjs` and with the export
 script against a local stand-in for Linear's endpoint, not against Linear.
+
+## Move people before issues
+
+Use the workspace owner’s read-only GraphQL export of `users`. Save the JSON response and follow `pageInfo.endCursor` until both the workspace users and every user’s team memberships are complete. Combine each connection’s nodes and keep its final `pageInfo`. Vector refuses incomplete responses and responses with GraphQL errors. The published API documents both the GraphQL [schema](https://linear.app/developers/graphql) and [pagination](https://linear.app/developers/pagination).
+
+```graphql
+query VectorRoster($after: String) {
+  users(first: 50, after: $after, includeArchived: true, includeDisabled: true) {
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      id name email active owner admin guest app disableReason createdAt archivedAt
+      teamMemberships(first: 50) {
+        pageInfo { hasNextPage endCursor }
+        nodes { id owner createdAt team { key private } }
+      }
+    }
+  }
+}
+```
+
+If a member’s team connection has additional pages, use `user(id: …) { teamMemberships(first: 50, after: …) { … } }` and request the same fields. The file retains the GraphQL response shape `data.users.nodes`. Up to 300 people and 400 combined people and team memberships fit one reviewed roster file.
+
+Prepare destination teams with matching privacy. The default matches team keys to Vector identifier prefixes. To reserve Linear keys as unambiguous issue aliases, choose distinct Vector prefixes and pass `--mapping` with a JSON object such as `{"ENG":"VENG"}` at roster preview. Review any inherited private team permissions before exporting issues. Use your private owner session and absolute paths for all files.
+
+```sh
+pnpm run import:issues -- roster-preview --origin "$VECTOR_ORIGIN" --session-file "$OWNER_SESSION_FILE" --file "$LINEAR_USERS_FILE" --review "$ROSTER_REVIEW_FILE"
+pnpm run import:issues -- roster-apply --origin "$VECTOR_ORIGIN" --session-file "$OWNER_SESSION_FILE" --review "$ROSTER_REVIEW_FILE" --yes
+```
+
+Preview and apply return counts and source IDs for people and memberships. Review the reported reasons before approving. Active people become eligible for Vector’s ordinary sign-in immediately. Suspended people stay inactive. Pending invites and application accounts are reported. An existing account keeps its name, role and grants. Guest rows require all listed source teams to match. The import creates no invitation, login credential, session or outbound message. Apply the issue file with the regular preview and apply commands after the reviewed roster is in place. Keep the two private reviews for exact replay and a local installation archive for whole-move recovery.

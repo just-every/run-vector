@@ -8,7 +8,8 @@
       "status": "documented format",
       "inputs": [
         "workspace issue CSV",
-        "owner-produced Linear API file (docs/LINEAR-API-FILE.md)"
+        "owner-produced Linear API file (docs/LINEAR-API-FILE.md)",
+        "Linear GraphQL workspace roster (docs/LINEAR-API-FILE.md)"
       ],
       "testedScale": {
         "issues": 2000,

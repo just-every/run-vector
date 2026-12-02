@@ -6,28 +6,26 @@ import { isAbsolute } from 'node:path';
 import { open } from 'node:fs/promises';
 
 const endpoint = process.env.LINEAR_API_URL ?? 'https://api.linear.app/graphql';
-const issueFields = `identifier
-      sortOrder
-      parent { identifier }
-      comments(first: 50) { pageInfo { hasNextPage endCursor } nodes { body createdAt user { displayName name } externalUser { name } botActor { name } } }
-      attachments(first: 50) { pageInfo { hasNextPage endCursor } nodes { title url } }
-      relations(first: 50) { pageInfo { hasNextPage endCursor } nodes { type relatedIssue { identifier } } }`;
+const connections = {
+  comments: { fields: 'body createdAt user { displayName name } externalUser { name } botActor { name }' },
+  attachments: { fields: 'title url' },
+  relations: { fields: 'type relatedIssue { identifier }' },
+  subscribers: { fields: 'id email', options: ', includeDisabled: true' },
+};
+const connectionQuery = (field, after = '') => {
+  const { fields, options = '' } = connections[field];
+  return `${field}(first: 50${after}${options}) { pageInfo { hasNextPage endCursor } nodes { ${fields} } }`;
+};
 export const issuesQuery = `query VectorMoveIn($team: String!, $after: String) {
   issues(first: 25, after: $after, includeArchived: true, filter: { team: { key: { eq: $team } } }) {
     pageInfo { hasNextPage endCursor }
-    nodes {
-      id
-      ${issueFields}
+    nodes { id identifier sortOrder parent { identifier } team { visibility }
+      ${Object.keys(connections).map(field => connectionQuery(field)).join('\n')}
     }
   }
 }`;
-const connections = {
-  comments: 'nodes { body createdAt user { displayName name } externalUser { name } botActor { name } }',
-  attachments: 'nodes { title url }',
-  relations: 'nodes { type relatedIssue { identifier } }',
-};
 const moreQuery = field => `query VectorMoveInMore($id: String!, $after: String) {
-  issue(id: $id) { ${field}(first: 50, after: $after) { pageInfo { hasNextPage endCursor } ${connections[field]} } }
+  issue(id: $id) { ${connectionQuery(field, ', after: $after')} }
 }`;
 
 async function graphql(key, query, variables) {
@@ -53,7 +51,8 @@ async function main() {
           info = more.pageInfo;
         }
       }
-      issues.push({ identifier: node.identifier, sortOrder: node.sortOrder, parent: node.parent, comments: { nodes: node.comments.nodes }, attachments: { nodes: node.attachments.nodes }, relations: { nodes: node.relations.nodes } });
+      issues.push({ identifier: node.identifier, sortOrder: node.sortOrder, parent: node.parent, team: node.team,
+        ...Object.fromEntries(Object.keys(connections).map(field => [field, { nodes: node[field].nodes }])) });
     }
     process.stderr.write(`read ${issues.length} issues\n`);
     if (!page.pageInfo.hasNextPage) break;

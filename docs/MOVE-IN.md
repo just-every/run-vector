@@ -151,11 +151,9 @@ at https://linear.app/docs/exporting-data. The stable `ID` column identifies eac
 source record. Supported columns include Team, Title, Description, Status,
 Estimate, Priority (including zero), Project, Assignee, Labels, Cycle Name,
 Created, Updated, Due Date and Parent issue. Names need explicit native mappings
-when they differ or are ambiguous. An Archived value is retained and reported;
-Vector has no issue archive state, and importing it does not invent one.
+when they differ or are ambiguous. An Archived timestamp sets Vector’s archive state, so the issue stays out of default lists while its issue page and history remain available. Exact repeated rows count once, with each additional row identified in the reconciliation report.
 
-Unsupported columns remain in the exact originals. This file does not provide
-private file bytes or full comments and memberships. Vector does not fetch URLs,
+Unsupported columns remain in the exact originals. The issue CSV does not provide private file bytes, comments, people, or followers. Load people first with the [Linear roster file](LINEAR-API-FILE.md#move-people-before-issues), then use the optional API file for comments and issue followers. Vector does not fetch URLs,
 create operators from assignee names, call Linear, or offer an Asana importer.
 A deterministic generator (`tests/fixtures/import/linear/generate.mjs`) that
 follows the documented columns produces the 2,000-issue file the tests move in.

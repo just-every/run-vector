@@ -92,7 +92,9 @@ export async function applyImport(db:D1Database,actor:ImportActor,input:ImportIn
   // made every record a reuse: same operation, fingerprint, mapping and exact bytes.
   const selected=normalized(input);
   const replay=await db.prepare(`SELECT j.id FROM ik_jobs j WHERE j.destination=? AND j.principal_id=? AND j.namespace=? AND j.operation_key=? AND j.fingerprint=? AND j.mapping_version=?
-    AND EXISTS(SELECT 1 FROM ik_originals o WHERE o.job_id=j.id AND o.sha256=?)`).bind(actor.workspace,actor.id,selected.source,operationKey,reviewedFingerprint,mappingVersion(selected),sha256(Buffer.from(selected.base64,'base64'))).first<{id:string}>();
+    AND EXISTS(SELECT 1 FROM ik_originals o WHERE o.job_id=j.id AND o.sha256=?)
+    AND (? IS NULL OR EXISTS(SELECT 1 FROM ik_originals o WHERE o.job_id=j.id AND o.sha256=?))`).bind(actor.workspace,actor.id,selected.source,operationKey,reviewedFingerprint,mappingVersion(selected),sha256(Buffer.from(selected.base64,'base64')),
+      selected.api?sha256(Buffer.from(selected.api.base64,'base64')):null,selected.api?sha256(Buffer.from(selected.api.base64,'base64')):null).first<{id:string}>();
   if(replay)return importStatus(db,actor,replay.id);
   const preview=await planImport(db,actor,input,origin);
   if(preview.errors.some(error=>error.code==='source_content_conflict'))throw new ImportError(409,'import_conflict','The file changes records this source already imported. Nothing was overwritten.');

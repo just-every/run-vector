@@ -39,6 +39,8 @@ export const serverFunctionDoors: Record<string, string> = {}
  * Base resource setup, reset and local restore have no workspace actor. */
 export const commandDoors: Record<string, Record<string, readonly string[]>> = {
   'scripts/data/import-issues.mjs': {
+    'roster-preview': ['POST /data/import/linear-roster'],
+    'roster-apply': ['POST /data/import/linear-roster'],
     preview: ['POST /data/import/preview'],
     apply: ['POST /data/import/preview', 'POST /data/import/apply'],
     status: ['GET /data/import/runs/:id'],

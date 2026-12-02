@@ -6,7 +6,7 @@ import { apiRowEffects } from './api-rows';
 import { isProfile,profileOmissions } from './profiles';
 import { jiraOmissions,jiraValue } from './jira';
 import { jiraRowEffects,jiraCompletedAt } from './jira-effects';
-import { apiPayloadKey } from './api-file';
+import { apiIssue,apiPayloadKey } from './api-file';
 export { stableImportId };
 import { createIssueInputSchema } from '../../issues/input';
 import { importValidationErrors } from './validation';
@@ -28,13 +28,13 @@ export function rowOmissions(record:SourceRecord,input:ImportInput):ImportDiagno
   if(!record.payload || typeof record.payload!=='object' || Array.isArray(record.payload))return [];
   const payload=record.payload as Record<string,Json>,row=record.location.row!,result:ImportDiagnostic[]=[];
   const archived=importField(input,payload,'archivedAt');
-  if(archived)result.push({row,field:'archivedAt',code:'unsupported_archive_state',message:'Vector has no issue archive state. The original Archived value is retained; importing this row does not archive it.'});
+  if(archived && !isLinear(input.format))result.push({row,field:'archivedAt',code:'unsupported_archive_state',message:'This profile retains the archive value in the original file.'});
   const used=new Set(Object.values(input.mapping));
   for(const [field,value] of Object.entries(payload))if(field!==apiPayloadKey && !used.has(field) && value!=='' && value!==null)
     result.push({row,field,code:'unmapped_column',message:'This column is not mapped to a Vector field; its value stays in the original file.'});
   return result;
 }
-export function mapImportRow(record:SourceRecord,input:ImportInput,refs:ImportReferences,actor:ImportActor,effectiveAt:string,sequence:number,inRun:Set<string>=new Set()): MappedRow {
+export function mapImportRow(record:SourceRecord,input:ImportInput,refs:ImportReferences,actor:ImportActor,effectiveAt:string,sequence:number,inRun:Set<string>=new Set(), visibleSubscribers:Map<string,string>=new Map()): MappedRow {
   const errors:ImportDiagnostic[]=[],omissions=rowOmissions(record,input),row=record.location.row!;
   const result:MappedRow={record,parent:'',dependencies:[],duplicateOf:'',blocks:[],related:[],errors,omissions};
   if(!record.payload || typeof record.payload!=='object' || Array.isArray(record.payload))return result;
@@ -44,6 +44,9 @@ export function mapImportRow(record:SourceRecord,input:ImportInput,refs:ImportRe
   };
   const text=(field:ImportField,max?:number)=>stringField(importField(input,payload,field),importFieldLabel(field),max);
   const team=take('team',()=>resolveReference(refs.teams,text('team'), 'team',input));
+  const linearApi=isLinear(input.format)?apiIssue(payload):null;
+  if(team && linearApi?.teamVisibility && (linearApi.teamVisibility==='restricted' || (linearApi.teamVisibility==='private')!==Boolean(team.is_private)))
+    errors.push({row,field:'team',code:'linear_team_visibility_mismatch',message:'The destination team must match Linear visibility. Inherited restricted teams need a separately reviewed mapping.'});
   const status=team?take('status',()=>resolveReference(refs.statuses.filter(status=>status.team_id===team.id),text('status'),'status',input,String(team.name),input.format==='jira-csv'&&!payload.status)):undefined;
   // A person who is not an active operator (someone who left, say) does not
   // block the run: the issue lands unassigned and the report names them.
@@ -86,7 +89,10 @@ export function mapImportRow(record:SourceRecord,input:ImportInput,refs:ImportRe
   result.parent=take('parent',()=>text('parent',128))||'';
   result.dependencies=take('dependencies',()=>listField(importField(input,payload,'dependencies'),'dependencies'))||[];
   result.duplicateOf=take('duplicateOf',()=>text('duplicateOf',128))||'';
-  take('archivedAt',()=>text('archivedAt'));
+  const archivedAt=take('archivedAt',()=>{
+    const value=text('archivedAt');
+    return value && isLinear(input.format) ? instant(value,'Archived') : null;
+  });
   const api=input.format==='jira-csv'?jiraRowEffects(record,input,actor,effectiveAt,errors):isProfile(input.format)?null:apiRowEffects(payload,record.sourceId,row,input,actor,effectiveAt,inRun,errors,omissions);
   const completedAt=input.format==='jira-csv'?jiraCompletedAt(payload,input,String(status?.category),createdAt,updatedAt,effectiveAt,row,errors,omissions):status?.category==='completed'?updatedAt:null;
   if(api){result.parent||=api.parent;result.duplicateOf||=api.duplicateOf;result.blocks=api.blocks;result.related=api.related;}
@@ -99,7 +105,16 @@ export function mapImportRow(record:SourceRecord,input:ImportInput,refs:ImportRe
   if(!validation.success)errors.push(...importValidationErrors(validation.error.issues,row,errors));
   if(errors.length || !validation.success || !team || !status || !createdAt || !updatedAt)return result;
   const data=validation.data,id=stableImportId(actor.workspace,input.source,record.sourceId,'issue');
-  const value=emptyIssueValue({id,identifier:`${team.identifier_prefix}-${sequence}`,origin_prefix:team.identifier_prefix,sequence_number:sequence,team_id:team.id,title:data.title,description:data.description,status_id:status.id,priority:data.priority,assignee_operator_id:data.assigneeOperatorId,project_id:data.projectId,cycle_id:data.cycleId,...(data.startDate?{start_date:data.startDate}:{}),due_date:data.dueDate,estimate:data.estimate,expected_outcome:data.expectedOutcome,customer_impact:data.customerImpact,custom_fields_json:'{}',deferred_until:null,version:1,completed_at:completedAt??null,canceled_at:status.category==='canceled'?updatedAt:null,created_at:createdAt,updated_at:updatedAt});
+  const value=emptyIssueValue({id,identifier:`${team.identifier_prefix}-${sequence}`,origin_prefix:team.identifier_prefix,sequence_number:sequence,team_id:team.id,title:data.title,description:data.description,status_id:status.id,priority:data.priority,assignee_operator_id:data.assigneeOperatorId,project_id:data.projectId,cycle_id:data.cycleId,...(data.startDate?{start_date:data.startDate}:{}),due_date:data.dueDate,estimate:data.estimate,expected_outcome:data.expectedOutcome,customer_impact:data.customerImpact,custom_fields_json:'{}',deferred_until:null,...(archivedAt?{archived_at:archivedAt}:{}),version:1,completed_at:completedAt??null,canceled_at:status.category==='canceled'?updatedAt:null,created_at:createdAt,updated_at:updatedAt});
+  const followers = new Set<string>();
+  for (const subscriber of linearApi?.subscribers ?? []) {
+    const operatorId = visibleSubscribers.get(team.id + ':' + subscriber.email);
+    if (!operatorId || followers.has(operatorId)) {
+      omissions.push({row,field:'api subscribers',code:operatorId?'duplicate_subscriber':'unresolved_subscriber',
+        message:`Linear subscriber ${subscriber.id}: ${operatorId?'duplicate subscription counted once.':'no active Vector member with current access to this team.'}`});
+    } else followers.add(operatorId);
+  }
+  value.followers=[...followers].sort().map(operator_id=>({issue_id:id,operator_id,created_at:effectiveAt}));
   value.labels=data.labelIds.sort().map(label_id=>({issue_id:id,label_id,created_at:createdAt}));
   value.activity=[{id:stableImportId(actor.workspace,input.source,record.sourceId,'activity'),issue_id:id,actor_operator_id:actor.id,actor_name:null,kind:'issue.imported',previous_value_json:null,next_value_json:canonicalJson({source:input.source,sourceId:record.sourceId,...(sourceUrl?{sourceUrl}:{}),...(input.format==='jira-csv'?{format:input.format,sourceKey:jiraValue(record,'issue key').trim()}:{}),statusCategory:status.category,omissions:omissions.map(item=>item.field)}),created_at:effectiveAt,updated_at:effectiveAt}];
   const activity=value.activity[0];
