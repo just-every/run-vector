@@ -59,8 +59,11 @@ migration 0034, with empty product data and FILES. Sign in once through an ordin
 owner magic link before completing setup or editing any setting. The destination
 must retain only that native session and its consumed, non-invitation source link.
 Additional sessions, links, operators, credential dependents, edited bootstrap
-settings (including the reminder clock), completed setup or product rows refuse
-admission. Existing installations upgraded to 0034 are not retrospectively
+settings (including the reminder clock), owner-completed setup or product rows
+refuse admission. Setup completed during company bootstrap is eligible while its
+starter projects still match the bootstrap snapshot and the installer audit is
+the only additional audit entry. The archive replaces those starter projects.
+Existing installations upgraded to 0034 are not retrospectively
 classified as pristine. An installation created with `rer deploy` is not
 pristine either: rer's owner claim leaves a second session, so admission refuses
 with `restore_bootstrap_not_pristine` (a known issue in v0.3.0). Stopped local import remains available into empty resources.
