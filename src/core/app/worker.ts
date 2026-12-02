@@ -6,6 +6,8 @@ import { auditAuthority } from '../features/audit/repository';
 import { receiveIntakeMail } from '../features/email-intake/inbound';
 import { SettingsError } from '../features/settings/repository';
 import { withDemo } from '../../../vendor/base/demo/index.mjs';
+import { withFirstRun } from '@runeditrun/rer/modules/first-run';
+import { applyCompanyContent, companyContent } from '../features/first-run/company';
 import { seedDemo } from '../../demo';
 import { isDependencyPath } from '../features/auth/dependencies.server';
 import { scheduled } from './scheduled';
@@ -147,10 +149,10 @@ export async function handleRequest(
   if (admitted) response.headers.append('Server-Timing', timings.join(', '));
   return response.headers.get("content-type")?.includes("text/html")?editorDocument(response,env):response;
 }
-export const documentWorker = withDemo({
+export const documentWorker = withDemo(withFirstRun({
   fetch: handleRequest,
   scheduled,
-}, { seed: seedDemo });
+}, { content: companyContent, apply: applyCompanyContent }), { seed: seedDemo });
 export default {
   ...documentWorker,
   email: receiveIntakeMail,

@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_company_first_content.sql",
+      "sha256": "527244155069e35102d4f1854b505aa9f02291f8f45505e7667ad2a2d99c385a",
+      "sql": "-- Initial setup input is installation state. The native bootstrap transaction\n-- binds it to the new workspace and consumes its private project input.\nCREATE TABLE vector_company_setup (\n  singleton INTEGER PRIMARY KEY CHECK (singleton = 1),\n  workspace_id TEXT,\n  input TEXT CHECK (input IS NULL OR json_valid(input)),\n  support_email TEXT,\n  support_website TEXT\n);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

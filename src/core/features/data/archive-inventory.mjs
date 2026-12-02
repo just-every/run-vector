@@ -1,7 +1,8 @@
 // 0100 changes only the subscription capture trigger; inventory columns and portable event history stay unchanged.
 import { policy } from '@runeditrun/rer/modules/portability/catalogue';
+import { portabilityPolicy } from './archive-policy.mjs';
 import inventory from './archive-inventory.json' with {type:'json'};
-const excluded=policy({product:'just-every/vector-projects'}).excludeTables;
+const excluded=policy(portabilityPolicy).excludeTables;
 const excludedTable=name=>excluded.some(pattern=>pattern.endsWith('%')?name.toLowerCase().startsWith(pattern.slice(0,-1)):name.toLowerCase()===pattern);
 export async function validateArchiveInventory(db) {
  const tables=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all()).results;

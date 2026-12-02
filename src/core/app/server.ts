@@ -15,10 +15,12 @@ import { establishRestoredOwner } from '../features/data/restore-authority';
 import { BootstrapConfigurationError } from "../features/bootstrap/config";
 import { bootstrapWorkspace } from "../features/bootstrap/repository";
 import { RequestBodyError } from "./input";
-import { isLocalOrigin } from "../features/auth/service";
+import { isLocalOrigin, requireOperator } from "../features/auth/service";
+import { companyContent, installedCompany } from "../features/first-run/company";
+import { companyLobby } from "../features/first-run/company-lobby";
 import { ensureSampleData } from "../features/sample-data/service";
 import { createAuthApp } from "../features/auth/routes";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { createApiApp, healthResponse } from "./api";
 import type { AppEnvironment } from "./bindings";
 import { lobbyResponse } from '../../base/lobby';
@@ -28,6 +30,23 @@ import { identity } from './identity';
 const claimed = claimedWhen('SELECT 1 FROM oa_bootstrap WHERE singleton = 1');
 
 export type { WorkerBindings } from "./bindings";
+
+async function installedLobby(context: Context<AppEnvironment>) {
+  const { env } = context;
+  let isClaimed: boolean;
+  // Configured-owner installs have no setup token to ask for, even before
+  // the first request initializes their owner. Signed claims stay explicit.
+  try { isClaimed = await claimed(env.DB) || Boolean(env.FIRST_OWNER_EMAIL && !env.SETUP_TOKEN && !signedOwnerClaimConfigured(env)); }
+  catch { return context.json({ error: 'setup_unavailable' }, 503, { 'Cache-Control': 'no-store' }); }
+  const company = isClaimed ? await installedCompany(env.DB) : null;
+  const workspaceName = company?.name ?? (await (await businessSettings(env)).publicBrand()).displayName ?? env.WORKSPACE_NAME?.trim();
+  if (isClaimed && !workspaceName) return context.json({ error: 'configuration_missing', message: 'WORKSPACE_NAME is required.' }, 503, { 'Cache-Control': 'no-store' });
+  // Use one admission snapshot for both the state and installation name.
+  const lobby = await lobbyResponse(context.req.raw, { DB: env.DB, AUTH_ORIGIN: env.APP_ORIGIN },
+    { ...identity, deployment: workspaceName || identity.product }, async () => isClaimed,
+    company ? request => requireOperator(env, request) : undefined);
+  return lobby && company ? companyLobby(lobby, company) : lobby;
+}
 
 export function createServerApp() {
   const app = new Hono<AppEnvironment>();
@@ -52,16 +71,10 @@ export function createServerApp() {
     const lobbyBindings = { DB: context.env.DB, AUTH_ORIGIN: context.env.APP_ORIGIN };
     const state = await setupStateResponse(context.req.raw, lobbyBindings, claimed);
     if (state) return state;
-    if (context.req.path === '/') {
-      let isClaimed: boolean;
-      // Configured-owner installs have no setup token to ask for, even before
-      // the first request initializes their owner. Signed claims stay explicit.
-      try { isClaimed = await claimed(context.env.DB) || Boolean(context.env.FIRST_OWNER_EMAIL && !context.env.SETUP_TOKEN && !signedOwnerClaimConfigured(context.env)); }
-      catch { return context.json({ error: 'setup_unavailable' }, 503, { 'Cache-Control': 'no-store' }); }
-      const workspaceName = (await (await businessSettings(context.env)).publicBrand()).displayName ?? context.env.WORKSPACE_NAME?.trim();
-      if (isClaimed && !workspaceName) return context.json({ error: 'configuration_missing', message: 'WORKSPACE_NAME is required.' }, 503, { 'Cache-Control': 'no-store' });
-      // Use one admission snapshot for both the state and installation name.
-      const lobby = await lobbyResponse(context.req.raw, lobbyBindings, { ...identity, deployment: workspaceName || identity.product }, async () => isClaimed);
+    // A company-configured root uses the same native initialization as health,
+    // so it can be the first request even before the setup health probe.
+    if (context.req.path === '/' && !companyContent) {
+      const lobby = await installedLobby(context);
       if (lobby) return lobby;
     }
     if (isDependencyPath(context.req.path)) return await dependencyResponse(context.env, context.req.raw) ?? context.notFound();
@@ -103,6 +116,10 @@ export function createServerApp() {
           );
         throw error;
       }
+    }
+    if (context.req.path === '/') {
+      const lobby = await installedLobby(context);
+      if (lobby) return lobby;
     }
     await next();
   });
