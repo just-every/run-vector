@@ -62,7 +62,8 @@ Additional sessions, links, operators, credential dependents, edited bootstrap
 settings (including the reminder clock), owner-completed setup or product rows
 refuse admission. Setup completed during company bootstrap is eligible while its
 starter projects still match the bootstrap snapshot and the installer audit is
-the only additional audit entry. The archive replaces those starter projects.
+the only additional audit entry. The archive replaces those starter projects and
+any daily report counts scheduled capture recorded for them.
 Existing installations upgraded to 0034 are not retrospectively
 classified as pristine. An installation created with `rer deploy` is not
 pristine either: rer's owner claim leaves a second session, so admission refuses
