@@ -1,7 +1,8 @@
 import { demoSockets } from './vendor/base/demo/vite.mjs'
 import { readFileSync, existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
-import { defineConfig } from 'vite'
+import { defineConfig, normalizePath, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { cloudflare } from '@cloudflare/vite-plugin'
@@ -25,8 +26,18 @@ const local = (name: string, as = name, fallback?: string) => {
   return value ? { [as]: value } : {}
 }
 
-// Setting `deny` replaces Vite's own list, so it repeats those entries: the dev key and installer state stay unreadable.
-const deny = ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.rer/**', '**/.seed/**', '**/.wrangler/**', '**/.dev.vars*', '**/exports/**', '**/*.rer']
+// Setting `deny` replaces Vite's own list. Keep installer state and private first-run answers outside browser file serving.
+const deny = ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.rer/**', '**/.seed/**', '**/.wrangler/**', '**/.dev.vars*', '**/exports/**', '**/*.rer', '**/first-run.json']
+const firstRunPath = normalizePath(fileURLToPath(new URL('./src/first-run.json', import.meta.url)))
+const firstRunInput: Plugin = {
+  name: 'vector:first-run-input',
+  apply: 'serve',
+  enforce: 'pre',
+  load(id) {
+    // The Worker still needs to import the input during SSR development.
+    if (this.environment.name === 'ssr' && id === firstRunPath) return readFileSync(firstRunPath, 'utf8')
+  },
+}
 // Native app modules import these Base libraries, the archive engine, sample data and seed limits.
 const allow = ['src', 'public', 'node_modules', 'vendor/base/agent-door', 'vendor/base/business-settings', 'vendor/foundation/runtime', 'vendor/base/demo', 'vendor/base/editor', 'vendor/base/mail', 'vendor/base/operator-auth', 'vendor/base/dependencies', 'vendor/base/owner-claim', 'vendor/base/import-kit', 'vendor/base/d1-transport', 'vendor/base/integrations', 'vendor/base/egress-service', 'node_modules/@runeditrun/rer/modules/portability', 'sample-data', 'seed.json', 'deploy-site.json', 'schema/api-v1.json']
 
@@ -36,6 +47,7 @@ export default defineConfig(({ command }) => ({
   plugins: [
     demoSockets(),
     requireLocalOrigin,
+    firstRunInput,
     cloudflare({
       configPath: 'wrangler.jsonc',
       inspectorPort: false,
