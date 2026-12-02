@@ -39,8 +39,11 @@ async function plan(db: D1Database, actor: ImportActor, input: AsanaInput, effec
   const projects = planProjects(state, source.projectRows, people, teams, source.editable);
   planTasks(state, source.rows.filter(row => row.resource_type === 'task'), projects, people);
   for (const row of source.rows)
-    if (row.resource_type !== 'task' && row.resource_type !== 'team')
-      report.record(row.resource_type + 'Resources', row.gid, 'resource_has_no_supported_mapping');
+    if (row.resource_type !== 'task' && row.resource_type !== 'team') {
+      const entity = row.resource_type + 'Resources';
+      report.record(entity, row.gid, 'resource_has_no_supported_mapping');
+      report.unknown(entity, row.gid, row, '', 'resource_not_carried');
+    }
 
   const receipt = report.receipt;
   const id = state.id('run', state.source);

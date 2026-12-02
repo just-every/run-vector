@@ -658,7 +658,7 @@
       "executable": false
     },
     "docs/IMPORT-EVIDENCE.md": {
-      "sha256": "40d5ad0c649b9901f21aabefe89c5ee220f3aae416bf842f7cb3d5b9bb2ffdb6",
+      "sha256": "24cc37b494f946c893849c1bd9989d8a41b0d2cbffc2a46e52d1dc765e33db59",
       "executable": false
     },
     "docs/IMPORTED-ALIASES.md": {
@@ -4818,11 +4818,11 @@
       "executable": false
     },
     "src/core/features/data/import/asana/catalogue.ts": {
-      "sha256": "f17ae67f4daf59951eca46af1c43f866088a9145e831cc31994c7dfa8c84db8b",
+      "sha256": "f8144fb056f1047277be2f4117908d782f1d832bc5d20ca7cee8f4cb0961c431",
       "executable": false
     },
     "src/core/features/data/import/asana/receipt.ts": {
-      "sha256": "8f2c1ebdf6284c00b231cb1287c44ccb6e802f2e1ec67532c47e027a1bddc8d7",
+      "sha256": "f4792954b0a0a393a9a423692a980556efac489088ce6e48a8d338f6099dec9a",
       "executable": false
     },
     "src/core/features/data/import/asana/routes.ts": {
@@ -4830,7 +4830,7 @@
       "executable": false
     },
     "src/core/features/data/import/asana/service.ts": {
-      "sha256": "1d640866be97eb437661a715f089a14f75d9bdc744f8a3764ca24972ce753981",
+      "sha256": "a11b294663a0e972877b0f8c361c87f1ca5756e6dae6f8a68759371ffff494a7",
       "executable": false
     },
     "src/core/features/data/import/asana/source.ts": {
@@ -4838,7 +4838,7 @@
       "executable": false
     },
     "src/core/features/data/import/asana/tasks.ts": {
-      "sha256": "7be1066f36e9a5517b1a5fdb24c6f0d7b51426c52997b79d98f52d4730193e52",
+      "sha256": "c658ca5e8b7f732e3d458d41102f32acd409d1625d71c5be3e58621dd092a03b",
       "executable": false
     },
     "src/core/features/data/import/authority.ts": {
@@ -9502,7 +9502,7 @@
       "executable": false
     },
     "tests/worker/asana-review.test.ts": {
-      "sha256": "bc695873d6ad321d305b04902c6719b879dc7d7fd192fda8d64b11640557ed02",
+      "sha256": "75e290d827fa6b1dfd69657191791ca5785093552e132546f3c013c48a27f3af",
       "executable": false
     },
     "tests/worker/audit-archive.ts": {

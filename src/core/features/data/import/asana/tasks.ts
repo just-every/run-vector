@@ -52,6 +52,7 @@ export function planTasks(state: ImportState, rows: SourceRecord[], projects: Ma
     const reason = seen.has(row.gid) ? 'duplicate_resource' : taskReason(row, projects, links);
     seen.add(row.gid);
     report.record('tasks', row.gid, reason);
+    report.unknown('tasks', row.gid, row, 'gid resource_type resource_subtype workspace name notes assignee completed completed_at created_at modified_at start_on due_on start_at due_at permalink_url projects memberships parent dependencies followers stories attachments tags custom_fields', reason);
     const seenLinks = new Set<string | undefined>();
     for (const [index, link] of links.entries()) {
       report.record('taskProjects', row.gid + ':' + (link ?? 'unknown'),
@@ -113,7 +114,6 @@ export function planTasks(state: ImportState, rows: SourceRecord[], projects: Ma
     for (const [field, entity] of [['tags','taskTags'], ['custom_fields','taskCustomFields']] as const)
       for (const [index, entry] of list(row, field).entries())
         report.record(entity, row.gid + ':' + (gid(entry) ?? index + 1), 'no_approved_vector_field_mapping');
-    report.unknown('tasks', row.gid, row, 'gid resource_type resource_subtype workspace name notes assignee completed completed_at created_at modified_at start_on due_on start_at due_at permalink_url projects memberships parent dependencies followers stories attachments tags custom_fields');
   }
   if (hasAliases) add(writes, 'issue_alias_prefixes', 'workspace_id,prefix,active', actor.workspace, 'ASANA', 1);
 

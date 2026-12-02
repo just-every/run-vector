@@ -69,7 +69,7 @@ it('[DATA-019] carries timed calendar dates and reconciles repeated placements a
   const task = { gid: '7500', resource_type: 'task', workspace: initial.workspace, resource_subtype: 'default_task',
     name: 'Ship', projects: [project, project], memberships: [{ project }], completed: false, assignee: person.user,
     created_at: '2026-01-01T00:00:00Z', modified_at: '2026-01-01T00:00:00Z',
-    start_at: '2026-05-20T03:00:00Z', due_at: '2026-05-21T03:00:00Z' };
+    likes: [{ gid: '7951' }], start_at: '2026-05-20T03:00:00Z', due_at: '2026-05-21T03:00:00Z' };
   const files = {
     resources: Buffer.from([team, task].map(x => JSON.stringify(x)).join('\n')).toString('base64'),
     projects: pack({ data: [project], vector_workspace_editable: [project.gid] }),
@@ -80,6 +80,7 @@ it('[DATA-019] carries timed calendar dates and reconciles repeated placements a
   expect.soft(await env.DB.prepare('SELECT count(*) n FROM due_reminder_suppressions').first('n')).toBe(2);
   expect.soft(await env.DB.prepare('SELECT lifecycle FROM projects').first('lifecycle')).toBe('completed');
   expect.soft(receipt.counts.taskProjects).toMatchObject({ in: 2, carried: 1, notCarried: 1 });
+  expect.soft(receipt.omitted).toContainEqual(expect.objectContaining({ id: '7500:likes:7951' }));
   expect.soft(receipt.counts.projectFollowers).toMatchObject({ in: 2, carried: 0, notCarried: 2 });
   expect.soft(receipt.omitted.filter(r => r.entity === 'projectFollowers').map(r => r.id)).toEqual(['7400:7100', '7400:7999']);
   expect.soft(receipt.fieldDifferences).toEqual(expect.arrayContaining(['followers','stories','attachments'].map(field => expect.objectContaining({ id: task.gid, field }))));
@@ -90,10 +91,11 @@ it('[DATA-019] withholds public projects with restricted or unverified editing r
   const data = ['viewer','editor','commenter'].map((access, i) => ({ gid: String(8100+i), resource_type: 'project',
     workspace: initial.workspace, team, name: access, archived: false, privacy_setting: 'public_to_workspace', default_access_level: access, members: [] }));
   const tasks = data.map((project, i) => ({ gid: String(8300+i), resource_type: 'task', resource_subtype: 'default_task',
-    workspace: initial.workspace, name: project.name, projects: [project], completed: false,
+    workspace: initial.workspace, name: project.name, projects: [project], completed: false, likes: [{ gid: '7952' }],
     created_at: '2026-01-01T00:00:00Z', modified_at: '2026-01-01T00:00:00Z' }));
   const receipt = await publish(f, { ...asanaFiles, projects: pack({ data, vector_workspace_editable: [data[0].gid, data[2].gid] }),
     resources: Buffer.from([team, ...tasks].map(r => JSON.stringify(r)).join('\n')).toString('base64') });
+  expect.soft(receipt.omitted).toContainEqual(expect.objectContaining({ id: '8300:likes:7952' }));
   expect.soft(receipt.counts.projects).toMatchObject({ in: 3, carried: 0, notCarried: 3 });
   expect.soft(receipt.counts.tasks).toMatchObject({ in: 3, carried: 0, notCarried: 3 });
   expect(await env.DB.prepare('SELECT count(*) n FROM issues').first('n')).toBe(0);

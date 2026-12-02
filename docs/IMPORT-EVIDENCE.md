@@ -154,8 +154,10 @@ were withheld, as were project memberships, sections, unsupported history,
 tags and additional project placements. The receipt includes one source ID
 and reason per omitted record, plus field differences and destination defaults.
 
-Original CLI times were 0.681 s to preview, 0.536 s to apply and 0.543 s to
-replay. Replay returned the same receipt ID and body. Native D1 counts
+A fresh local CLI rehearsal at `8d36b6ba` took 0.610 s to preview, 0.631 s
+to apply and 0.598 s to replay with the confirmed roster and project files.
+These timings start after the source files are ready. The original rehearsal
+took 0.681 s, 0.536 s and 0.543 s respectively. Replay returned the same receipt ID and body. Native D1 counts
 matched the carried issue, person, team, membership, project, comment, follow,
 attachment and relationship counts. The invitation, notification and webhook
 ledgers recorded zero effects from import.

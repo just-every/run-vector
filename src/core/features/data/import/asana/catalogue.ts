@@ -109,6 +109,8 @@ export function planPeople(state: ImportState, rows: SourceRecord[], joined: Map
         ? 'email_already_present_requires_owner_review' : undefined;
     seen.add(row.gid);
     report.record('people', row.gid, reason, Boolean(existing));
+    report.unknown('people', row.gid, row, 'gid resource_type workspace user is_active is_admin is_guest is_view_only', reason);
+    if (user) report.unknown('people', row.gid, user, 'gid resource_type name email', reason);
     if (reason || !sourceId || !email || !name) continue;
     const operator = existing ? actor.id : id('operator', sourceId);
     people.set(sourceId, { id: operator });
@@ -120,8 +122,6 @@ export function planPeople(state: ImportState, rows: SourceRecord[], joined: Map
       add(writes, 'notification_preferences', 'operator_id,email_enabled', operator, 0);
       report.defaults('people', row.gid, 'email_preferences', 'email_off_source_preferences_unavailable');
     }
-    report.unknown('people', row.gid, row, 'gid resource_type workspace user is_active is_admin is_guest is_view_only');
-    report.unknown('people', row.gid, user!, 'gid resource_type name email');
   }
   return people;
 }
@@ -141,6 +141,7 @@ export function planTeams(state: ImportState, rows: SourceRecord[], people: Map<
       : !name ? 'missing_or_invalid_name' : destination.teams.has(name) ? 'destination_team_name_in_use' : undefined;
     seen.add(row.gid);
     report.record('teams', row.gid, reason);
+    report.unknown('teams', row.gid, row, 'gid resource_type name organization members visibility', reason);
     const teamId = id('team', row.gid);
     const memberIds = new Set<string>();
     for (const [index, member] of members.entries()) {
@@ -178,7 +179,6 @@ export function planTeams(state: ImportState, rows: SourceRecord[], people: Map<
         teamId, category[0].toUpperCase() + category.slice(1), category, position, at, at);
     }
     teams.set(row.gid, { id: teamId, prefix, statuses });
-    report.unknown('teams', row.gid, row, 'gid resource_type name organization members visibility');
   }
   return teams;
 }
@@ -202,6 +202,7 @@ export function planProjects(state: ImportState, rows: SourceRecord[], people: M
       : destination.projects.has(name) ? 'destination_project_name_in_use' : undefined;
     seen.add(row.gid);
     report.record('projects', row.gid, reason);
+    report.unknown('projects', row.gid, row, 'gid resource_type workspace team name notes owner start_on due_on archived created_at modified_at completed completed_at privacy_setting default_access_level members followers', reason);
     const members = list(row, 'members');
     for (const [index, member] of members.entries())
       report.record('projectMemberships', row.gid + ':' + (gid(member) ?? index + 1), reason ? 'project_not_carried' : 'project_membership_has_no_equivalent');
@@ -231,7 +232,6 @@ export function planProjects(state: ImportState, rows: SourceRecord[], people: M
       completed ? 'completed' : 'active', row.archived ? updatedAt : null, createdAt, updatedAt);
     destination.projects.add(name);
     projects.set(row.gid, { id: projectId, team });
-    report.unknown('projects', row.gid, row, 'gid resource_type workspace team name notes owner start_on due_on archived created_at modified_at completed completed_at privacy_setting default_access_level members followers');
   }
   return projects;
 }

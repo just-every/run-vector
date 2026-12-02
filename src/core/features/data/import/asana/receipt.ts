@@ -1,3 +1,4 @@
+import { gid } from './source';
 import { ImportError } from '../types';
 
 export type Diagnostic = { entity: string; id: string; reason: string; field?: string };
@@ -37,11 +38,15 @@ export function reconciliation() {
       for (const field of fields.split(' '))
         if (!(field in row)) receipt.fieldDifferences.push({ entity, id: row.gid, field, reason: 'field_not_exported' });
     },
-    unknown(entity: string, id: string, value: Record<string, unknown>, known: string) {
+    unknown(entity: string, id: string, value: Record<string, unknown>, known: string, omittedParent?: string) {
       const fields = new Set(known.split(' '));
       for (const [field, content] of Object.entries(value)) {
-        if (!fields.has(field) && content !== null && content !== '' && content !== undefined &&
-            (!Array.isArray(content) || content.length > 0)) {
+        if (fields.has(field) || content == null || content === '') continue;
+        if (Array.isArray(content)) {
+          for (const [index, entry] of content.entries())
+            this.record(entity + '.' + field, id + ':' + field + ':' + (gid(entry) ?? index + 1),
+              omittedParent ?? 'field_has_no_supported_mapping');
+        } else if (!omittedParent) {
           receipt.fieldDifferences.push({ entity, id, field, reason: 'field_has_no_supported_mapping' });
         }
       }
