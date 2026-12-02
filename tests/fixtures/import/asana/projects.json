@@ -1,0 +1,358 @@
+{
+  "data": [
+    {
+      "gid": "1209400000000001",
+      "resource_type": "project",
+      "name": "Search rollout",
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "team": {
+        "gid": "1209300000000001",
+        "resource_type": "team",
+        "name": "Platform Engineering"
+      },
+      "owner": {
+        "gid": "1209200000000002",
+        "resource_type": "user",
+        "name": "Sofía Kestrel"
+      },
+      "members": [
+        {
+          "gid": "1209200000000001",
+          "resource_type": "user",
+          "name": "Nora Kestrel"
+        },
+        {
+          "gid": "1209200000000002",
+          "resource_type": "user",
+          "name": "Sofía Kestrel"
+        }
+      ],
+      "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
+      "privacy_setting": "public_to_workspace",
+      "notes": "Delivery notes for Search rollout",
+      "created_at": "2026-05-09T14:15:00.000Z",
+      "modified_at": "2026-10-15T12:00:00.000Z",
+      "start_on": "2026-05-11",
+      "due_on": "2026-10-15",
+      "completed_at": null
+    },
+    {
+      "gid": "1209400000000002",
+      "resource_type": "project",
+      "name": "Mobile onboarding",
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "team": {
+        "gid": "1209300000000002",
+        "resource_type": "team",
+        "name": "Product Design"
+      },
+      "owner": {
+        "gid": "1209200000000003",
+        "resource_type": "user",
+        "name": "Ren Kestrel"
+      },
+      "members": [
+        {
+          "gid": "1209200000000001",
+          "resource_type": "user",
+          "name": "Nora Kestrel"
+        },
+        {
+          "gid": "1209200000000003",
+          "resource_type": "user",
+          "name": "Ren Kestrel"
+        }
+      ],
+      "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
+      "privacy_setting": "public_to_workspace",
+      "notes": "Delivery notes for Mobile onboarding",
+      "created_at": "2026-05-09T14:15:00.000Z",
+      "modified_at": "2026-10-15T12:00:00.000Z",
+      "start_on": "2026-05-11",
+      "due_on": "2026-10-15",
+      "completed_at": null
+    },
+    {
+      "gid": "1209400000000003",
+      "resource_type": "project",
+      "name": "Support handoff",
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "team": {
+        "gid": "1209300000000003",
+        "resource_type": "team",
+        "name": "Customer Experience"
+      },
+      "owner": {
+        "gid": "1209200000000004",
+        "resource_type": "user",
+        "name": "Amara Kestrel"
+      },
+      "members": [
+        {
+          "gid": "1209200000000001",
+          "resource_type": "user",
+          "name": "Nora Kestrel"
+        },
+        {
+          "gid": "1209200000000004",
+          "resource_type": "user",
+          "name": "Amara Kestrel"
+        }
+      ],
+      "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
+      "privacy_setting": "public_to_workspace",
+      "notes": "Delivery notes for Support handoff",
+      "created_at": "2026-05-09T14:15:00.000Z",
+      "modified_at": "2026-10-15T12:00:00.000Z",
+      "start_on": "2026-05-11",
+      "due_on": "2026-10-15",
+      "completed_at": null
+    },
+    {
+      "gid": "1209400000000004",
+      "resource_type": "project",
+      "name": "Incident readiness",
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "team": {
+        "gid": "1209300000000004",
+        "resource_type": "team",
+        "name": "Reliability"
+      },
+      "owner": {
+        "gid": "1209200000000005",
+        "resource_type": "user",
+        "name": "Henrik Kestrel"
+      },
+      "members": [
+        {
+          "gid": "1209200000000001",
+          "resource_type": "user",
+          "name": "Nora Kestrel"
+        },
+        {
+          "gid": "1209200000000005",
+          "resource_type": "user",
+          "name": "Henrik Kestrel"
+        }
+      ],
+      "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
+      "privacy_setting": "public_to_workspace",
+      "notes": "Delivery notes for Incident readiness",
+      "created_at": "2026-05-09T14:15:00.000Z",
+      "modified_at": "2026-10-15T12:00:00.000Z",
+      "start_on": "2026-05-11",
+      "due_on": "2026-10-15",
+      "completed_at": null
+    },
+    {
+      "gid": "1209400000000005",
+      "resource_type": "project",
+      "name": "SDK updates",
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "team": {
+        "gid": "1209300000000005",
+        "resource_type": "team",
+        "name": "Developer Tools"
+      },
+      "owner": {
+        "gid": "1209200000000006",
+        "resource_type": "user",
+        "name": "Yuna Kestrel"
+      },
+      "members": [
+        {
+          "gid": "1209200000000001",
+          "resource_type": "user",
+          "name": "Nora Kestrel"
+        },
+        {
+          "gid": "1209200000000006",
+          "resource_type": "user",
+          "name": "Yuna Kestrel"
+        }
+      ],
+      "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
+      "privacy_setting": "public_to_workspace",
+      "notes": "Delivery notes for SDK updates",
+      "created_at": "2026-05-09T14:15:00.000Z",
+      "modified_at": "2026-10-15T12:00:00.000Z",
+      "start_on": "2026-05-11",
+      "due_on": "2026-10-15",
+      "completed_at": null
+    },
+    {
+      "gid": "1209400000000006",
+      "resource_type": "project",
+      "name": "Billing controls",
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "team": {
+        "gid": "1209300000000001",
+        "resource_type": "team",
+        "name": "Platform Engineering"
+      },
+      "owner": {
+        "gid": "1209200000000007",
+        "resource_type": "user",
+        "name": "Omar Kestrel"
+      },
+      "members": [
+        {
+          "gid": "1209200000000001",
+          "resource_type": "user",
+          "name": "Nora Kestrel"
+        },
+        {
+          "gid": "1209200000000007",
+          "resource_type": "user",
+          "name": "Omar Kestrel"
+        }
+      ],
+      "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
+      "privacy_setting": "public_to_workspace",
+      "notes": "Delivery notes for Billing controls",
+      "created_at": "2026-05-09T14:15:00.000Z",
+      "modified_at": "2026-10-15T12:00:00.000Z",
+      "start_on": "2026-05-11",
+      "due_on": "2026-10-15",
+      "completed_at": null
+    },
+    {
+      "gid": "1209400000000007",
+      "resource_type": "project",
+      "name": "API cleanup 2025",
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "team": {
+        "gid": "1209300000000002",
+        "resource_type": "team",
+        "name": "Product Design"
+      },
+      "owner": {
+        "gid": "1209200000000008",
+        "resource_type": "user",
+        "name": "Inés Kestrel"
+      },
+      "members": [
+        {
+          "gid": "1209200000000001",
+          "resource_type": "user",
+          "name": "Nora Kestrel"
+        },
+        {
+          "gid": "1209200000000008",
+          "resource_type": "user",
+          "name": "Inés Kestrel"
+        }
+      ],
+      "archived": true,
+      "completed": true,
+      "default_access_level": "editor",
+      "followers": [],
+      "privacy_setting": "public_to_workspace",
+      "notes": "Archived after the API clients migrated.\nHistorical work stays linked.",
+      "created_at": "2026-05-09T14:15:00.000Z",
+      "modified_at": "2026-10-15T12:00:00.000Z",
+      "start_on": "2026-05-11",
+      "due_on": "2026-10-15",
+      "completed_at": "2026-09-30T16:00:00.000Z"
+    },
+    {
+      "gid": "1209400000000008",
+      "resource_type": "project",
+      "name": "Strategy draft",
+      "workspace": {
+        "gid": "1209100000000001",
+        "resource_type": "workspace",
+        "name": "Kestrel Works"
+      },
+      "team": {
+        "gid": "1209300000000006",
+        "resource_type": "team",
+        "name": "Strategy"
+      },
+      "owner": {
+        "gid": "1209200000000009",
+        "resource_type": "user",
+        "name": "Mei Kestrel"
+      },
+      "members": [
+        {
+          "gid": "1209200000000001",
+          "resource_type": "user",
+          "name": "Nora Kestrel"
+        },
+        {
+          "gid": "1209200000000009",
+          "resource_type": "user",
+          "name": "Mei Kestrel"
+        }
+      ],
+      "archived": false,
+      "completed": false,
+      "default_access_level": "editor",
+      "followers": [],
+      "privacy_setting": "private",
+      "notes": "Delivery notes for Strategy draft",
+      "created_at": "2026-05-09T14:15:00.000Z",
+      "modified_at": "2026-10-15T12:00:00.000Z",
+      "start_on": "2026-05-11",
+      "due_on": "2026-10-15",
+      "completed_at": null
+    }
+  ],
+  "next_page": null,
+  "vector_workspace_editable": [
+    "1209400000000001",
+    "1209400000000002",
+    "1209400000000003",
+    "1209400000000004",
+    "1209400000000005",
+    "1209400000000006",
+    "1209400000000007"
+  ]
+}

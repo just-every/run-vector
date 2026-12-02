@@ -37,6 +37,7 @@ publish, deploy, release or reset remain subject to the owner's instruction.
 | `typegen` | Maintenance-only regeneration of Worker binding declarations from Wrangler configuration. Review the generated diff; it is not a product acceptance test. |
 | `deploy`, `deploy:health` | Owner-account deployment and health under the declared credential boundary. See DEPLOY.md. |
 | `deploy:prepare`, `artifact:setup`, `artifact:deploy`, `artifact:health` | The separate reviewed source-artifact deployment controller. See DEPLOY.md; source preparation is not hosted commissioning. |
+| `import:asana` | Owner-reviewed import of Asana files and reconciliation receipt. See ASANA-IMPORT.md. |
 | `import:issues` | Reviewed mapped issue import preview, apply, status, resume, rollback and report. See MOVE-IN.md. |
 | `smoke` | Focused shortcut for `tests/smoke.test.ts`, already included by the gated `test:node` file glob. |
 

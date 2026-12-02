@@ -177,6 +177,10 @@
       "reason": "Archive engine details and the HTTP restore limitation, for maintainers; linked from the data pages"
     },
     {
+      "source": "docs/ASANA-IMPORT.md",
+      "reason": "Asana file formats, terminal commands and reconciliation policy for migration agents"
+    },
+    {
       "source": "docs/AUTHENTICATION.md",
       "reason": "Authentication and mail internals for maintainers"
     },

@@ -856,6 +856,12 @@
       "name": "0141_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0142_asana_import_receipts.sql",
+      "sha256": "baf33c97396a067e09cd6db596eb6d13f1c029be9c40555928803c4270cbb18b",
+      "sql": "-- An Asana move-in publishes all of its native rows and this replay receipt in\n-- one transaction. Receipt data contains source GIDs and counts, never files.\nCREATE TABLE vector_asana_imports (\n workspace_id TEXT NOT NULL REFERENCES workspace_settings(id),\n source_workspace TEXT NOT NULL,\n id TEXT NOT NULL UNIQUE,\n file_digest TEXT NOT NULL,\n receipt_json TEXT NOT NULL,\n created_at TEXT NOT NULL,\n PRIMARY KEY (workspace_id, source_workspace)\n);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
