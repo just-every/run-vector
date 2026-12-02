@@ -190,16 +190,33 @@ const counts = {
   projects: entity(source.projects.length, (await admin()).projects.length),
   labels: entity(source.labels.length, (await admin()).labels.length),
   issues: entity(report.totals.rowsRead, report.totals.issuesWritten),
-  archived: entity(source.rows.filter(row => row.Archived).length, db.prepare('SELECT count(*) n FROM issues WHERE archived_at IS NOT NULL').get().n),
+  assignees: entity(source.csvRows.filter(row => row.Assignee).length, db.prepare('SELECT count(assignee_operator_id) n FROM issues').get().n),
+  archived: entity(source.csvRows.filter(row => row.Archived).length, db.prepare('SELECT count(*) n FROM issues WHERE archived_at IS NOT NULL').get().n),
   comments: entity(source.api.issues.reduce((sum, issue) => sum + issue.comments.nodes.length, 0), carried('issue_comments')),
   attachments: entity(source.api.issues.reduce((sum, issue) => sum + issue.attachments.nodes.length, 0), carried('issue_links') - report.effects.counts.duplicates.written),
   followers: entity(source.api.issues.reduce((sum, issue) => sum + issue.subscribers.nodes.length, 0), carried('issue_followers')),
-  parents: entity(source.rows.filter(row => row['Parent issue']).length, carried('issue_parents')),
-  labelAssignments: entity(source.rows.reduce((sum, row) => sum + (row.Labels ? row.Labels.split(', ').length : 0), 0), carried('issue_labels')),
+  parents: entity(source.csvRows.filter(row => row['Parent issue']).length, carried('issue_parents')),
+  labelAssignments: entity(source.csvRows.reduce((sum, row) => sum + (row.Labels ? row.Labels.split(', ').length : 0), 0), carried('issue_labels')),
   related: entity(source.api.issues.flatMap(issue => issue.relations.nodes).filter(relation => relation.type === 'related').length, carried('issue_relations')),
   blocks: entity(source.api.issues.flatMap(issue => issue.relations.nodes).filter(relation => relation.type === 'blocks').length, carried('issue_dependencies')),
   duplicateLinks: entity(source.api.issues.flatMap(issue => issue.relations.nodes).filter(relation => relation.type === 'duplicate').length, report.effects.counts.duplicates.written),
 };
+counts.duplicateDecisions = entity(counts.duplicateLinks[0], db.prepare('SELECT count(*) n FROM issue_duplicates').get().n);
+const omitted = code => report.omitted.filter(item => item.code === code).reduce((sum, item) => sum + item.count, 0);
+const duplicateRows = new Set(report.omitted.filter(item => item.code === 'duplicate_source_row').flatMap(item => item.rows));
+const repeats = report.mapping.filter(item => duplicateRows.has(item.row)).map(item => source.rows.find(row => row.ID === item.sourceId));
+const expectedOmissions = {
+  people: roster.rows.filter(row => !row.carried && row.reason).length,
+  teamMemberships: roster.memberships.filter(row => !row.carried && row.reason).length,
+  issues: repeats.length, assignees: repeats.filter(row => row.Assignee).length + omitted('unresolved_assignee'),
+  archived: repeats.filter(row => row.Archived).length, parents: repeats.filter(row => row['Parent issue']).length,
+  labelAssignments: repeats.reduce((sum, row) => sum + (row.Labels ? row.Labels.split(', ').length : 0), 0),
+  attachments: omitted('linear_private_attachment'), followers: omitted('unresolved_subscriber'),
+  related: report.omitted.filter(item => item.code === 'relation_outside_run' && item.field === 'api related').reduce((n, item) => n + item.count, 0),
+  duplicateDecisions: omitted('linear_duplicate_link_only'),
+};
+for (const [name, [input, moved]] of Object.entries(counts))
+  assert.equal(moved + (expectedOmissions[name] ?? 0), input, 'Unreconciled ' + name);
 console.log(JSON.stringify({ counts, durations, checked, outboundDelta: 0, aliasCollisions: report.aliasCollisions.length,
   omissions: Object.fromEntries([...new Set(report.omitted.map(item => item.code))].map(code => [code, report.omitted.filter(item => item.code === code).reduce((sum, item) => sum + item.count, 0)])),
   batches: applied.batchesTotal }, null, 2));

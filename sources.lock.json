@@ -9058,7 +9058,7 @@
       "executable": false
     },
     "tests/e2e/linear-move-in-rehearsal.mjs": {
-      "sha256": "f913a1475ee8a91aba0e9057757a49e3a9c0f96430b3bb76573f7b438f896972",
+      "sha256": "d00f0f7f5f953cd61248184edf3a28f1b0369f8e26cd3654fe99f0c178fe6e4c",
       "executable": false
     },
     "tests/e2e/local-d1-read.mjs": {
@@ -9350,7 +9350,7 @@
       "executable": false
     },
     "tests/fixtures/import/linear/harborlight.mjs": {
-      "sha256": "5b91d8f7187e0acbcf89f26fe782e5287ed82e05ae78ffe226ddc53ae377c89a",
+      "sha256": "55149e34cf64952a1d5f37229c6cb2ea089957cb5c8f65ce83b8cda5be8869e7",
       "executable": false
     },
     "tests/fixtures/import/linear/README.md": {

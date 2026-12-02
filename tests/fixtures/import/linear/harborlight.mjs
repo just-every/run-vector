@@ -64,6 +64,7 @@ rows[5]['Project Milestone'] = 'Customer pilot';
 rows[5]['Project Milestone ID'] = uuid(4, 1);
 
 const csvCell = value => /[",\r\n]/.test(value) ? '"' + value.replaceAll('"', '""') + '"' : value;
-const csv = [linearColumns.join(','), ...[...rows, rows[3]].map(row => linearColumns.map(header => csvCell(row[header])).join(','))].join('\r\n') + '\r\n';
+const csvRows = [...rows, rows[3]];
+const csv = [linearColumns.join(','), ...csvRows.map(row => linearColumns.map(header => csvCell(row[header])).join(','))].join('\r\n') + '\r\n';
 const roster = { data: { users: connection(people) } };
-export const harborlight = { rows, csv, api: { format: 'vector-linear-api-v1', ...api }, roster, people, teams, labels, projects };
+export const harborlight = { rows, csvRows, csv, api: { format: 'vector-linear-api-v1', ...api }, roster, people, teams, labels, projects };
