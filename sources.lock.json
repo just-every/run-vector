@@ -2750,7 +2750,7 @@
       "executable": false
     },
     "scripts/company-content.ts": {
-      "sha256": "cb5f96f16aca9af9d2a9e8da3e9b0784a44770cd27b5ce93e6cf753b36f31c6d",
+      "sha256": "85319ec4f3027c81e333f86759814f9bdea9456b1e5b33d6604b18d3ccd3015a",
       "executable": false
     },
     "scripts/contract-docs.mjs": {
@@ -5325,8 +5325,12 @@
       "sha256": "13ff7ee53a9f8238a806dc0bea897daf8a1e3aa286c759e5e8b46ccc5fadbbcc",
       "executable": false
     },
-    "src/core/features/first-run/company-content.d.ts": {
-      "sha256": "e6983a73ba753fac12f26d29dd54580eef44581b6dd4193c9b10f6f565a09fa8",
+    "src/core/features/first-run/company-content.d.mts": {
+      "sha256": "1aee78c08321077af505030d4aae7c91ec22e2d2ce0d29baba327365ae207087",
+      "executable": false
+    },
+    "src/core/features/first-run/company-content.mjs": {
+      "sha256": "314e254a15f4afe769c17036547b5e11496011b77551e5d1e5f757dc0dd7607e",
       "executable": false
     },
     "src/core/features/first-run/company-lobby.ts": {
@@ -5334,7 +5338,7 @@
       "executable": false
     },
     "src/core/features/first-run/company.ts": {
-      "sha256": "9496dc90efd49a2e5abef41cf6f7bd03a68b06455033fd1ddf8970141a9a4ccd",
+      "sha256": "d769e7a573c7eb43dc0fb0694f1884eaff65919712fbc5af7b7a9825eb5662fd",
       "executable": false
     },
     "src/core/features/first-run/loader.ts": {
