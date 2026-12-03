@@ -3,10 +3,7 @@ import type { FirstRunContent } from '@runeditrun/rer/modules/first-run';
 import type { WorkerBindings } from '../../app/bindings';
 import { createUlid } from '../../shared/ids';
 import { auditStatement } from '../audit/producer';
-import declaration from '../../../first-run.json';
-
-export const companyContent: FirstRunContent | undefined =
-  (declaration as { content?: FirstRunContent }).content;
+export { default as companyContent } from 'virtual:vector-company-content';
 
 const offer = z.object({
   name: z.string().trim().min(1).max(160),
