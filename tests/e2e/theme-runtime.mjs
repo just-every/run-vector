@@ -7,6 +7,7 @@ import { chromium } from '@playwright/test';
 import { createAdminRuntime, bootstrapOwner } from './admin-runtime-support.mjs';
 import { beforePrivateNavigation, settleReads } from './collaboration-navigation.mjs';
 import { contrastFailures, canvasLuminance } from './theme-contrast.mjs';
+import { writeRuntimeD1 } from './runtime-d1.mjs';
 // VIEW-011: System follows the device before first paint, a saved choice follows the member, both themes pass AA for text and controls.
 const output = resolve(process.env.VECTOR_THEME_SHOTS ?? '.artifacts/verification/theme');
 await mkdir(output, { recursive: true });
@@ -75,6 +76,20 @@ try {
   // The signed-in shell names the company setup saved: the browser title and both wordmarks (sidebar, narrow bar).
   await show(page, '/app/issues');
   assert.deepEqual([await page.title(), ...await page.locator('.vector-mark [data-rer-name]').allTextContents()], [company, company, company]);
+
+  // An installed company's name takes precedence over the seed's source branding.
+  const installedName = 'Harborlight Instrument Calibration and Field Service';
+  await writeRuntimeD1(runtime.base, [
+    { sql: 'UPDATE workspace_settings SET name=?', params: [installedName] },
+    'INSERT INTO vector_company_setup(singleton,workspace_id) SELECT 1,id FROM workspace_settings',
+  ]);
+  await show(page, '/app/projects');
+  assert.deepEqual([await page.title(), ...await page.locator('.vector-mark [data-rer-name]').allTextContents()], [installedName, installedName, installedName]);
+  await page.getByRole('link', { name: 'New issue' }).click();
+  await page.getByRole('textbox', { name: /^Title/ }).fill('Document the company name after creating an issue');
+  await page.getByRole('button', { name: 'Create issue' }).click();
+  await page.waitForURL(url => /^\/app\/issues\/BOOT-\d+$/.test(url.pathname));
+  assert.deepEqual([await page.title(), await page.locator('.app-brand [data-rer-name]').textContent()], [installedName, installedName]);
 
   const screens = [['issues', '/app/issues'], ['issue', '/app/issues/' + issue.identifier], ['board', '/app/board'], ['projects', '/app/projects'], ['project', '/app/projects/' + project.id], ['settings', '/app/settings']];
   async function auditTheme(theme) {

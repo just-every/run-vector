@@ -106,12 +106,15 @@ async function respondToMutation(
       const operator = context.get('operator')
       const href = '/app/issues/' + result.issue.identifier
       const { readAppearance } = await import('../settings/appearance')
-      const [resources, { theme }, name] = await Promise.all([readPageResources(context.env, context.req.raw, operator, href,
+      const { installedCompany } = await import('../first-run/company')
+      const [resources, { theme }, name, company] = await Promise.all([readPageResources(context.env, context.req.raw, operator, href,
         { ['/api/issues/' + result.issue.identifier]: result.issue }), readAppearance(context.env.DB, operator.id),
-        context.env.DB.prepare('SELECT name FROM operators WHERE id=?').bind(operator.id).first<string>('name')])
+        context.env.DB.prepare('SELECT name FROM operators WHERE id=?').bind(operator.id).first<string>('name'),
+        installedCompany(context.env.DB, operator.workspaceId),
+      ])
       await requireIssueProjection(context, result.issue.identifier)
       context.set('mutationPageProjection', true)
-      return context.json({ ...result.issue, page: { id: operator.id, name: name!, resources, theme,
+      return context.json({ ...result.issue, page: { id: operator.id, name: name!, resources, theme, ...(company && { companyName: company.name }),
         editorConfigured: Boolean(context.env.RER_MANAGEMENT_ORIGIN && context.env.RER_INSTALLATION_ID) } }, 201)
     }
     return result.outcome === 'stale'

@@ -3,7 +3,7 @@ import { themeChoiceSchema } from '../features/settings/appearance-schema'
 
 export const navigationPageSchema = z.object({
   id: z.string(), name: z.string(), editorConfigured: z.boolean(), theme: themeChoiceSchema,
-  resources: z.record(z.string(), z.json()),
+  resources: z.record(z.string(), z.json()), companyName: z.string().optional(),
 })
 type Page = z.output<typeof navigationPageSchema>
 let pending: { href: string; page: Page } | null = null

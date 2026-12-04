@@ -2,7 +2,7 @@
 
 This repository contains the editable source of the owner's product. Vector's
 public, MIT-licensed source is
-[just-every/run-vector](https://github.com/just-every/run-vector). Read `CONTRACT.md`, `BASELINE.md`, `seed.json`, `HANDOVER.md`, actual package
+[just-every/run-vector](https://github.com/just-every/run-vector). Read `CONTRACT.md`, `BASELINE.md`, `seed.json`, `docs/CLAIMS.md`, actual package
 scripts and existing customisations before changing behaviour. Use `README.md`
 where present; distinguish product requirements from implemented scope and
 verification coverage.
@@ -11,7 +11,7 @@ binding until the owner changes them.
 
 ## About this product
 
-The following describes the product requirements; consult its handover for implemented scope.
+The following describes the product requirements; consult the implementation claims for current scope.
 
 Vector is a decision-centred internal issue tracker for one business. Its shared Current stream explains why work needs attention; evidence-backed intake turns signals and customer impact into explicit accept, defer, or decline decisions; My work and project health keep execution focused without opaque AI ranking.
 

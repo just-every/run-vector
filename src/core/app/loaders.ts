@@ -14,10 +14,13 @@ export const loadOperator = createServerFn({ method: 'GET' }).inputValidator((hr
     const { getRequest } = await import('@tanstack/react-start/server')
     const { readAppearance } = await import('../features/settings/appearance')
     const { visibilityDatabase } = await import('../features/roles/visibility-database')
-    const [resources, appearance, name] = await Promise.all([
+    const { installedCompany } = await import('../features/first-run/company')
+    const [resources, appearance, name, company] = await Promise.all([
       pageResources(bindings, getRequest(), operator, href), readAppearance(bindings.DB, operator.id),
-      visibilityDatabase(bindings.DB,operator.id).prepare('SELECT name FROM operators WHERE id=?').bind(operator.id).first<string>('name')])
-    return { id: operator.id, name: name!, resources, theme: appearance.theme,
+      visibilityDatabase(bindings.DB,operator.id).prepare('SELECT name FROM operators WHERE id=?').bind(operator.id).first<string>('name'),
+      installedCompany(bindings.DB, operator.workspaceId),
+    ])
+    return { id: operator.id, name: name!, resources, theme: appearance.theme, ...(company && { companyName: company.name }),
       editorConfigured: Boolean(bindings.RER_MANAGEMENT_ORIGIN && bindings.RER_INSTALLATION_ID) }
   },
 )

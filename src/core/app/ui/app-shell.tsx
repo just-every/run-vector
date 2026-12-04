@@ -77,6 +77,7 @@ export function AppShell({ children }: AppShellProps) {
 
 function AppShellContent({ children }: AppShellProps) {
   const { operator } = useRouteContext({ from: '/app' })
+  const brandName = operator.companyName ?? productConfig.productName
   const hydrated = useHydrated()
   const location = useLocation()
   const navigate = useNavigate()
@@ -223,9 +224,9 @@ function AppShellContent({ children }: AppShellProps) {
           className="app-brand"
           to="/app"
           activeOptions={{ exact: true }}
-          aria-label={`${productConfig.productName} Current`}
+          aria-label={`${brandName} Current`}
         >
-          <VectorMark label={productConfig.productName} />
+          <VectorMark label={brandName} />
         </Link>
         <nav className="app-nav" aria-label="Workspace">
           {navigation.map((item) => (
@@ -280,7 +281,7 @@ function AppShellContent({ children }: AppShellProps) {
       <div className="app-stage">
         <div className="app-settings-mobile">
           <Link className="app-mobile-brand" to="/app" activeOptions={{ exact: true }}>
-            <VectorMark label={productConfig.productName} />
+            <VectorMark label={brandName} />
           </Link>
           <details ref={mobileViews} className="app-mobile-views" onClick={event => {
             if (event.target instanceof Element && event.target.closest('.saved-view-navigation a')) event.currentTarget.open = false

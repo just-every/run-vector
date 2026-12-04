@@ -1,7 +1,7 @@
 {
   "name": "vector",
   "private": true,
-  "version": "0.5.2",
+  "version": "0.5.3",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.12.4",
@@ -83,7 +83,7 @@
     "@cloudflare/vitest-plugin": "1.1.2",
     "@cloudflare/workers-types": "5.20260908.1",
     "@playwright/test": "1.63.0",
-    "@runeditrun/rer": "0.2.181",
+    "@runeditrun/rer": "0.2.190",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",

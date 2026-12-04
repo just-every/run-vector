@@ -52,10 +52,15 @@ it('native issue-triage guidance is discoverable, inert and governed by current 
   const before = await snapshot(domain);
   const get = (params: Record<string, unknown> = { name: 'vector.issue.triage' }) => rpc(promptGet, params);
   for (const version of ['2026-07-28', '2025-11-25']) {
-    const unset = await rpc(promptGet, { name: 'vector.issue.triage' }, version);
-    expect(unset.body.error.data.code).toBe('policy_unset');
-    expect(unset.body.result).toBeUndefined();
-    expect((await rpc(promptList, {}, version)).body.result.prompts).toEqual([]);
+    // Standalone policy admits standard guidance for an already scoped credential.
+    const defaultGuidance = await rpc(promptGet, { name: 'vector.issue.triage' }, version);
+    expect(defaultGuidance.status).toBe(200);
+    expect(defaultGuidance.cache).toBe('no-store');
+    expect(defaultGuidance.body.error).toBeUndefined();
+    expect(defaultGuidance.body.result.messages.length).toBeGreaterThan(0);
+    const defaultListing = await rpc(promptList, {}, version);
+    expect(defaultListing.body.result.prompts.map((prompt: { name: string }) => prompt.name))
+      .toEqual(['vector.issue.triage']);
   }
 
   let modernListing: unknown;

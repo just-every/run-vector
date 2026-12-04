@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3 — 2026-12-04
+
+- Pin rer 0.2.190 and refresh the shared Base agent door. The [agent guide](docs/agents.md) lists the scoped MCP tools for workspace access, search, issues, intake and retained title events.
+- Set up a fresh workspace with its public support contact and private delivery projects from its offers. The signed-in wordmarks and title show the installed company name. Existing installations can deploy with their existing data and settings.
+- Use the inherited [agent instructions](AGENTS.md) to set up, adapt, verify and take later releases into a company checkout.
+- This release also includes reviewed Asana move-in and estimate scales per team. Back up before upgrading and apply migrations 0142–0145 in order. [Release metadata](RELEASE.json) lists each migration and its buyer steps.
+
 ## 0.5.2 — 2026-12-02
 
 - **The company's name in the signed-in app.** The sidebar and narrow-bar wordmarks, every page's browser title, the Business link name and the sign-in page now read the name `rer setup` saves in `src/branding.json`, which sign-in already used. Before, `src/ext/config.ts` held its own `Vector`, so a company set up with its own name still saw Vector on every signed-in screen. A long name wraps in the sidebar and fits the narrow bar at 390 px; dev and demo keep their suffix. The sign-in page's credit still says Powered by Vector.
@@ -159,4 +166,4 @@ Initial public source for Vector, a deployable, self-hosted issue tracker. Inclu
 
 Ships Cloudflare artifact preparation, setup/deploy/health commands, source integrity locks and local verification. Existing immutable migrations and behavioral assertions are preserved. Diagnostic reports are generated into ignored output directories.
 
-Portable application export/restore and wider product, capacity and provider-delivery acceptance remain incomplete; see HANDOVER.md. This release requires explicit owner, mail and session configuration for production authentication; retain D1/R2 backups and applied migration history when updating.
+Portable application export/restore and wider product, capacity and provider-delivery acceptance remain incomplete; see the [contract status](CONTRACT.md). This release requires explicit owner, mail and session configuration for production authentication; retain D1/R2 backups and applied migration history when updating.

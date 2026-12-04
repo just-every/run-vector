@@ -141,10 +141,6 @@
       "reason": "Recorded differences from the seed baseline, for maintainers"
     },
     {
-      "source": "HANDOVER.md",
-      "reason": "Implemented scope and limitations, for maintainers"
-    },
-    {
       "source": "HOMEPAGE-VARIANTS.md",
       "reason": "Base Lobby and run-site adoption instructions for maintainers"
     },
@@ -479,6 +475,10 @@
     {
       "source": "src/core/features/insights/README.md",
       "reason": "Metric definitions, nearest-rank percentiles and recorded-history limits for Insights maintainers."
+    },
+    {
+      "source": "docs/agents.md",
+      "reason": "Generated list of MCP tools and scopes for agents"
     },
     {
       "source": "docs/AGENT-DOOR.md",

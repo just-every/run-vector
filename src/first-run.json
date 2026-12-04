@@ -1,7 +1,7 @@
 {
   "opens": "the company's lobby at / and private delivery projects at /app/projects",
   "takes": {
-    "about": { "label": "private project context" },
+    "about": { "label": "private project context", "optional": true },
     "offers": { "label": "delivery projects", "default": [{ "name": "Delivery planning" }] }
   }
 }

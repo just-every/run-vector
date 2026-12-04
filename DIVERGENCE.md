@@ -2,7 +2,7 @@
 
 All source and guidance in this edition, including AGENTS.md, AGENTS.consumer.md
 and BASELINE.md, are editable. CONTRACT.md and BASELINE.md define the requirements;
-HANDOVER.md records implemented scope and remaining gaps. The notes below explain
+The [implementation claims](docs/CLAIMS.md) record current scope and gaps. The notes below explain
 how those requirements relate to the current source. They do not amend a clause
 or authorize a baseline supersession.
 
@@ -64,8 +64,7 @@ accessibility. Update their status only with corresponding measured evidence.
 
 The manifest declares seven policy IDs and ten UI slot IDs as product targets.
 It does not establish that every extension point is implemented. AGENTS.md
-contains no numerical policy or slot budget; actual source and HANDOVER.md govern
-implementation claims. Keep a configurable value as a setting when that meets
+contains no numerical policy or slot budget; the source and verification evidence govern implementation claims. Keep a configurable value as a setting when that meets
 the requirement, and expose a policy when owners need to replace a decision.
 
 ## Shared installation and source custody (9 October 2026)

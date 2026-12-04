@@ -1,11 +1,28 @@
 {
-  "version": "0.5.2",
-  "date": "2026-12-02",
-  "previousVersion": "0.5.1",
+  "version": "0.5.3",
+  "date": "2026-12-04",
+  "previousVersion": "0.5.2",
   "contractChanges": {},
   "extensionPointChanges": [],
-  "migrations": [],
+  "migrations": [
+    {
+      "id": "0142_asana_import_receipts.sql",
+      "buyerSteps": "Apply after 0141. Retain the workspace-scoped Asana import receipts so repeats reconcile with the original run."
+    },
+    {
+      "id": "0143_team_estimate_scale.sql",
+      "buyerSteps": "Apply after 0142. Existing teams start with the points estimate scale and keep their recorded estimates."
+    },
+    {
+      "id": "0144_company_first_content.sql",
+      "buyerSteps": "Apply after 0143. Adds company setup storage. Existing workspaces may leave company input empty."
+    },
+    {
+      "id": "0145_company_http_restore.sql",
+      "buyerSteps": "Apply after 0144. Extends pristine HTTP restore admission to verify starter projects and the installer audit. Back up and rehearse restore in isolated empty resources before deploying."
+    }
+  ],
   "breaking": false,
-  "agentUpdateInstructions": "Pull v0.5.2 and pnpm install --frozen-lockfile; there are no new migrations, and the pinned @runeditrun/rer moves from 0.2.134 to 0.2.160. Set the company's name with rer setup (it writes src/branding.json); do not edit the shell or src/ext/config.ts for it. Deploy with rer deploy and the same environment and custody files as before.",
-  "publicReleaseNotes": "Vector 0.5.2 shows the company's own name across the signed-in app. The sidebar and narrow-bar wordmarks, the browser titles, the Business link and the sign-in page read the name rer setup saves in src/branding.json, so a company set up with its own name no longer sees Vector on every screen; a long name wraps and fits at 390 px. The agent connection refuses a Business token until a signed policy binds the Business. The pinned rer moves to 0.2.160. There are no new migrations. A first rer deploy with no mail settings no longer stops at Missing MAIL_FROM: a computer connected to a Run Edit Run Business gets its relay sender, any other deploys with mail off and prints the rer signin command."
+  "agentUpdateInstructions": "Back up before upgrading from v0.5.2. Merge v0.5.3 into the company branch, preserve local changes, and run rer install with the exact 0.2.190 pin. Keep applied SQL byte-for-byte, rehearse 0142–0145 in order on restored data, and use rer deploy with the existing environment and private custody files. Existing workspaces can keep their data and deploy without company answers. For a fresh workspace, use a private rer setup --answers file.",
+  "publicReleaseNotes": "Vector 0.5.3 pins rer 0.2.190. Company answers name the workspace and turn the company’s offers into private starter projects. The release refreshes the Base MCP door and includes its scoped tool guide and inherited setup, adaptation and update instructions. It also includes reviewed Asana move-in and per-team estimate scales. Apply migrations 0142–0145 in order."
 }

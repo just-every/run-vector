@@ -1,52 +1,83 @@
-# Working on Vector
+# Vector: agent instructions
+
+Vector is a Run Edit Run seed at just-every/run-vector with the run site run-vector.com.
+Run commands from the seed root. Use the exact `@runeditrun/rer` version in
+`package.json` for package-mode seeds. For example, run
+`npx -y --cache .rer-home/npm @runeditrun/rer@PIN dev` with the recorded pin.
 
 ## Launch for review
 
-From this checkout, run `rer dev`. It installs and sets up a fresh checkout automatically. Allow the launch at least ten minutes; if the shell call times out, run `rer dev` again to resume. Give the owner `RER_READY` and the private `RER_OPEN` link in this chat. Do not run setup, reset or deploy just to launch a review. Stop a dev server only by its own PID when finished; never use a broad stop (owner rule, 17 October 2026). If `rer` is missing, install it with `npx -y @runeditrun/rer cli install` or the installer script at https://runeditrun.com/install.sh.
+Run `rer dev` for a local look. It sets up a fresh checkout on its own.
+Share the ready address and keep `RER_OPEN`, a sign-in credential, private to
+the owner. Stop with `rer dev --stop` before building or verifying.
 
-## Run it locally
+## Set up for a company
 
-Use Node 22.20.0 and the published `rer` command. `rer install` provisions the pinned pnpm automatically. From this checkout:
+Run `rer install`, then `rer setup --answers PATH --non-interactive` with
+a private mode-0600 JSON file keyed by `rer-setup.json`. Use the company's
+approved details and owner mailbox. Keep answers, credentials and sign-in
+links out of Git and logs. Use `rer dev` to check setup and sign-in locally.
+Follow [bring-it-up](https://github.com/runeditrun/agent-harness/blob/main/skills/bring-it-up/SKILL.md)
+for handover and owner approvals.
 
-```sh
-rer install
-rer setup --owner-email owner@example.test --non-interactive
-rer dev
-```
+## Change, deploy and prove
 
-Dev prints its health-ready URL, `RER_SIGNED_IN` (the owner) and `RER_OPEN`. Open `RER_OPEN` on this computer to enter as the owner; finish the first workspace review at `/setup`. The link carries this checkout's private dev key in its fragment. Never share it; reset removes the key and invalidates earlier dev browser sessions. Local titles and the app name carry a Dev suffix. Development has no toolbar or captured-mail UI. After opening the owner link, `rer dev --as teammate` in that same browser selects a second member of the same workspace, a Member (ROLE-001), and `--as signed-out` selects no session. Legacy `--login` uses the same automatic owner entry. `rer preview` serves production output and prints its ready address without captured-mail sign-in. Scripts can use `rer dev --json` or the key header. Dev sessions and their API tokens require the checkout key and are excluded from archives; `--login` no longer creates production-style credentials. Use a configured production sign-in for an external client. Stop development before resetting or restoring. Use `rer verify` for build/artifact and contract boundaries; Vector CI runs the test suites through `pnpm verify:ci`. Use `rer reset --yes` for a confirmed local reset, and `rer export --output exports/vector.jsonl` / `rer import --input exports/vector.jsonl --yes` for local archives. Deploy only when requested with `rer deploy --environment production`; with `MAIL_PROVIDER=none`, the hosted owner uses `rer signin` from the deploying checkout with its Cloudflare credentials. `rer describe` lists the remaining commands.
+Read `CONTRACT.md` and the seed notes below. Change the UI, rules, schema or
+infrastructure to meet the company’s requirements. Run typecheck, the affected
+journeys and `rer build`. Use the owner-approved account and settings for
+`rer deploy`. After an authorized deployment, run `rer smoke` against that
+environment and check the declared job and its cleanup. Use synthetic records
+and local mail sinks during development. The owner handles provider sign-in
+and payments.
 
-## Product and ownership
+## Take an update
 
-Vector is a self-hosted issue tracker. Read README.md, CONTRACT.md, BASELINE.md, HANDOVER.md and the actual package scripts. TanStack Start and Hono share one Cloudflare Worker, D1 records and private R2 files. Every private route and generated server function independently checks its session, Origin and ownership. Keep server secrets out of browser modules and evidence.
+Follow [take-update](https://github.com/runeditrun/agent-harness/blob/main/skills/take-update/SKILL.md)
+to merge the release tag and rehearse schema changes on restored data.
+For a rer pin move, run `node /path/to/base/foundation/pin-move.mjs --to VERSION`
+from the seed root. Review the reported migrations and run the door tests.
+Regenerate the edition source lock after the last source or documentation change.
 
-Keep files small, remove dead code and preserve owner customizations. No application mocks, silent failures or semantic fallbacks. Synthetic fixtures belong in tests. Recorded Base selections remain exact at the declared pin; product adapters are explicitly identified.
+## Agent door and data
 
-## Verification and recovery
+Keep the shared [agent door](https://github.com/runeditrun/base/blob/main/modules/agent-door/ADOPTING.md)
+and its declared conformance journey current with the rer pin. Enforce live
+authority, scoped grants and consent at the server. Require native human
+approval when the door declares it. Preserve audit and erasure guarantees.
 
-Test the owner-visible flows you changed through public doors, plus typecheck. Keep the suite small. No pin tests or tests of copy, hashes, versions, lists or wording. Prove one-off corrections in external evidence. Delete obsolete tests and report them; never weaken assertions to hide a failure. Push CI shards the full verification wall and development journey. Release tags and nightly run the slow installer and README clone journeys.
+Keep applied migrations byte-for-byte and put schema changes in new numbered
+files. Back up before destructive work and rehearse restore in an empty
+destination. Use the product’s signed-in move-in flow to review and reconcile
+incoming records. Keep exports private and follow
+[backup-and-restore](https://github.com/runeditrun/agent-harness/blob/main/skills/backup-and-restore/SKILL.md).
+List new Markdown in `docs/site.json` as a page or GitHub-only file.
 
-Stage changes before `pnpm sources:lock`, then run `pnpm sources:check`. Preserve applied migrations and data; upgrades are forward-only. Validate matching source and D1/R2 backups in isolated resources before changing traffic. Keep terminal delivery ledgers and additive schema on compatible-source rollback.
+<!-- The sections above are Base's, regenerated from Base's foundation/template/AGENTS.md. Everything below is this seed's own and is kept as it is. -->
 
-Use rer for setup, development, build, verification, reset and data movement. Source artifact preparation and its reviewed deployment controller have a separate credential boundary described in DEPLOY.md. Local proof establishes neither hosted provider delivery nor commissioning. Do not publish, tag or deploy without explicit owner instruction. Stop every server, browser and watcher you start. Never upload settings, runtime databases, outbox bodies, cookies or credentials as evidence.
+## Work on Vector
 
-Managed source uses the vendored Base delivery producer and the declared setup manifest/digest. Its pinned workflow is manual. Signed native owner claim refuses a second claim; editor configuration belongs to the recorded installation owner and uses the configured frame-ancestors policy. Apply 0024 additively and retain claim ledgers. See docs/MANAGED-SOURCE.md; hosted installation and accounts remain owner work.
+Vector is a self-hosted issue tracker on TanStack Start and Hono with D1 and
+private R2 files. Read [CONTRACT.md](CONTRACT.md), [implementation claims](docs/CLAIMS.md)
+and [verification](docs/VERIFICATION.md) for the affected flow.
 
-Mapped CSV/JSON issue imports, Linear's documented workspace CSV importer with optional owner-produced API-file enrichment, and Jira Cloud's supported All Fields CSV profile use the reviewed native Base import-kit path in Settings and the terminal. Review mapping, errors and omissions, then apply a run of up to 4,000 rows in staged batches; durable IDs support status, repeat, resume, a reconciliation report and whole-run rollback. Linear and Jira are documented-format, synthetic-only profiles; generator evidence covers 2,000 Linear issues and 300 Jira issues. No actual owner export has been supplied for Linear or Jira, and hosted importer acceptance or capacity is not claimed. The approved homepage says “100% free, open source alternative to Linear, Jira and Asana”; this positioning does not promise feature parity or importer coverage. See docs/MOVE-IN.md and docs/IMPORT-EVIDENCE.md. The separate Asana resource and API file profile uses `pnpm import:asana`; see docs/ASANA-IMPORT.md. Local and authenticated HTTP archives use Base portability. HTTP restore requires the 0034 pristine-bootstrap admission and real coordinator binding; ordinary owner sign-in precedes setup or edits, and fresh historical-owner sign-in follows commit. Stopped, confirmed local restore into empty resources remains supported; hosted HTTPS acceptance is separate. See docs/ARCHIVES.md.
-
-Scoped API tokens use native Base authority and existing issue/comment mutations. Signed source ingest commits issue/evidence/replay together; signed GitHub pull-request events persist links without a provider token or API call. Outbound webhooks retain accepted, rejected and uncertain states with finite retries and use Base’s enforcing transport after Settings → Connections identifies the hosting account’s excluded domains. An enforcing INTEGRATION_EGRESS service binding remains supported. Setup uses a read-only Cloudflare token once and retains no token; refresh hosting domains after account changes. Restore excludes credentials and quarantines historical effects; re-enter secrets and review future effects. See docs/API.md and docs/INTEGRATIONS.md. Apply 0027/0028 additively and retain every replay and terminal-delivery ledger.
-
-Vector owns its fonts: `public/fonts/fonts.css`, linked by `src/core/app/fonts.ts` from the root head, holds the app's system stack and the public site's self-hosted brand faces (Instrument Sans and IBM Plex Mono, OFL, in `public/fonts/brand/` with their licences); native auth documents keep their own system stack. The public site's brand tokens are defined once in `src/core/app/site/brand/` and documented in docs/BRAND.md. Both are outside Base's copy records, so a Base refresh must not bring back Base's Outfit default or its `public/fonts` copy.
-
-## Lander-Regenerate
-
-After editing clause definitions and Status rows in CONTRACT.md, synchronize only the touched clause IDs and the summary counts, then check them:
-
-```sh
-node scripts/contract-docs.mjs write CLAUSE...
-node scripts/contract-docs.mjs check CLAUSE...
-```
-
-Replace `CLAUSE...` with one or more actual clause IDs. The check also runs the Base contract parser. Untouched clause narratives remain intact.
+- Setup takes `FIRST_OWNER_EMAIL`, `FIRST_OWNER_NAME`, `WORKSPACE_NAME`,
+  `WORKSPACE_TIMEZONE`, `DEFAULT_TEAM_NAME` and `DEFAULT_TEAM_PREFIX`.
+  In the private answers file, `company.name` and `company.timeZone` prefill
+  workspace fields. Only the approved support email or website goes on the
+  public lobby. `company.offers` seeds staff projects and `company.about`
+  supplies their private context. Omitted offers start with Delivery planning.
+- Preserve the stable workspace, team and issue identities and the last Owner.
+  Check current session, Origin where applicable, role and team visibility in
+  each private handler. Keep credentials and private company input server-side.
+- [Agent access](docs/agents.md) lists the declared tools and scopes. Keep
+  `agent-surface.json` aligned with native authorization and run `rer verify`
+  when the door changes. Stage source edits before `pnpm sources:lock` and
+  run `pnpm sources:check` afterward.
+- Keep D1/R2 backups with compatible source. Restore into empty resources,
+  require fresh owner sign-in, re-enter excluded secrets and review held external
+  effects before enabling them. See [archive custody](docs/ARCHIVES.md) and
+  [owner-account deployment](DEPLOY.md).
+- Keep Vector's fonts and public brand in `public/fonts/` and
+  `src/core/app/site/brand/`. See [brand guidance](docs/BRAND.md).
 
 Lander-Regenerate: node scripts/contract-docs.mjs write

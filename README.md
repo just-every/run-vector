@@ -182,7 +182,7 @@ Settings supports reviewed mapped CSV/JSON and Linear imports (documented CSV fo
 
 Browser verification covers the core product journey and a representative accessibility and overflow pass. Release visual review covers the remaining layouts.
 
-Contributors changing recorded Base copies follow [AGENTS.md](AGENTS.md). See [HANDOVER.md](HANDOVER.md) for implemented scope and limitations, [CHANGELOG.md](CHANGELOG.md) for release changes, and [CONTRACT.md](CONTRACT.md) / [BASELINE.md](BASELINE.md) for requirements. Passing local checks does not establish every wider product, capacity or hosted-delivery guarantee.
+Contributors changing recorded Base copies follow [AGENTS.md](AGENTS.md). See [implementation claims](docs/CLAIMS.md) for current scope and gaps, [CHANGELOG.md](CHANGELOG.md) for release changes, and [CONTRACT.md](CONTRACT.md) / [BASELINE.md](BASELINE.md) for requirements. Passing local checks does not establish every wider product, capacity or hosted-delivery guarantee.
 
 The Base runtime selections and schema validator are pinned together; see [Base adoption](docs/BASE-ADOPTION.md) for exact copy custody, additive migrations and recovery.
 
