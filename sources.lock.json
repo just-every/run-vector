@@ -3670,7 +3670,7 @@
       "executable": false
     },
     "seed.json": {
-      "sha256": "b17db8ca3c810b0d42cd9815caa313ef91be3818c1021e0ee1260e73c9c25411",
+      "sha256": "a78ee31cfd8fc9ca1d52353bfe148f1bcc1fa47b2e5178cf175ca85117877721",
       "executable": false
     },
     "src/base/contract-filter.ts": {
