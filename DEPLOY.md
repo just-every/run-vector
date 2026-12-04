@@ -28,6 +28,16 @@ The product materializes public values in private `.rer/deploy/declaration.json`
 
 Changing mail provider: run `rer deploy --unset-secret MAIL_API_KEY` from the deploying checkout, delete the `SENDGRID_API_KEY` line from `.rer/deploy/secrets.env` and the file `.rer/deploy/mail-provider.json`, then deploy with the new provider's settings (`MAIL_PROVIDER=none` turns mail off).
 
+With rer 0.2.191, `rer smoke` checks the deployed Worker's owner-mail proof.
+The proof binds to the deployment version and authorizes the send with the
+deploying checkout's session secret. A loopback recorder can prove relay
+acceptance locally. A hosted relay also requires verified owner mailbox
+custody. Vector's current schema does not record that verification, so the
+hosted relay proof reports an unverified mailbox. Explicit
+`MAIL_PROVIDER=none` produces a visible skip. SendGrid and Resend remain
+ordinary mail transports, with sender verification outside this smoke route.
+See the [Base adoption guide](https://github.com/runeditrun/base/blob/rer-v0.2.191/export/EDITION-AUTHORING.md#mount-owner-mail-proof-in-an-existing-worker).
+
 For a mail-off Business, first run `MAIL_PROVIDER=none rer deploy --dry-run` in the checkout. Supply the owner and workspace settings above for a real deploy. After deployment, run `rer signin` from the same checkout with the deploying Cloudflare credentials. It writes a one-time grant (only its SHA-256) into the installation's D1 database and prints a sign-in link once. The link works once, only for the recorded owner, within 15 minutes; the Worker records its use. Vector adopts this from Base operator-auth (migration `0048_owner_signin.sql`). Email sign-in, invitations and outbound notifications are unavailable while mail is off.
 
 To take the installation down, run `rer deploy --remove --yes` from the deploying checkout with the same credentials. It deletes the Worker, D1 database and R2 bucket this checkout's `.rer/deploy` record says rer created, confirms each is gone and touches nothing else. The same command empties the owned bucket, including attachments, before deleting it; no dashboard or Wrangler cleanup is required. Uncertain ownership or incomplete pagination proof still stops removal. Only the explicit provider command receives these credentials; dependency/build commands never inherit them. Missing public inputs refuse before resource writes. These commands do not provision a mail domain or verify mailbox arrival.

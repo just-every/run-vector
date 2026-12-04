@@ -32,6 +32,11 @@ export function authConfig(env: WorkerBindings) {
     local: localMailEnabled(env), branding: { productName: branding.name, accentColor: branding.color, signInPath: '/signin', theme: '/brand/confirmation.css' } }
 }
 
+export function operatorMailSender(env: WorkerBindings) {
+  if (env.MAIL_PROVIDER === 'none') return undefined
+  return localMailEnabled(env) || env.RER_DEMO === '1' ? developmentSender(env) : hostedMailSender(env)
+}
+
 export function baseAuth(env: WorkerBindings) {
   if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32)
     throw new AuthError('SESSION_SECRET_required', 503)
@@ -45,11 +50,10 @@ export function baseAuth(env: WorkerBindings) {
   if (!capture && !mailOff && !['sendgrid', 'resend', 'rer'].includes(env.MAIL_PROVIDER ?? '')) throw new AuthError('MAIL_PROVIDER_required', 503)
   // A mail key enables email delivery. Native owner claim, sessions and linked
   // identity providers remain available before optional mail is configured.
-  const sender = mailOff ? undefined : capture ? developmentSender(env) : hostedMailSender(env)
   return createOperatorAuth({
     db: env.DB,
     config: authConfig(env),
-    mailSender: sender, rolePolicy: productRoles(env.DB),
+    mailSender: operatorMailSender(env), rolePolicy: productRoles(env.DB),
     clientIp: request => local ? 'loopback' : request.headers.get('CF-Connecting-IP') ?? '',
     hooks: {
       async afterConfirm({ operator }) {

@@ -10,14 +10,21 @@ import { isLocalCli } from '../../../../vendor/base/operator-auth/local-cli.mjs'
 import { admitRate } from './repository'
 import { Hono } from 'hono'
 import { AuthError, createAuthHandler, securityHeaders } from '../../../../vendor/base/operator-auth/index.mjs'
-import { baseAuth, productOperator } from './base.server'
-import type { AppEnvironment } from '../../app/bindings'
+import { createOwnerMailProofHandler } from '@runeditrun/rer/modules/operator-auth'
+import { authConfig, baseAuth, operatorMailSender, productOperator } from './base.server'
+import type { AppEnvironment, WorkerBindings } from '../../app/bindings'
+
+const ownerMailProof = createOwnerMailProofHandler((env: WorkerBindings) => ({
+  db: env.DB, config: authConfig(env), mailSender: operatorMailSender(env), mailProofDeployment: env,
+}))
 
 // /auth/owner-signin admits the one-time link `rer signin` mints with the deploy credentials.
 const enabled = new Set(['/auth/request', '/auth/magic-link', '/auth/confirm', '/auth/owner-signin', '/auth/session', '/auth/signout', '/auth/setup-complete', '/auth/settings/identity'])
 export function createAuthApp() {
   const app = new Hono<AppEnvironment>()
   app.all('*', async c => {
+    const proof = await ownerMailProof(c.req.raw, c.env)
+    if (proof) return proof
     const path = new URL(c.req.url).pathname
     if (path === '/auth/settings/identity' && c.req.method !== 'POST') return c.json({ error: 'not_found' }, 404)
     if (!enabled.has(path) && !path.startsWith('/auth/oidc/')) return c.json({ error: 'not_found' }, 404)

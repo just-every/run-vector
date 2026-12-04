@@ -506,7 +506,7 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "dc5bdcb8b102d37d0582e4663d769290e37cba49908e8ec338298bfbb1a1c52a",
+      "sha256": "e078801f9e256090659ae312840ab8a0f80541ab30bf9e351c5ebb0dbf6b5cb3",
       "executable": false
     },
     "BASELINE.md": {
@@ -514,7 +514,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "0586013c2352379c438196df4ff31b7440d4df500fbbae4fa32421ee312dbcea",
+      "sha256": "e6221428612fc4fe7e0b0ea7eea659ad4004b993a26b60f5c55dd6b24e155ad2",
       "executable": false
     },
     "CLAUDE.md": {
@@ -542,7 +542,7 @@
       "executable": false
     },
     "DEPLOY.md": {
-      "sha256": "d337b8e9e1da40462105b2dca014a73e40c3778f698b4ac8e7e33dd10e12c594",
+      "sha256": "aa5f41c6fcfa912e6a8b1c2206d4efa64ab5aabd8072a6f25998ee6331c8ee14",
       "executable": false
     },
     "DIVERGENCE.md": {
@@ -2634,11 +2634,11 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "1013e35a8c3f828e872ae0fa7b791e74bd7b02b807649ad793d8a5137b93bf7a",
+      "sha256": "7dd633932bfaa3e858aa868ad414b10923b444e45f8df2e9d0db61a03695c8e2",
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "dcbd885b0ac5f27b44adbb1c8dc5141dcf7ea345fb3a41b6f15ba4ace08338c3",
+      "sha256": "a33171c09defe48d243af1eedf45a396e19ef002bdb62f196fc8ef6f1858397c",
       "executable": false
     },
     "public/brand/apple-touch-icon.png": {
@@ -2702,7 +2702,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "d76bdf14938009abd951e7e222183eed478a2bfe6f630930ff5f4e3fa43d02f2",
+      "sha256": "0cb449f57eda3dff73947f9fb9822d70b03f7d2d1b87769dd849c5f55cc6e441",
       "executable": false
     },
     "rer-project.json": {
@@ -4382,7 +4382,7 @@
       "executable": false
     },
     "src/core/features/auth/base.server.ts": {
-      "sha256": "ad9291a6b9e36e451314e4e1381081037ab904ab71f1c8fa5bd872a91e189ab1",
+      "sha256": "52c042592003a43fdf6ac7384fd46dece32d3577b81ed1c6af3d3d38e063f638",
       "executable": false
     },
     "src/core/features/auth/bootstrap.server.ts": {
@@ -4426,7 +4426,7 @@
       "executable": false
     },
     "src/core/features/auth/routes.ts": {
-      "sha256": "67c3183b00d73531ddf8c2cf7d3743bdb63a0cf11159afac81fe9743ed7be667",
+      "sha256": "0c02e75fde338b4039b9e67dca6f7b6777fec1f7e92cd3b4ef4cfa8a55b979af",
       "executable": false
     },
     "src/core/features/auth/service.ts": {
@@ -9594,7 +9594,7 @@
       "executable": false
     },
     "tests/worker/base-auth.test.ts": {
-      "sha256": "2be37c2d5175b9d44a928e52527e41c0176e86e379ef1db60f50346935d11e3e",
+      "sha256": "c6bf669a0bc4fe911875c094fa05559a08b34790ac1e8b834324436ae9ae904a",
       "executable": false
     },
     "tests/worker/base-refresh-upgrade.test.ts": {

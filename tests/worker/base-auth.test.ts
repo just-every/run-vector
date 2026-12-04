@@ -66,6 +66,20 @@ it('[BASE-ACCESS-001] remote configuration fails visibly and legacy local creden
   const remote = { APP_ORIGIN: 'https://vector.example.test', MAIL_MODE: 'sendgrid', MAIL_PROVIDER:'sendgrid', MAIL_API_KEY:'synthetic-test-key' }
   expect((await request('/auth/request','POST',{email:bindings.FIRST_OWNER_EMAIL},'',{...remote,SESSION_SECRET:undefined})).status).toBe(503)
   expect((await request('/api/session','GET',undefined,await legacyCookie(ownerId),remote)).status).toBe(401)
+
+  const proofBindings = { ...remote, MAIL_PROVIDER: 'rer', MAIL_RELAY_URL: 'https://127.0.0.1:24443/api/managed-mail/send',
+    RER_DEPLOY_FINGERPRINT: 'a'.repeat(64), RER_VERSION: { id: crypto.randomUUID() } }
+  const outbound = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected outbound mail'))
+  try {
+    const capability = await request('/auth/rer-mail-proof', 'HEAD', undefined, '', proofBindings)
+    expect(capability.headers.get('rer-mail-proof-availability')).toBe('available')
+    const denied = await request('/auth/rer-mail-proof', 'POST', {
+      nonce: 'a'.repeat(43), expiresAt: Date.now() + 30_000, signature: 'not-a-valid-signature',
+    }, ownerCookie, proofBindings)
+    expect(denied.status).toBe(403)
+    expect(await denied.json()).toEqual({ error: 'invalid_mail_proof' })
+    expect(outbound).not.toHaveBeenCalled()
+  } finally { outbound.mockRestore() }
   expect((await request('/auth/consume?token='+'a'.repeat(64),'GET',undefined,'',remote)).status).toBe(404)
 })
 it('[BASE-ACCESS-001] real Base SendGrid serialization and rejected/uncertain delivery revoke links without retry or local fallback', async () => {
