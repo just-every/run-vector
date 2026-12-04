@@ -502,7 +502,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "ae892168941368862c242bfb12cea05903f9109a77e47243ad66d87c69631712",
+      "sha256": "14d99e776e9cdbe7349efaa8373812c887101dfa94242fe1298d8e34afb68c4c",
       "executable": false
     },
     "base-copies.json": {
@@ -514,7 +514,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "e6221428612fc4fe7e0b0ea7eea659ad4004b993a26b60f5c55dd6b24e155ad2",
+      "sha256": "59715afd055c28729ff9f5c2e43169b5774d72b49bf1ccc1bb4310d461fb9bdb",
       "executable": false
     },
     "CLAUDE.md": {
@@ -542,7 +542,7 @@
       "executable": false
     },
     "DEPLOY.md": {
-      "sha256": "aa5f41c6fcfa912e6a8b1c2206d4efa64ab5aabd8072a6f25998ee6331c8ee14",
+      "sha256": "a51ebb22aeb907444613d309408d086c8fb369ce76c90a61f87306d6a190feb6",
       "executable": false
     },
     "DIVERGENCE.md": {
@@ -2042,7 +2042,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "61d95bc28b6fc7a6c27582b1e16746966a2f28dfdeab19fdf463737868f4174d",
+      "sha256": "ecc6f7d635b5209351d4c4a43ac5d69faf4905ceb30bd56571ea947841ef0d41",
       "executable": false
     },
     "migrations/core/0001_data_spine.sql": {
@@ -2625,6 +2625,10 @@
       "sha256": "dcb3d8e4b8bdc895241cd3147ff35207aeca8d55fe9af891de039e8fef16148a",
       "executable": false
     },
+    "migrations/core/0146_idp_owner_grants.sql": {
+      "sha256": "a870102648a2226b18a2fe8168d096389b698af88333d112fa8137e582fc2b33",
+      "executable": false
+    },
     "OPERATIONS.json": {
       "sha256": "205c69bba11ed08ccfe98cf2cfa74d621cc5631015d3dc8176a5bb60dc51161e",
       "executable": false
@@ -2702,7 +2706,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "0cb449f57eda3dff73947f9fb9822d70b03f7d2d1b87769dd849c5f55cc6e441",
+      "sha256": "4b153522597e8db9a3b2134c4a9910730365e9d8b5d61fbf73fdd6057117b19f",
       "executable": false
     },
     "rer-project.json": {
@@ -4782,7 +4786,7 @@
       "executable": false
     },
     "src/core/features/data/archive-inventory.json": {
-      "sha256": "002faef8c0c80e75164687f05c2ea417aaa756a88143ae2b9d41e6bdc8cca511",
+      "sha256": "a6a648059e323fe8de0bd5bc3cbdb483e77f9ded05e863f015d26865ef36c176",
       "executable": false
     },
     "src/core/features/data/archive-inventory.mjs": {
@@ -10094,7 +10098,7 @@
       "executable": false
     },
     "tests/worker/owner-claim.test.ts": {
-      "sha256": "9f836613d21d3d319e2cb828c9b975a479e95d9acf8154d40ea0a1a0e695ab60",
+      "sha256": "99d8ab75cee09496057151dae9ecb97df5b2dc6a55dfc4a2c2986db3a1187b5b",
       "executable": false
     },
     "tests/worker/parent-deletion-admission.test.ts": {

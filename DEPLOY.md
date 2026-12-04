@@ -31,9 +31,11 @@ Changing mail provider: run `rer deploy --unset-secret MAIL_API_KEY` from the de
 With rer 0.2.191, `rer smoke` checks the deployed Worker's owner-mail proof.
 The proof binds to the deployment version and authorizes the send with the
 deploying checkout's session secret. A loopback recorder can prove relay
-acceptance locally. A hosted relay also requires verified owner mailbox
-custody. Vector's current schema does not record that verification, so the
-hosted relay proof reports an unverified mailbox. Explicit
+acceptance locally. A hosted relay requires the active installation owner's
+verified mailbox from a completed installation IdP claim. Migration
+`0146_idp_owner_grants.sql` records that grant as installation-local identity
+state outside archives. A signed native setup claim or an ordinary sign-in
+alone leaves the hosted relay proof unverified. Explicit
 `MAIL_PROVIDER=none` produces a visible skip. SendGrid and Resend remain
 ordinary mail transports, with sender verification outside this smoke route.
 See the [Base adoption guide](https://github.com/runeditrun/base/blob/rer-v0.2.191/export/EDITION-AUTHORING.md#mount-owner-mail-proof-in-an-existing-worker).

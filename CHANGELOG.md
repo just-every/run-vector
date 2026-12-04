@@ -2,10 +2,10 @@
 
 ## 0.5.3 — 2026-12-04
 
-- Pin rer 0.2.191 and refresh the shared Base agent door. The [agent guide](docs/agents.md) lists the scoped MCP tools for workspace access, search, issues, intake and retained title events. The shared owner-mail proof in `rer smoke` checks synthetic relay acceptance and reports an explicit skip when mail is off. Hosted relay proof requires verified owner mailbox custody.
+- Pin rer 0.2.191 and refresh the shared Base agent door. The [agent guide](docs/agents.md) lists the scoped MCP tools for workspace access, search, issues, intake and retained title events. The shared owner-mail proof in `rer smoke` checks synthetic relay acceptance and reports an explicit skip when mail is off. Hosted relay proof requires a completed installation IdP claim for the active owner. Migration 0146 retains that grant outside archives.
 - Set up a fresh workspace with its public support contact and private delivery projects from its offers. The signed-in wordmarks and title show the installed company name. Existing installations can deploy with their existing data and settings.
 - Use the inherited [agent instructions](AGENTS.md) to set up, adapt, verify and take later releases into a company checkout.
-- This release also includes reviewed Asana move-in and estimate scales per team. Back up before upgrading and apply migrations 0142–0145 in order. [Release metadata](RELEASE.json) lists each migration and its buyer steps.
+- This release also includes reviewed Asana move-in and estimate scales per team. Back up before upgrading and apply migrations 0142–0146 in order. [Release metadata](RELEASE.json) lists each migration and its buyer steps.
 
 ## 0.5.2 — 2026-12-02
 

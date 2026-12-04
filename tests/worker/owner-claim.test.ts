@@ -35,6 +35,8 @@ it('[OWNER-CLAIM-001] signed native admission binds trusted configuration, rolls
   expect((await request('/api/session','GET',undefined,cookie,config)).status).toBe(200);
   for(const table of ['oa_operators','oa_sessions','oa_bootstrap','oc_owner_claims','workspace_settings','operators','vector_auth_operators'])
     expect((await env.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first())?.n).toBe(1);
+  // A native signed claim records no verified identity-provider grant.
+  expect((await env.DB.prepare('SELECT count(*) AS n FROM oc_idp_grants').first())?.n).toBe(0);
   const before=await env.DB.prepare('SELECT count(*) AS n FROM oa_limits').first();
   expect((await request('/auth/owner-claim','POST',{token:await token()},'',config)).status).toBe(409);
   expect(await env.DB.prepare('SELECT count(*) AS n FROM oa_limits').first()).toEqual(before);

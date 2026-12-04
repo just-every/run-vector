@@ -774,6 +774,13 @@
     "consumed_at",
     "revoked_at"
   ],
+  "oc_idp_grants": [
+    "issuer",
+    "client_id",
+    "jti",
+    "subject",
+    "sector_id"
+  ],
   "oc_owner_claims": [
     "singleton",
     "jti",
