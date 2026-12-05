@@ -6,7 +6,7 @@
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
-    "sha256": "abf7237e9313adfc739e3b9d77cfde98253aba5094193a22a77abd2866bd511a"
+    "sha256": "cff8799694e7f910e548629e94a14af12f2cdf4eeb2a94e6d946d28c5a0c4137"
   },
   "components": [
     {
@@ -506,7 +506,7 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "4a7f2e189d2bedda95dfac87a0b1e64e2ac65b910145d8f2b0713e3fc2db2cb4",
+      "sha256": "595ac07e9458f31c3d45a985bd609c5338b8d39f1c0dc2e6e1ed778603778d0e",
       "executable": false
     },
     "BASELINE.md": {
@@ -514,7 +514,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "a7b3a2973bc33ba7e0696edfacb245f9100aacdeafb6bb701e2422c6ca826860",
+      "sha256": "c8d8ba8c5a1aa12280a45201cc585d1fd75b1bc23eb9dd55c08ff5ee8aa4de8d",
       "executable": false
     },
     "CLAUDE.md": {
@@ -2638,11 +2638,11 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "f4c83f5ebb720d940168d94dcd494c8e79794f023aa40b4077fd1e5f8d81f319",
+      "sha256": "8585fdbf8dc6a39779296f361f736d6b537feb2206b112da6db6deacf19f4b09",
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "8733a0b2d624b7c83aa274e5ae321b97d51696447da58fd9398c64b9879ce2e4",
+      "sha256": "30fe95aba28af85c8c0fda4c7be1b08fc51215c2032c63b6800121d9c9f9b8bd",
       "executable": false
     },
     "public/brand/apple-touch-icon.png": {
@@ -2706,7 +2706,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "591c38dc0b60e0cf8f2ff39a088b1c0572284d22315e5fe374c9ec7e38dca830",
+      "sha256": "e5a2aa5f7f001c933540a3deee22c715e27321ae2e8dfae66f1e98bd0660dd22",
       "executable": false
     },
     "rer-project.json": {
@@ -10798,11 +10798,11 @@
       "executable": false
     },
     "vendor/base/agent-door/transport.ts": {
-      "sha256": "fbbda7f1f48d3fd6f3d50254481540348353bfa476e8e6863bcd05aa7b898c23",
+      "sha256": "f41a838bc35a9f205c6bf3d546a42f9a9df1cfbd7078166f46759d75abca8176",
       "executable": false
     },
     "vendor/base/agent-door/types.ts": {
-      "sha256": "f002cea47cbde57cfcb3ba9a75fecf9824cfd3dfb4aba5c41590c97cf45b14e8",
+      "sha256": "5a3c956cd14a126ed4f9f70618e567656844a104b608e5e860f7392013bd31ef",
       "executable": false
     },
     "vendor/base/agent-door/wire.ts": {

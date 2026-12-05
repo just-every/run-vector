@@ -2,7 +2,7 @@
 
 ## 0.5.3 — 2026-12-05
 
-- Pin rer 0.2.199 and refresh the shared Base agent door. The [agent guide](docs/agents.md) lists the scoped MCP tools for workspace access, search, issues, intake and retained title events.
+- Pin rer 0.2.200 and refresh the shared Base agent door. The [agent guide](docs/agents.md) lists the scoped MCP tools for workspace access, search, issues, intake and retained title events.
 - On a fresh install without company answers, the owner reviews setup and opens Projects with one private, planned Delivery planning project. Edit or delete it as ordinary project work.
 - Set up a fresh workspace with its public support contact and private delivery projects from its offers. The signed-in wordmarks and title show the installed company name. Existing installations can deploy with their existing data and settings.
 - Use the inherited [agent instructions](AGENTS.md) to set up, adapt, verify and take later releases into a company checkout.
