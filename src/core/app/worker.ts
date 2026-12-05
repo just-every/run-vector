@@ -7,7 +7,7 @@ import { receiveIntakeMail } from '../features/email-intake/inbound';
 import { SettingsError } from '../features/settings/repository';
 import { withDemo } from '../../../vendor/base/demo/index.mjs';
 import { withFirstRun } from '@runeditrun/rer/modules/first-run';
-import { applyCompanyContent, companyContent, installedCompany } from '../features/first-run/company';
+import { applyCompanyContent, companyContent, installedCompany, starter } from '../features/first-run/company';
 import { seedDemo } from '../../demo';
 import { isDependencyPath } from '../features/auth/dependencies.server';
 import { scheduled } from './scheduled';
@@ -160,10 +160,10 @@ export async function handleRequest(
 export const documentWorker = withDemo(withFirstRun({
   fetch: handleRequest,
   scheduled,
-}, { content: companyContent, apply: applyCompanyContent }), { seed: seedDemo });
+  email: receiveIntakeMail,
+}, companyContent ? { content: companyContent, apply: applyCompanyContent } : { starter }), { seed: seedDemo });
 export default {
   ...documentWorker,
-  email: receiveIntakeMail,
   async fetch(...args: Parameters<typeof documentWorker.fetch>) {
     return encodePrivateDocument(args[0], await documentWorker.fetch(...args));
   },

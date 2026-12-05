@@ -2,7 +2,9 @@ import { env } from 'cloudflare:workers';
 import { applyD1Migrations } from 'cloudflare:test';
 import { expect, inject, it } from 'vitest';
 import { bootstrapWorkspace } from '../../src/core/features/bootstrap/repository';
-import { applyCompanyContent } from '../../src/core/features/first-run/company';
+import { withFirstRun } from '@runeditrun/rer/modules/first-run';
+import { createServerApp } from '../../src/core/app/server';
+import { applyCompanyContent, starter } from '../../src/core/features/first-run/company';
 import { bindings, request, signIn } from './base-auth-fixture';
 
 it('publishes fresh company content once and keeps the staff projects private', async () => {
@@ -16,12 +18,16 @@ it('publishes fresh company content once and keeps the staff projects private', 
     email: 'support@northwind.example',
   };
   // The installer writes its answers before the native owner bootstrap.
+  const initial = withFirstRun({ fetch: createServerApp().fetch }, { starter });
+  const setupState = new Request(bindings.APP_ORIGIN + '/setup/state');
+  expect((await initial.fetch(setupState, bindings, undefined)).status).toBe(200);
+  expect(await env.DB.prepare("SELECT json_extract(input,'$.starter') AS starter FROM vector_company_setup").first()).toEqual({ starter: 1 });
   await applyCompanyContent(bindings, content);
   expect(await (await request('/setup/state')).json()).toEqual({ state: 'unclaimed' });
   expect(await (await request('/')).text()).not.toContain('support@northwind.example');
   await Promise.all([
-    bootstrapWorkspace(env.DB, bindings, undefined, true),
-    bootstrapWorkspace(env.DB, bindings, undefined, true),
+    bootstrapWorkspace(env.DB, bindings),
+    bootstrapWorkspace(env.DB, bindings),
   ]);
   const owner = await signIn();
   const lobby = await (await request('/')).text();
@@ -46,7 +52,7 @@ it('publishes fresh company content once and keeps the staff projects private', 
   expect((await request(path, 'PATCH', { name: 'Owner plan' }, owner)).status).toBe(200);
 
   await applyCompanyContent(bindings, { ...content, email: 'changed@northwind.example' });
-  await bootstrapWorkspace(env.DB, bindings, undefined, true);
+  await bootstrapWorkspace(env.DB, bindings);
   expect(await (await request('/')).text()).toContain('mailto:support@northwind.example');
   const edited = await (await request('/api/projects/' + project.id, 'GET', undefined, owner)).json();
   expect(edited).toMatchObject({ name: 'Owner plan', description: 'Private planning context' });

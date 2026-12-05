@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnvironment } from '../../app/bindings';
 import { readRequestJson } from '../../app/input';
+import { hasStarterProject } from './company';
 import { firstRunState } from './repository';
 
 export function addFirstRunRoutes(app: Hono<AppEnvironment>) {
@@ -16,6 +17,7 @@ export function addFirstRunRoutes(app: Hono<AppEnvironment>) {
       AND o.workspace_id=workspace_installation.workspace_id)`).bind(new Date().toISOString(),new Date().toISOString(),actor,actor).run();
     const after=await firstRunState(c.env.DB,actor);
     if(!after.owner) return c.json({error:'installation_owner_required'},403);
-    return c.json({completed:after.completed});
+    const openProjects = !before.completed && after.completed && await hasStarterProject(c.env.DB, actor);
+    return c.json({completed:after.completed, ...(openProjects && {openProjects})});
   });
 }

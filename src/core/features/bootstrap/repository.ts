@@ -1,5 +1,5 @@
 import { createUlid } from "../../shared/ids";
-import { companyBootstrapWrites, companyContent, pendingCompanyProjects } from "../first-run/company";
+import { companyBootstrapWrites, pendingCompanyProjects } from "../first-run/company";
 import {
   bootstrapConfig,
   BootstrapConfigurationError,
@@ -21,7 +21,6 @@ export async function bootstrapWorkspace(
   db: D1Database,
   env: BootstrapEnvironment,
   now = new Date(),
-  preparedCompany = Boolean(companyContent),
 ) {
   const config = bootstrapConfig(env);
   const existing = await db
@@ -79,7 +78,7 @@ export async function bootstrapWorkspace(
     ownerId = createUlid(now),
     teamId = createUlid(now);
   const at = now.toISOString();
-  const company = preparedCompany ? await pendingCompanyProjects(db) : null;
+  const company = await pendingCompanyProjects(db);
   const ownClaim =
     "EXISTS(SELECT 1 FROM workspace_bootstrap WHERE id=1 AND workspace_id=?)";
   await db.batch([

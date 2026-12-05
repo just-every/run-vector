@@ -1,5 +1,22 @@
 {
-  "opens": "the company's lobby at / and private delivery projects at /app/projects",
+  "opens": "the lobby at / and private delivery projects at /app/projects",
+  "starter": {
+    "bootstrap": [
+      { "table": "issue_list_revision", "values": { "id": 1, "revision": 0 } },
+      { "table": "subscription_clock", "values": { "id": 1, "revision": 0 } },
+      { "table": "vector_integration_authority_guard", "values": { "id": 1, "admitted": 1 } },
+      { "table": "search_index_state", "values": { "id": 1 }, "generated": ["last_successful_index_at"] }
+    ],
+    "rows": [
+      {
+        "table": "vector_company_setup",
+        "values": {
+          "singleton": 1,
+          "input": "{\"starter\":true,\"offers\":[{\"name\":\"Delivery planning\"}],\"about\":\"Use this project to plan your first piece of work. Add issues for what needs doing, agree on what comes first, and update progress here as you go.\"}"
+        }
+      }
+    ]
+  },
   "takes": {
     "about": { "label": "private project context", "optional": true },
     "offers": { "label": "delivery projects", "default": [{ "name": "Delivery planning" }] }

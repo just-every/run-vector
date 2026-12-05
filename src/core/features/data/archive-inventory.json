@@ -2475,6 +2475,22 @@
     "call_id",
     "tombstone"
   ],
+  "agent_door_installer_grants": [
+    "id",
+    "token_hash",
+    "request_jti",
+    "kid",
+    "agent",
+    "agent_name",
+    "job",
+    "scopes",
+    "sponsor",
+    "issued_at",
+    "expires_at",
+    "revoked_at",
+    "revoked_by",
+    "revoked_person"
+  ],
   "agent_door_relay": [
     "sequence",
     "decision_id",

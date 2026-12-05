@@ -11,7 +11,8 @@ export function FirstRunPage({state}:{state:FirstRunState}) {
     try {
       const response=await fetch('/api/setup/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmed:true})});
       if(!response.ok) throw Error('Setup could not be completed. Sign in again and retry.');
-      window.location.assign('/app');
+      const {openProjects} = await response.json() as {openProjects?: true};
+      window.location.assign(openProjects ? '/app/projects' : '/app');
     } catch(error) {setMessage(error instanceof Error ? error.message : 'Setup could not be completed');setBusy(false);}
   }
   return <Door drawing={<TeamDrawing team={state.team} prefix={state.prefix}/>}><p className="vx-door-kicker">Your workspace</p><h1>{state.completed ? 'Your workspace is ready' : 'Finish setting up Vector'}</h1>

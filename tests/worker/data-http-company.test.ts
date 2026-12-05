@@ -26,7 +26,7 @@ it('[DATA-005] restores over HTTP into untouched company first content after dai
     about: 'Coordinate the new field service teams.',
     email: 'support@field-service.example',
   });
-  await bootstrapWorkspace(db, targetBindings, undefined, true);
+  await bootstrapWorkspace(db, targetBindings);
   await scheduled({ scheduledTime: Date.now() + 2 * 86_400_000 }, targetBindings);
   const cookie = await targetSignIn();
   expect(await (await targetCall('/api/setup', 'GET', undefined, cookie)).json())
