@@ -8538,7 +8538,7 @@
       "executable": false
     },
     "tests/e2e/admin-access-journey.mjs": {
-      "sha256": "bc0757db7310e25eeeb8f6d9a965475e6a2b9a055497d3a190577857024c62ca",
+      "sha256": "83dee466c815a9514b1c59bb94d7b7afe5d010fc0d0764f6d0c72a42c70f2b4c",
       "executable": false
     },
     "tests/e2e/admin-archive-team-journey.mjs": {
@@ -8570,7 +8570,7 @@
       "executable": false
     },
     "tests/e2e/admin-runtime-support.mjs": {
-      "sha256": "f40bcf42acb459d94cf8389af9e31f8e3f501bb67693cc0cb6efec60a6a09bca",
+      "sha256": "f8019d658df2cf3d597433d9f4781342f200e77c5384cb08ccea3a899c7f95f1",
       "executable": false
     },
     "tests/e2e/admin-runtime.mjs": {
@@ -9318,7 +9318,7 @@
       "executable": false
     },
     "tests/e2e/theme-runtime.mjs": {
-      "sha256": "038896810fd6875b93ad41812a2d75d807940613a2d4b4b73d996e5338f90600",
+      "sha256": "61f53e3315e1f56dee9d2b964aca720ed2e1b43671976832900337e18d90eae5",
       "executable": false
     },
     "tests/e2e/timeline-journey.mjs": {
@@ -9374,7 +9374,7 @@
       "executable": false
     },
     "tests/e2e/wave-b-runtime.mjs": {
-      "sha256": "aeeba8eb6a05de64a8008cbb620cbea92a588bc11314c340204e8922486e48e6",
+      "sha256": "827c32729d2aa4530701a2c66f821966a37578562278a3725373c0d838ea221c",
       "executable": false
     },
     "tests/e2e/wave-b-worker.mjs": {

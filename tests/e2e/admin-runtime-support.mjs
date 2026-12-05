@@ -186,7 +186,12 @@ export async function bootstrapOwner(page, runtime) {
     0,
     "bootstrap has no sample issues",
   );
-  for (const table of ["projects", "cycles", "labels"])
+  assert.deepEqual(
+    sql("SELECT name, lifecycle FROM projects").map(({ name, lifecycle }) => [name, lifecycle]),
+    [["Delivery planning", "planned"]],
+    "owner setup has exactly the authored starter project",
+  );
+  for (const table of ["cycles", "labels"])
     assert.equal(
       sql(`SELECT count(*) n FROM ${table}`)[0].n,
       0,

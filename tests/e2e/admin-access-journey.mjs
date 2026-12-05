@@ -25,6 +25,14 @@ export async function auditEmptyWorkspace({ page, runtime, capture, clause }) {
   await beforePrivateNavigation(page, base + "/app/projects");
   await page.goto(base + "/app/projects");
   await page.getByRole("heading", { name: "Projects", exact: true }).waitFor();
+  // Exercise the empty portfolio after its owner removes the authored starter.
+  const starter = page.getByRole("link", { name: "Open Delivery planning", exact: true });
+  await starter.getByText("Planned", { exact: true }).waitFor();
+  await starter.click();
+  await page.getByText("Manage Delivery planning", { exact: true }).click();
+  await page.getByRole("button", { name: "Delete project", exact: true }).click();
+  await page.getByRole("button", { name: "Delete project and keep issues", exact: true }).click();
+  await page.waitForURL(base + "/app/projects");
   await page
     .getByRole("heading", { name: "Create your first project", exact: true })
     .waitFor();

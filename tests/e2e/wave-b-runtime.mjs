@@ -24,7 +24,10 @@ try {
   const claim=await opened;await claim.getByRole('button',{name:'Claim your workspace',exact:true}).waitFor({state:'visible'});
   await claim.waitForFunction(()=>!document.querySelector('button').disabled);
   assert.equal(rows('SELECT count(*) AS n FROM oa_operators')[0].n,0);
-  await claim.getByRole('button',{name:'Claim your workspace',exact:true}).click();await claim.waitForURL(origin+'/setup');await claim.getByRole('button',{name:'Open my workspace',exact:true}).click();await claim.waitForURL(origin+'/app');
+  await claim.getByRole('button',{name:'Claim your workspace',exact:true}).click();await claim.waitForURL(origin+'/setup');await claim.getByRole('button',{name:'Open my workspace',exact:true}).click();
+  await claim.waitForURL(origin+'/app/projects');
+  const starter=claim.getByRole('link',{name:'Open Delivery planning',exact:true});
+  await starter.getByText('Planned',{exact:true}).waitFor();
   assert.equal((await claim.request.get(origin+'/api/session')).status(),200);
   assert.equal((await claim.request.post(origin+'/auth/owner-claim',{headers:{Origin:origin},data:{token:provider.token()}})).status(),409);
   assert.equal(rows('SELECT count(*) AS n FROM oa_operators')[0].n,1);

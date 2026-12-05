@@ -81,7 +81,9 @@ try {
   const installedName = 'Harborlight Instrument Calibration and Field Service';
   await writeRuntimeD1(runtime.base, [
     { sql: 'UPDATE workspace_settings SET name=?', params: [installedName] },
-    'INSERT INTO vector_company_setup(singleton,workspace_id) SELECT 1,id FROM workspace_settings',
+    { sql: `UPDATE vector_company_setup SET input=NULL
+      WHERE singleton=1 AND json_extract(input,'$.starter')=1
+      AND workspace_id=(SELECT workspace_id FROM workspace_installation WHERE setup_operator_id=?)`, params: [me] },
   ]);
   await show(page, '/app/projects');
   assert.deepEqual([await page.title(), ...await page.locator('.vector-mark [data-rer-name]').allTextContents()], [installedName, installedName, installedName]);
