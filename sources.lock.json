@@ -9262,7 +9262,7 @@
       "executable": false
     },
     "tests/e2e/roadmap-journey.mjs": {
-      "sha256": "9e7fb20ba34bb0fb127d6de3b872d7794491226c794451517bb63678550f0e1e",
+      "sha256": "b7405711809c1b25cdc8469c4956b6284a2d1460a2d573367bcf5b4aa05458bc",
       "executable": false
     },
     "tests/e2e/role-access-census.mjs": {

@@ -60,11 +60,22 @@ export async function roadmapJourney({page,memberPage,memberContext,base,api,cap
     const first=Math.min(...dates)-7,span=Math.max(21,Math.max(...dates)+14-first);return {first,span};
   }
   async function dragTo(source,track,date){
-    await source.scrollIntoViewIfNeeded();const from=await source.boundingBox();assert(from);
     const {first,span}=await geometry(),fraction=(Date.parse(date+'T00:00:00Z')/86400000-first)/span;
-    await memberPage.mouse.move(from.x+from.width/2,from.y+from.height/2);await memberPage.mouse.down();
+    // A visible bounding box can still be behind the sticky timeline axis.
+    await source.evaluate(element=>element.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
+    await source.hover();
+    const from=await source.boundingBox();assert(from);
+    await memberPage.mouse.down();
     await memberPage.mouse.move(from.x+from.width/2+12,from.y+from.height/2+3,{steps:6});
-    await track.evaluate((element,fraction)=>{element.scrollIntoView({block:'nearest'});element.closest('.roadmap-scroll').scrollLeft=element.offsetLeft+element.clientWidth*fraction-300;},fraction);
+    // offsetLeft is relative to the offset parent, not the scroll viewport.
+    await track.evaluate((element,fraction)=>{
+      element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+      const scroll=element.closest('.roadmap-scroll'),rect=element.getBoundingClientRect();
+      scroll.scrollLeft+=rect.left+rect.width*fraction-scroll.getBoundingClientRect().left-scroll.clientWidth/2;
+      const box=element.getBoundingClientRect();
+      if(!element.contains(document.elementFromPoint(box.left+box.width*fraction,box.top+box.height/2)))
+        throw Error('Roadmap drop point is obscured');
+    },fraction);
     const box=await track.boundingBox();assert(box);
     const pending=memberPage.waitForResponse(r=>new URL(r.url()).pathname.startsWith('/api/roadmap/projects/')&&r.request().method()==='PATCH');
     await memberPage.mouse.move(box.x+box.width*fraction,box.y+box.height/2,{steps:12});
