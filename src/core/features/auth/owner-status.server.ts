@@ -1,10 +1,13 @@
 import { ownerClaimStatusResponse } from '../../../../vendor/base/demo/owner-claim-status.mjs';
+import { rejectedResponse } from '../../../base/rejected-response.ts';
 import type { WorkerBindings } from '../../app/bindings';
 
 // A Base owner identity alone does not establish membership in this restored workspace.
 export async function ownerStatus(request: Request, env: WorkerBindings) {
   const verified = await ownerClaimStatusResponse(request, { ...env, OWNER_EMAIL: env.FIRST_OWNER_EMAIL });
-  if (!verified.ok) return verified;
+  // Invalid grants are rejected before Base reads the POST body. Finish the
+  // upload so the Worker transport can deliver the original refusal.
+  if (!verified.ok) return rejectedResponse(request, verified);
   const headers = verified.headers;
   try {
     const claim = await verified.json() as { owner: { id: string }; email: string };

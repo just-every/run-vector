@@ -4430,7 +4430,7 @@
       "executable": false
     },
     "src/core/features/auth/owner-status.server.ts": {
-      "sha256": "b75406611edfd677068136f611e2657fa27a315b0aec9714fea2ec5483cc9a06",
+      "sha256": "aa14f2fc3a80cef012f78a880f56f147c5dbc8290ddecbb1e92a065c704db9c0",
       "executable": false
     },
     "src/core/features/auth/projection-admission.ts": {
@@ -9390,7 +9390,7 @@
       "executable": false
     },
     "tests/e2e/wave-b-runtime.mjs": {
-      "sha256": "e128ffd49b4e8693b71700bbc510c19d3d85dcc18b0b370245559dffebbfda45",
+      "sha256": "dce62ba7b61dcb768cd04c8cc57ea2264f2dfa9369f54daa67fdb084e8290307",
       "executable": false
     },
     "tests/e2e/wave-b-worker.mjs": {

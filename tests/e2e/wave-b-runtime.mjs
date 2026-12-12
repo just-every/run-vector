@@ -21,9 +21,14 @@ try {
   const status=token=>fetch(origin+'/api/rer/owner-claim-status',{
     method:'POST',headers:token?{authorization:'Bearer '+token}:{},body:'{}',
   });
-  assert.equal((await status()).status,401);
-  assert.equal((await status(provider.token())).status,403);
-  assert.equal((await status(readGrant)).status,409);
+  const refused=async(token,code,error)=>{
+    const response=await status(token);
+    assert.equal(response.status,code);
+    assert.deepEqual(await response.json(),{error});
+  };
+  await refused(undefined,401,'grant_required');
+  await refused(provider.token(),403,'invalid_grant');
+  await refused(readGrant,409,'native_owner_unavailable');
   browser=await chromium.launch({headless:true});const context=await browser.newContext(),page=await context.newPage();
   assert.equal((await page.request.get(origin+'/api/editor/config')).status(),403);
   await page.goto(provider.origin+'/install');
