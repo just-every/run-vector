@@ -1,13 +1,13 @@
 # Base adoption
 
-Runtime selections come from Base revision `e3467bf282312cc46c36a57145e054757b6031f5`. Recorded byte copies track their declared source revisions; product adaptations are identified below. Base test files and fixtures are omitted from every seed distribution; Vector retains tests of its own commands and business flows.
+The CLI and agent door use Base revision `e26d9cc6697772b6444498cb0c417ba61ce10cd8`. Recorded byte copies track their declared source revisions; product adaptations are identified below. Base test files and fixtures are omitted from every seed distribution; Vector retains tests of its own commands and business flows.
 
 | Local selection | Source or role |
 | --- | --- |
-| @runeditrun/rer 0.2.181 | exact package pin for the public `rer` command, shared lifecycle runtime and archive engine |
+| @runeditrun/rer 0.2.243 | exact package pin for the public `rer` command, shared lifecycle runtime and archive engine |
 | scripts/installer | Vector's existing installer adapter using package exports |
 | src/base | Lobby, setup-state and run-site runtime, plus deployment health from Base rer 0.2.181 |
-| vendor/base/operator-auth, owner-claim, demo, mail, dependencies, editor, egress-service, integrations, import-kit, d1-transport | every recorded module copy, refreshed together from Base rer 0.2.40 (`9eb83c8`) |
+| vendor/base/operator-auth, owner-claim, demo, mail, dependencies, editor, egress-service, integrations, import-kit, d1-transport | per-module revisions and file digests in `base-copies.json` |
 | migrations/core/0050_import_steps.sql | import-kit's resumable preparation-step and erasure-progress tables, verbatim from Base rer 0.2.24 schema constants |
 | scripts/edition-authoring | one authoring implementation |
 | vendor/base/schema | release/seed/setup validation |
@@ -37,3 +37,17 @@ The installed Worker serves Base’s Lobby and setup-state response using Vector
 The seed now maintains RUN-LOCALLY.md and SEED-COMMAND-CONTRACT.md as package-mode guidance rather than verbatim Base copies. The deploy-kit and operations copies are removed; the published package supplies those runtimes. Product validation and archive inventory remain seed adapters. Inventory uses the published portability policy’s shared ledger exclusions so both migration ledger formats remain recoverable.
 
 Demo mode uses the verbatim Base demo module beside operator-auth. The former `vendor/demo/demo` blocking guard and captured-mail bar are removed. Demo mail returns accepted without capture; webhook RPC delivery uses `demoEffect` with a 204 provider response, including when no production egress binding is configured. Ordinary installations retain their real configured transport and its egress checks. The existing sample-data hook is unchanged.
+
+## Applied SQL
+
+These files in `migrations/core` shipped before this update. Their entries in
+`base-copies.json` keep them out of module refreshes. Preserve the original
+bytes and apply schema changes in a new migration.
+
+| Migration | Base source | Base revision at adoption | SHA-256 |
+| --- | --- | --- | --- |
+| `0114_agent_door.sql` | `modules/agent-door/schema/agent-door.sql` | `e881e6f66ce7cd737d17dbeb945995aab83c30d8` | `016d8a98b964385f5c4a13447361c3c783910a76aaf4606b0e0081482bc819cc` |
+| `0115_business_settings.sql` | `default-seed/migrations/core/0033_business_settings.sql` | `e881e6f66ce7cd737d17dbeb945995aab83c30d8` | `a16f736a781aa3fe02a2e090c993f8c360c904f9fb6d86126acdab6e1f24e773` |
+| `0116_business_people.sql` | `default-seed/migrations/core/0037_business_people.sql` | `e881e6f66ce7cd737d17dbeb945995aab83c30d8` | `51aa39622d866b987d71b6e37c9a8300e7f24c54a55611edaab669ed051b01cd` |
+| `0118_dependency_key_sealing.sql` | `default-seed/migrations/core/0032_dependency_keys_sealed.sql` | `e881e6f66ce7cd737d17dbeb945995aab83c30d8` | `9c8fa5f94c48a230f326cd4d666cbc2bd1e7d5a18327b89e65b339ac6a533d9a` |
+| `0141_business_retired.sql` | `default-seed/migrations/core/0044_business_retired.sql` | `c2efb501cbc148c2aee4d5e1107ebdba81469006` | `1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c` |

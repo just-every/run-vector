@@ -6,9 +6,9 @@ export async function waveBProvider(appOrigin,email) {
   const keys=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
   const publicKey=keys.publicKey.export({format:'jwk'});
   let origin;
-  const token=()=>{
+  const token=(grant=false,jti=randomUUID())=>{
     const now=Math.floor(Date.now()/1000),encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
-    const data=encode({alg:'ES256',typ:'rer-owner-claim+jwt',kid:'fixture'})+'.'+encode({v:1,iss:origin,aud:appOrigin,installationId:'vector-browser',email,jti:randomUUID(),iat:now,exp:now+300});
+    const data=encode({alg:'ES256',typ:grant?'rer-import-grant+jwt':'rer-owner-claim+jwt',kid:'fixture'})+'.'+encode({v:1,iss:origin,aud:appOrigin,installationId:'vector-browser',email,jti,iat:now,exp:now+300,...(grant?{action:'owner-claim-status'}:{})});
     return data+'.'+sign('sha256',Buffer.from(data),{key:keys.privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
   };
   const server=createServer((request,response)=>{

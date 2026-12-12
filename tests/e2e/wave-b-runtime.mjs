@@ -17,6 +17,13 @@ try {
   worker=await waveBWorker(origin,config,evidence);
   const rows=sql=>readLocalD1(worker.state,sql);
   assert.equal(rows('SELECT count(*) AS n FROM oa_operators')[0].n,0);
+  const challenge=crypto.randomUUID(),readGrant=provider.token(true,challenge);
+  const status=token=>fetch(origin+'/api/rer/owner-claim-status',{
+    method:'POST',headers:token?{authorization:'Bearer '+token}:{},body:'{}',
+  });
+  assert.equal((await status()).status,401);
+  assert.equal((await status(provider.token())).status,403);
+  assert.equal((await status(readGrant)).status,409);
   browser=await chromium.launch({headless:true});const context=await browser.newContext(),page=await context.newPage();
   assert.equal((await page.request.get(origin+'/api/editor/config')).status(),403);
   await page.goto(provider.origin+'/install');
@@ -37,6 +44,16 @@ try {
   assert.equal((await claim.request.get(origin+'/api/session')).status(),200);
   assert.equal((await claim.request.post(origin+'/auth/owner-claim',{headers:{Origin:origin},data:{token:provider.token()}})).status(),409);
   assert.equal(rows('SELECT count(*) AS n FROM oa_operators')[0].n,1);
+  const verified=await status(readGrant);
+  assert.equal(verified.status,200);
+  assert.equal(verified.headers.get('cache-control'),'no-store');
+  const identity=await verified.json();
+  assert.equal(identity.challenge,challenge);
+  assert.equal(identity.email,email);
+  assert.equal(identity.appOrigin,origin);
+  assert.equal(identity.installationId,config.RER_OWNER_CLAIM_INSTALLATION_ID);
+  assert.deepEqual(identity.owner,{id:rows('SELECT id FROM oa_operators')[0].id,role:'owner',status:'active'});
+  console.log('Signed Worker status bound the challenge to the admitted owner after Open and refused a second claim.');
   const grant=await claim.request.get(origin+'/api/editor/config');assert.equal(grant.status(),200);const initialGrant=await grant.json();assert.equal(initialGrant.config.managementOrigin,provider.origin);
   for(const width of [1440,390]) {
     await claim.setViewportSize({width,height:1000});await claim.getByRole('button',{name:'Open Run Edit Run',exact:true}).click();

@@ -470,7 +470,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "9219c407c657af4eca2755c64c73159836d439a6a0e0ff1479508cc9e926390d",
+      "sha256": "f47ff67461490e048bf152b06ed84261ea5cd3a390f4334577ba2362ce5deed6",
       "executable": false
     },
     ".gitignore": {
@@ -506,7 +506,7 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "ddfa1ab71eca2585c1aed1f7532e5ac2b939211359f18da12100f75eb3ecd5e0",
+      "sha256": "1abdbc5b51da7ed09c1300bf905d9be3a61256ff3f5c27e55b485c952cc8d232",
       "executable": false
     },
     "BASELINE.md": {
@@ -514,7 +514,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "cba15129e77628f74c5878f2d817ddc13e4a92408aba802a613ff7067271dc2e",
+      "sha256": "98ea72bf56f921473848bc0297a2fe13e21103d3e96ce89a9254b319588c3ead",
       "executable": false
     },
     "CLAUDE.md": {
@@ -578,7 +578,7 @@
       "executable": false
     },
     "docs/BASE-ADOPTION.md": {
-      "sha256": "e7a139f223513e34b6199fcf5ce7249d7a2aa7340ea788643f93557438b2a115",
+      "sha256": "7fdf588530ba468988906e3f5dfb4ea2a197b1faa45d7e5890820b7268b030d2",
       "executable": false
     },
     "docs/BRAND.md": {
@@ -2650,11 +2650,11 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "bb4b04ef8fd41b324ed3c90be008c1f75cf7311a650dafd74d339434665e3941",
+      "sha256": "dbb710cbedfca8d7dc149a40c97aa171121fd18e4712de58f92aa7dc6cb2c638",
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "6bd7321c275e1a2ee4206ea12bb389c89085d92078e9c676b5b6b2dce4a0d8e6",
+      "sha256": "249dff7abc4adf89186d01a01c5e8b05613aa66227f1fbb0a6ae3f4555da9827",
       "executable": false
     },
     "public/brand/apple-touch-icon.png": {
@@ -2718,7 +2718,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "204a69cfe2500953ae426773f8f7330b794e0fe23e1547732950a4274f47e622",
+      "sha256": "e9c6cb03fc12e9fbfea6c0ada9439acce3f535d9e101cf1f8476b66bcd75b727",
       "executable": false
     },
     "rer-project.json": {
@@ -8938,7 +8938,7 @@
       "executable": false
     },
     "tests/e2e/data-roundtrip.mjs": {
-      "sha256": "3cca815e7975e31a2dd31e1dd38b495b9a69eefab6646dcea577a09e486edd1c",
+      "sha256": "8f42c798be93ae28214bf86d3b4141cb357d9c644256c92085f51363dccd510a",
       "executable": false
     },
     "tests/e2e/data-runtime.mjs": {
@@ -9386,11 +9386,11 @@
       "executable": false
     },
     "tests/e2e/wave-b-provider.mjs": {
-      "sha256": "a8841c455b72977e1280901313c7487560d7b6819a3d7530222d3e6dcae321f2",
+      "sha256": "5e6288610f27c9fe646d06b7baabed7f8546c6b07b62feaa896466373913037e",
       "executable": false
     },
     "tests/e2e/wave-b-runtime.mjs": {
-      "sha256": "d090145284924af2ef0bcc1e0cd6ad2619c65be24366164a6f0f64a98068a730",
+      "sha256": "e128ffd49b4e8693b71700bbc510c19d3d85dcc18b0b370245559dffebbfda45",
       "executable": false
     },
     "tests/e2e/wave-b-worker.mjs": {

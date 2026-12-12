@@ -24,6 +24,15 @@ try{
  for(const width of [1440,390]){await ordinary.setViewportSize({width,height:1000});await ordinary.screenshot({path:join(evidence,'settings-ordinary-'+width+'.png')});}
  await ordinary.context().close();
  const fixture=await populateRoundtrip(source,cookie),reviewPerson=await createRestoreReviewPerson(source,cookie);const integrations=await populateIntegrationHistory(source,cookie,fixture.identifier);const oauth=await seedOAuthArchive(source,cookie);await source.stop();
+ // A denial belongs to the installation history. The ability to act does not.
+ const expires=Math.floor(Date.now()/1000)+3600;
+ source.fixture(`
+  INSERT INTO agent_door_access_revocations VALUES
+   ('https://issuer.example.test','https://vector.example.test','design','work','retired',${expires});
+  INSERT INTO agent_door_installer_grants
+   (id,token_hash,request_jti,kid,agent,agent_name,job,scopes,sponsor,issued_at,expires_at)
+   VALUES ('local','synthetic-grant-digest','request','test','agent','Reader','job','[]','owner',unixepoch(),${expires});
+ `);
  // rer keeps archives in the unserved exports/ folder.
  const first=join(source.root,'exports/first.jsonl'),repeat=join(source.root,'exports/repeat.jsonl'),input=join(destination.root,'input.jsonl'),second=join(destination.root,'exports/second.jsonl');
  await source.run('Export source archive',['export','--','--target','local','--output','exports/first.jsonl','--non-interactive']);proof.commands.push('pnpm run export -- --target local');
@@ -32,6 +41,16 @@ try{
  await destination.run('Import into independent empty installation',['import','--','--target','local','--input','input.jsonl','--yes','--non-interactive']);proof.commands.push('pnpm run import -- --target local');
  await destination.run('Export independent restored archive',['export','--','--target','local','--output','exports/second.jsonl','--non-interactive']);proof.commands.push('pnpm run export -- --target local');
  const before=await records(first),after=await records(second);assertArchiveHistory(before,after,['archive.import.completed']);
+ for(const archive of [before,after]) {
+  for(const table of ['agent_door_installer_grants','oa_owner_mailboxes','oa_local_mail_authority'])
+   assert(!archive[0].tables.some(row=>row.name===table),table);
+  assert(!JSON.stringify(archive).includes('synthetic-grant-digest'));
+ }
+ const denials='SELECT * FROM agent_door_access_revocations';
+ assert.deepEqual(destination.sql(denials),source.sql(denials));
+ assert.equal(destination.sql(denials)[0].token_exp,expires);
+ assert.equal(destination.sql('SELECT count(*) AS n FROM agent_door_installer_grants')[0].n,0);
+ console.log('Independent restore retained the active denial and excluded installer grants and local mailbox authority.');
  proof.categories=[...verifyRoundtripCategories(before),...verifyIntegrationCategories(before)];proof.rows=before[0].tables.reduce((sum,row)=>sum+row.count,0);proof.objects=before[0].objects.length;assert.equal(proof.objects,2);proof.equality=true;
  assert.deepEqual(destination.sql('PRAGMA foreign_key_check'),[]);await destination.configure();
  await unlink(join(destination.root,'node_modules'));await destination.installDependencies();

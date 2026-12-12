@@ -1381,7 +1381,7 @@
     {
       "path": "vendor/base/agent-door",
       "originPath": "modules/agent-door",
-      "revision": "a42ed233352a547f547abe4cd92c08898c6a5161",
+      "revision": "e26d9cc6697772b6444498cb0c417ba61ce10cd8",
       "files": {
         "vendor/base/agent-door/admission.ts": "8b368c747dbc8e3b9a5aff2463b2958fc5aca72b3fab1f25362a6fd9357cdce4",
         "vendor/base/agent-door/ADOPTING.md": "3c6df97a1673a9c566704719cb3df24a7a8c9ddd0108f7d936ea2d72c19533f2",
@@ -5668,6 +5668,69 @@
       "originFiles": [
         "modules/mail/index.d.mts"
       ]
+    },
+    {
+      "path": "migrations/core/0146_owner_mailboxes.sql",
+      "originPath": "default-seed/migrations/core/0046_owner_mailboxes.sql",
+      "revision": "e26d9cc6697772b6444498cb0c417ba61ce10cd8",
+      "files": {
+        "migrations/core/0146_owner_mailboxes.sql": "5f3c2150c47fe1388a4682a4ad690d4849e86efcaad50e06415558ed3e4da3f9"
+      },
+      "modes": {
+        "migrations/core/0146_owner_mailboxes.sql": "100644"
+      },
+      "originFiles": [
+        "default-seed/migrations/core/0046_owner_mailboxes.sql"
+      ]
+    },
+    {
+      "path": "migrations/core/0147_local_mail_authority.sql",
+      "originPath": "default-seed/migrations/core/0047_local_mail_authority.sql",
+      "revision": "e26d9cc6697772b6444498cb0c417ba61ce10cd8",
+      "files": {
+        "migrations/core/0147_local_mail_authority.sql": "06c952e8b55cfed24e12ed1bb8f6652e5544dec0c4bc2175ddaa87a94dc68f8f"
+      },
+      "modes": {
+        "migrations/core/0147_local_mail_authority.sql": "100644"
+      },
+      "originFiles": [
+        "default-seed/migrations/core/0047_local_mail_authority.sql"
+      ]
+    },
+    {
+      "path": "migrations/core/0148_agent_installer_grants.sql",
+      "originPath": "default-seed/migrations/core/0048_agent_installer_grants.sql",
+      "revision": "e26d9cc6697772b6444498cb0c417ba61ce10cd8",
+      "files": {
+        "migrations/core/0148_agent_installer_grants.sql": "9fe617e3df02d7d9ac895376e509b206449c9ce0661529f2825b38c086c0a8a6"
+      },
+      "modes": {
+        "migrations/core/0148_agent_installer_grants.sql": "100644"
+      },
+      "originFiles": [
+        "default-seed/migrations/core/0048_agent_installer_grants.sql"
+      ]
+    },
+    {
+      "path": "migrations/core/0149_agent_access_revocations.sql",
+      "originPath": "default-seed/migrations/core/0049_agent_access_revocations.sql",
+      "revision": "e26d9cc6697772b6444498cb0c417ba61ce10cd8",
+      "files": {
+        "migrations/core/0149_agent_access_revocations.sql": "7f2df3cef0a5fe965b88a53c9a89787152f42ae1895d057062c9ef5b939674fe"
+      },
+      "modes": {
+        "migrations/core/0149_agent_access_revocations.sql": "100644"
+      },
+      "originFiles": [
+        "default-seed/migrations/core/0049_agent_access_revocations.sql"
+      ]
     }
+  ],
+  "ignore": [
+    "migrations/core/0114_agent_door.sql",
+    "migrations/core/0115_business_settings.sql",
+    "migrations/core/0116_business_people.sql",
+    "migrations/core/0118_dependency_key_sealing.sql",
+    "migrations/core/0141_business_retired.sql"
   ]
 }
