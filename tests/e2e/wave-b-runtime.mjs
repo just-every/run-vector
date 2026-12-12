@@ -20,11 +20,20 @@ try {
   browser=await chromium.launch({headless:true});const context=await browser.newContext(),page=await context.newPage();
   assert.equal((await page.request.get(origin+'/api/editor/config')).status(),403);
   await page.goto(provider.origin+'/install');
+  // The default signed claim submits as soon as the trusted opener responds.
+  // Observe the real form POST before it reaches the Worker.
+  const claimUrl=origin+'/auth/owner-claim',beforePost=[];
+  await context.route(claimUrl,route=>{
+    if(route.request().method()==='POST')beforePost.push(rows('SELECT count(*) AS n FROM oa_operators')[0].n);
+    return route.continue();
+  });
+  const admitted=context.waitForEvent('response',r=>r.url()===claimUrl&&r.request().method()==='POST');
   const opened=context.waitForEvent('page');await page.getByRole('button',{name:'Open claim',exact:true}).click();
-  const claim=await opened;await claim.getByRole('button',{name:'Claim your workspace',exact:true}).waitFor({state:'visible'});
-  await claim.waitForFunction(()=>!document.querySelector('button').disabled);
-  assert.equal(rows('SELECT count(*) AS n FROM oa_operators')[0].n,0);
-  await claim.getByRole('button',{name:'Claim your workspace',exact:true}).click();await claim.waitForURL(origin+'/setup');await claim.getByRole('button',{name:'Open my workspace',exact:true}).click();await claim.waitForURL(origin+'/app');
+  const claim=await opened;await claim.waitForURL(origin+'/setup');
+  assert.equal((await admitted).status(),303);
+  assert.deepEqual(beforePost,[0]);
+  await context.unroute(claimUrl);
+  await claim.getByRole('button',{name:'Open my workspace',exact:true}).click();await claim.waitForURL(origin+'/app');
   assert.equal((await claim.request.get(origin+'/api/session')).status(),200);
   assert.equal((await claim.request.post(origin+'/auth/owner-claim',{headers:{Origin:origin},data:{token:provider.token()}})).status(),409);
   assert.equal(rows('SELECT count(*) AS n FROM oa_operators')[0].n,1);

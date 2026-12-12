@@ -9390,7 +9390,7 @@
       "executable": false
     },
     "tests/e2e/wave-b-runtime.mjs": {
-      "sha256": "aeeba8eb6a05de64a8008cbb620cbea92a588bc11314c340204e8922486e48e6",
+      "sha256": "d090145284924af2ef0bcc1e0cd6ad2619c65be24366164a6f0f64a98068a730",
       "executable": false
     },
     "tests/e2e/wave-b-worker.mjs": {
@@ -10114,7 +10114,7 @@
       "executable": false
     },
     "tests/worker/owner-claim.test.ts": {
-      "sha256": "34ec761437b1d6a0b4e8d8b6d3bf6f1a3f5d4fa0d5be587f1e9dafb10bb4a93c",
+      "sha256": "35ea9bdb3c2e58ecdd99a19a442697dc1cd48c6223d8c1a05874c60b04fa6869",
       "executable": false
     },
     "tests/worker/parent-deletion-admission.test.ts": {

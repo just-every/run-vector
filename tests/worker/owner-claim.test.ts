@@ -55,6 +55,14 @@ it('[OWNER-CLAIM-001] signed native admission binds trusted configuration, rolls
   expect((await request('/auth/owner-claim','POST',{token:await token()},'',config)).status).toBe(409);
   expect(await env.DB.prepare('SELECT count(*) AS n FROM oa_limits').first()).toEqual(before);
   expect(JSON.stringify((await env.DB.prepare('SELECT * FROM oc_owner_claims').all()).results)).not.toContain(signed);
-  await env.DB.prepare("UPDATE operators SET role='member'").run();
-  expect((await readOwner()).status).toBe(409);
+  // Setup ownership cannot be demoted. A restore can withhold native
+  // admission even when the signed Base identity is still an active owner.
+  await expect(env.DB.prepare("UPDATE operators SET role='member'").run()).rejects.toThrow(/last_owner/);
+  expect((await readOwner()).status).toBe(200);
+  await env.DB.prepare("INSERT INTO vector_restore_status(id,import_id,effects_held) VALUES(1,'synthetic-import',1)").run();
+  const held=await readOwner();
+  expect(held.status).toBe(409);
+  expect(await held.json()).toEqual({error:'native_owner_unavailable'});
+  await env.DB.prepare("INSERT INTO vector_restore_operator_grants(auth_id,approved_at) VALUES(?,datetime('now'))").bind(native!.id).run();
+  expect((await readOwner()).status).toBe(200);
 });
