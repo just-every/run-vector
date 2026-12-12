@@ -32,7 +32,9 @@ execFileSync('git',['clone','--quiet','--no-local','--depth=1','--single-branch'
 // An explicit tool directory prevents ambient provider discovery from contacting accounts.
 // Invoke pnpm at its discovered location: shell launchers can resolve their package relative to $0.
 const basePath=await shim('tools','');
-for(const name of ['node','npm','npx','git','sh','date','sleep','env','ps','uname','mkdir','rm','chmod','which','sed','dirname','basename','readlink']) {try {const path=execFileSync('/bin/sh',['-c','command -v '+name],{encoding:'utf8'}).trim();await symlink(path,join(basePath,name));}catch {if(['node','git','sh','date','sleep'].includes(name))throw Error('Required proof tool unavailable.');}}
+// A cold rer cache downloads the pinned pnpm with curl and unpacks it with tar -xzf.
+const required=['node','git','sh','date','sleep','curl','tar','gzip'];
+for(const name of [...required,'npm','npx','env','ps','uname','mkdir','rm','chmod','which','sed','dirname','basename','readlink']) {try {const path=execFileSync('/bin/sh',['-c','command -v '+name],{encoding:'utf8'}).trim();await symlink(path,join(basePath,name));}catch {if(required.includes(name))throw Error('Required proof tool unavailable: '+name);}}
 
 async function shim(name,body) {const dir=join(work,name);await mkdir(dir);await writeFile(join(dir,'pnpm'),'#!/bin/sh\n'+body+'\nexec '+quote(realPnpm)+' "$@"\n');await chmod(join(dir,'pnpm'),0o755);return dir;}
 
@@ -61,7 +63,10 @@ async function capture(name){if(name==='setup'){await page.locator('#form').wait
  const broken=JSON.parse(packageBytes);broken.devDependencies['vector-installer-failure-fixture']='file:../missing-install-fixture';
  await writeFile(join(root,'package.json'),JSON.stringify(broken));
  phase='forced-failure';process.env.PATH=basePath;await open(false);assert.equal((await api('/api/start',{...answers,target:'remote'})).status,400);assert.equal((await api('/api/state')).body.phase,'ready');check('unsupported browser target refuses before installation');assert.equal((await api('/api/draft',answers)).status,200);await page.reload();await capture('setup');assert.equal((await api('/api/start',answers)).status,202);
- const failed=await until();assert.equal(failed.phase,'failed');assert.match(failed.error,/installing dependencies/);await capture('failure');await close();check('forced failure drains and stops its command');
+ const failed=await until();assert.equal(failed.phase,'failed');assert.match(failed.error,/installing dependencies/);
+ const diagnostic=await readFile(join(root,'.seed/installer/install.log'),'utf8');
+ assert(/ERR_PNPM_OUTDATED_LOCKFILE|vector-installer-failure-fixture|missing-install-fixture/.test(diagnostic+failed.error),'the deliberate dependency mismatch caused the refusal');
+ await capture('failure');await close();check('forced failure drains and stops its command');
  await writeFile(join(root,'package.json'),packageBytes);
  // pnpm can recreate node_modules before refusing the deliberately stale
  // lockfile. Restore the installer's frozen dependencies before reopening
@@ -72,6 +77,7 @@ async function capture(name){if(name==='setup'){await page.locator('#form').wait
  phase='resumed-install';process.env.PATH=basePath;await open(true);const resumed=(await api('/api/state')).body.draft;for(const [key,value] of Object.entries(answers))assert.equal(resumed[key],value);const manifest=JSON.parse(await readFile(join(root,'rer-setup.json'),'utf8'));for(const field of manifest.fields.filter(field=>field.kind==='secret'))assert.equal(Object.hasOwn(resumed,field.name),false);assert.equal((await api('/api/start',answers)).status,202);
  let delayed=false;
  const complete=await until(async state=>{if(!slow||delayed)return;let at;try{at=Number(await readFile(timing,'utf8'))}catch{return}if(Date.now()-at>121000){assert.equal(state.phase,'running');assert.match(state.logs.join('\n'),/Still starting/);delayed=true;report.slowStartupObservedMs=Date.now()-at;await capture('slow-start')}});
+ if(complete.phase==='failed')report.failedStep=['installing dependencies','setting up the application','starting the application'].find(step=>complete.error.includes(step));
  assert.equal(complete.phase,'complete','Native installation failed; inspect the local private installation diagnostic');if(slow)assert(delayed);check('saved-answer resume reaches the real Worker'+(slow?' after more than 120 seconds':''));
  const origin=new URL(complete.appUrl).origin;ports.add(Number(new URL(origin).port));assert.equal((await fetch(origin+'/health')).status,200);
  const sql=query=>readLocalD1(join(root,'.wrangler/state'),query);

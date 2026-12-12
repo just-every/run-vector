@@ -9486,7 +9486,7 @@
       "executable": false
     },
     "tests/installer/native-proof.mjs": {
-      "sha256": "2cd0108a49baef20296810ef570340170591d3235d75f788d86b74e4275c1684",
+      "sha256": "d6486c1b687d4d26c776fc502e1044085e5addc2ff8f44006b79c109aee10c8b",
       "executable": false
     },
     "tests/installer/older-archive.test.mjs": {
@@ -9498,11 +9498,11 @@
       "executable": false
     },
     "tests/installer/readme-archive.mjs": {
-      "sha256": "f97566a582d902d5f699dad6a63ec6db2d9b7c5e079ac2473e8ced5798c81a2a",
+      "sha256": "19a3d7e5212feab8365f2742eb6c8688c9710af01fc2970f3d84d4fbd282257d",
       "executable": false
     },
     "tests/installer/readme.test.mjs": {
-      "sha256": "fed284467ad2c7cb666b9e505cd288a2e5b3b78ff421c060f0354334713807c3",
+      "sha256": "de32f675a45d03620b2213e6e678aba35a954b887edb2913203a41b7f641edf3",
       "executable": false
     },
     "tests/installer/retained-archive.mjs": {

@@ -77,7 +77,7 @@ test('README literal clone, own frozen install, optional setup and dev automatic
   await page.getByRole('heading',{name:'Current',exact:true}).waitFor();
   for(const width of [1440,390]) {await page.setViewportSize({width,height:1000});await page.addScriptTag({content:axe});const serious=await page.evaluate(async()=>{const r=await axe.run();return r.violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id)});assert.deepEqual(serious,[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:join(evidence,'workspace-'+width+'.png'),fullPage:true});}
   const denied=await page.request.post(settings.APP_ORIGIN+'/auth/confirm',{headers:{Origin:'https://foreign.example.test'},data:{token:'not-a-token'}});assert.notEqual(denied.status(),200);
-  const identifier=await populateArchive(page,settings.APP_ORIGIN);
+  const {identifier,files}=await populateArchive(page,settings.APP_ORIGIN);
   await development.stop('Stop README development');
   const run=async (label,...args)=>store.run(label,process.execPath,['node_modules/@runeditrun/rer/bin/rer.mjs',...args],{cwd:root,env:commandEnvironment({CI:'true',RER_LOCAL_OPERATION:undefined,RER_SERVER_JOURNEY:'1'})});
   await run('Export through the public command','export','--target','local','--output','exports/retained-export.jsonl','--non-interactive');
@@ -107,6 +107,12 @@ test('README literal clone, own frozen install, optional setup and dev automatic
   assert.equal((await restoredPage.request.get(settings.APP_ORIGIN+'/__dev/outbox')).status(),404);
   assert.equal((await restoredPage.request.get(settings.APP_ORIGIN+'/api/issues/'+identifier)).status(),200);
   assert.equal((await restoredPage.request.get(settings.APP_ORIGIN+'/api/data/restore')).status(),200);
+  for(const {id,bytes} of files) {
+   const file=await restoredPage.request.get(settings.APP_ORIGIN+'/api/issues/'+identifier+'/files/'+id);
+   assert.equal(file.status(),200);
+   assert.deepEqual(await file.body(),bytes);
+  }
+  result.restoredAttachments=files.length;
   result.restoredNativeOwnerProof=true;
   await development.stop('Stop restored development');
   result.resetPreservedSourceExportsDeploy=true;
