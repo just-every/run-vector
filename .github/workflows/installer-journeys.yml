@@ -59,10 +59,12 @@ jobs:
         if: matrix.journey == 'installer'
         run: pnpm test:installer:slow
       - name: README setup from a fresh checkout
+        id: readme
         if: matrix.journey == 'readme'
         run: pnpm test:readme
       - name: Upgrade the v0.5.2 installation and verify private first-run input
-        if: matrix.journey == 'readme'
+        # These use separate checkouts. Keep the README failure and still test the upgrade.
+        if: "!cancelled() && matrix.journey == 'readme' && (steps.readme.outcome == 'success' || steps.readme.outcome == 'failure')"
         run: node tests/installer/published-upgrade.mjs
       - uses: actions/upload-artifact@v4
         if: always()

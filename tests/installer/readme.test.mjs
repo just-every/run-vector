@@ -116,11 +116,12 @@ test('README literal clone, own frozen install, optional setup and dev automatic
   result.restoredNativeOwnerProof=true;
   await restoredPage.close();await page.close();
   await development.stop('Stop restored development');
+  result.processGroupGone=true;
   result.resetPreservedSourceExportsDeploy=true;
   result.status='passed';result.axeSerious=0;result.overflow=false;result.ownFrozenInstall=true;
  } finally {
   try {
-   try {await development?.stop('Stop README development during teardown');result.processGroupGone=true;}
+   try {await development?.stop('Stop README development during teardown');}
    finally {controller.abort();try {await browser?.close();}finally {await store?.closeCommands();}}
   } finally {
    try {await writeFile(join(evidence,'proof.json'),JSON.stringify(result,null,2)+'\n');}

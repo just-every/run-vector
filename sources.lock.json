@@ -454,7 +454,7 @@
       "executable": false
     },
     ".github/workflows/installer-journeys.yml": {
-      "sha256": "caa9b3233dd7254513db08321e81633fb5a350b6d4fe80679faff95f81c8ae2b",
+      "sha256": "049676d88d32eb58a7325b8f59a993382bb62c438de1fcb9a850a79196a6ddca",
       "executable": false
     },
     ".github/workflows/rer-managed.yml": {
@@ -9214,7 +9214,7 @@
       "executable": false
     },
     "tests/e2e/public-development.mjs": {
-      "sha256": "197267d089e7539c40d5af1ccdd7b57d00180c99d085b5455b7337d15e5b90b2",
+      "sha256": "4f975b7608db6c557507317c2bafc41d99aa2b12f267251e96033efc4ad96b15",
       "executable": false
     },
     "tests/e2e/public-site-runtime.mjs": {
@@ -9510,7 +9510,7 @@
       "executable": false
     },
     "tests/installer/readme.test.mjs": {
-      "sha256": "0a09567ec6bac33e5d2fe8c3d3ffff3b604ee2579aee833d3c9166c58a434f91",
+      "sha256": "2edbcb48e219c91eb6855e0b499d2963ada8d258c7461538bd1af65fd8daad6d",
       "executable": false
     },
     "tests/installer/retained-archive.mjs": {
