@@ -15,30 +15,50 @@ it('[DATA-001 DATA-005 BASE-DATA-001] bad native references roll back publicatio
  const issue=await created.json() as {id:string};
  await env.DB.prepare(`INSERT INTO issue_files(id,issue_id,actor_operator_id,name,content_type,bytes,blob_key,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)`).bind('01K00000000000000000000009',issue.id,owner,'retained.txt','text/plain',3,'retained-file','2026-10-01T00:00:00.000Z','2026-10-01T00:00:00.000Z').run();
  await env.FILES.put('retained-file','one');
- const source=await createVectorArchive({db:env.DB,files:env.FILES}),destination=await createVectorArchive({db:target.ARCHIVE_TARGET_DB,files:target.ARCHIVE_TARGET_FILES});
- const exported=await source.exports.create();while((await source.exports.advance(exported,{maxParts:16})).phase==='building'){}
- const records:any[]=[];for await(const record of readArchive(await source.exports.download(exported)))records.push(record);await source.exports.abort(exported);
- const manifest=records[0],verifier=new ContentVerifier(manifest),archive=new ArchiveVerifier(manifest),id=await destination.imports.create(manifest);
- for(const record of records.filter(row=>row.kind==='part')) {
-  for(const item of record.items)if(item.kind==='row'&&item.table==='issue_files')item.row.actor_operator_id='01K00000000000000000000099';
-  const part=await makePart(record.index,record.items);archive.add(part);for(const item of part.items)verifier.add(item);
-  await destination.imports.uploadPart(id,part.index,part);
- }
- await expect(destination.imports.finalize(id,{contentHash:verifier.digest(),archiveHash:archive.digest()})).rejects.toThrow(/FOREIGN KEY constraint failed/);
- expect((await target.ARCHIVE_TARGET_DB.prepare('SELECT count(*) AS n FROM operators').first())?.n).toBe(0);
- expect((await target.ARCHIVE_TARGET_DB.prepare('SELECT count(*) AS n FROM issues').first())?.n).toBe(0);
- expect((await target.ARCHIVE_TARGET_DB.prepare('SELECT count(*) AS n FROM vector_restore_status').first())?.n).toBe(0);
- expect(await (await request('/setup/state','GET',undefined,'',{DB:target.ARCHIVE_TARGET_DB})).json()).toEqual({state:'unclaimed'});
- expect((await target.ARCHIVE_TARGET_FILES.list()).objects).toEqual([]);
- expect(await (await env.FILES.get('retained-file'))!.text()).toBe('one');
- expect((await destination.imports.status(id)).phase).toBe('staging');await destination.imports.abort(id);
- expect((await destination.imports.status(id)).phase).toBe('aborted');
- // A removed historical setup owner must not make an archive inaccessible;
- // the last Owner stays, so the replacement is invited as an Owner.
- await invite('replacement@archive.test',cookie,'owner');
- expect((await request('/api/settings/operators/'+owner,'DELETE',undefined,cookie)).status).toBe(200);
- const next=await source.exports.create();while((await source.exports.advance(next,{maxParts:16})).phase==='building'){}
- const replacement:any[]=[];for await(const record of readArchive(await source.exports.download(next)))replacement.push(record);await source.exports.abort(next);
+ const [source,destination]=await Promise.all([
+  createVectorArchive({db:env.DB,files:env.FILES}),
+  createVectorArchive({db:target.ARCHIVE_TARGET_DB,files:target.ARCHIVE_TARGET_FILES}),
+ ]);
+ const exportSource=async()=>{
+  const id=await source.exports.create();
+  try {
+   while((await source.exports.advance(id,{maxParts:16})).phase==='building'){}
+   const records:any[]=[];
+   for await(const record of readArchive(await source.exports.download(id)))records.push(record);
+   return records;
+  } finally {await source.exports.abort(id);}
+ };
+ const records=await exportSource();
+ const rejectDamagedArchive=async()=>{
+  const manifest=records[0],verifier=new ContentVerifier(manifest),archive=new ArchiveVerifier(manifest),id=await destination.imports.create(manifest);
+  for(const record of records.filter(row=>row.kind==='part')) {
+   for(const item of record.items)if(item.kind==='row'&&item.table==='issue_files')item.row.actor_operator_id='01K00000000000000000000099';
+   const part=await makePart(record.index,record.items);archive.add(part);for(const item of part.items)verifier.add(item);
+   await destination.imports.uploadPart(id,part.index,part);
+  }
+  await expect(destination.imports.finalize(id,{contentHash:verifier.digest(),archiveHash:archive.digest()})).rejects.toThrow(/FOREIGN KEY constraint failed/);
+  expect((await target.ARCHIVE_TARGET_DB.prepare('SELECT count(*) AS n FROM operators').first())?.n).toBe(0);
+  expect((await target.ARCHIVE_TARGET_DB.prepare('SELECT count(*) AS n FROM issues').first())?.n).toBe(0);
+  expect((await target.ARCHIVE_TARGET_DB.prepare('SELECT count(*) AS n FROM vector_restore_status').first())?.n).toBe(0);
+  expect(await (await request('/setup/state','GET',undefined,'',{DB:target.ARCHIVE_TARGET_DB})).json()).toEqual({state:'unclaimed'});
+  expect((await target.ARCHIVE_TARGET_FILES.list()).objects).toEqual([]);
+  expect(await (await env.FILES.get('retained-file'))!.text()).toBe('one');
+  expect((await destination.imports.status(id)).phase).toBe('staging');await destination.imports.abort(id);
+  expect((await destination.imports.status(id)).phase).toBe('aborted');
+ };
+ const exportReplacement=async()=>{
+  // A removed historical setup owner must not make an archive inaccessible;
+  // the last Owner stays, so the replacement is invited as an Owner.
+  await invite('replacement@archive.test',cookie,'owner');
+  expect((await request('/api/settings/operators/'+owner,'DELETE',undefined,cookie)).status).toBe(200);
+  return exportSource();
+ };
+ // The first archive is sealed. Source changes can proceed while the isolated
+ // destination rejects that archive. Reuse the destination only after abort.
+ const [rollback,backup]=await Promise.allSettled([rejectDamagedArchive(),exportReplacement()]);
+ if(rollback.status==='rejected')throw rollback.reason;
+ if(backup.status==='rejected')throw backup.reason;
+ const replacement=backup.value;
  const restoredId=await destination.imports.create(replacement[0]);
  for(const part of replacement.filter(row=>row.kind==='part'))await destination.imports.uploadPart(restoredId,part.index,part);
  await destination.imports.finalize(restoredId,{contentHash:replacement.at(-1).contentHash,archiveHash:replacement.at(-1).archiveHash});

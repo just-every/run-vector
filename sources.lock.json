@@ -9742,7 +9742,7 @@
       "executable": false
     },
     "tests/worker/data-archive-failure.test.ts": {
-      "sha256": "42dedd755281e0bad56140730e1307ff8cb696237e41838e7ebb1664723e9b95",
+      "sha256": "86d689253859acebb94d57bfdbf0d6f09736672c75e2beb91deb89a98f0952cb",
       "executable": false
     },
     "tests/worker/data-http-audit-recovery.test.ts": {
