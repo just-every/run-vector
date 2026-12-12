@@ -68,11 +68,11 @@ it('[BASE-ACCESS-001] remote configuration fails visibly and legacy local creden
   expect((await request('/api/session','GET',undefined,await legacyCookie(ownerId),remote)).status).toBe(401)
   expect((await request('/auth/consume?token='+'a'.repeat(64),'GET',undefined,'',remote)).status).toBe(404)
 })
-it('[BASE-ACCESS-001] real Base SendGrid serialization and rejected/uncertain delivery revoke links without retry or local fallback', async () => {
+it('[BASE-ACCESS-001] real Base SendGrid serialization and one-use links after uncertain delivery, revocation on refusal', async () => {
   const remote = { APP_ORIGIN: 'https://vector.example.test', MAIL_MODE:'sendgrid', MAIL_PROVIDER:'sendgrid', MAIL_API_KEY:'synthetic-test-key' }
-  const send = vi.spyOn(globalThis,'fetch')
+  const send = vi.spyOn(globalThis,'fetch').mockRejectedValue(new Error('Unexpected outbound request'))
   try {
-    for (const status of [400,429,500]) {
+    for (const status of [400,429]) {
       send.mockResolvedValueOnce(new Response('{}',{status}))
       const response = await request('/auth/request','POST',{email:bindings.FIRST_OWNER_EMAIL},'',remote)
       expect(response.status).toBe(503)
@@ -80,6 +80,14 @@ it('[BASE-ACCESS-001] real Base SendGrid serialization and rejected/uncertain de
       const row = await env.DB.prepare('SELECT revoked_at FROM oa_tokens ORDER BY created_at DESC,rowid DESC LIMIT 1').first()
       expect(row?.revoked_at).not.toBeNull()
     }
+    // A provider may have accepted the request before returning a server error.
+    send.mockResolvedValueOnce(new Response('{}',{status:500}))
+    const pending = await request('/auth/request','POST',{email:bindings.FIRST_OWNER_EMAIL},'',remote)
+    expect(pending.status).toBe(202)
+    const uncertain = JSON.parse(String(send.mock.calls[2][1]!.body))
+    const token = new URL(uncertain.content[0].value.match(/https:\/\/[^\s]+/)[0]).searchParams.get('token')
+    expect((await request('/auth/confirm','POST',{token},'',remote)).status).toBe(303)
+    expect((await request('/auth/confirm','POST',{token},'',remote)).status).toBe(400)
     expect(send).toHaveBeenCalledTimes(3)
     const [url, options] = send.mock.calls[0]
     expect(url).toBe('https://api.sendgrid.com/v3/mail/send')

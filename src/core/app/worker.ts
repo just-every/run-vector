@@ -5,6 +5,8 @@ import {releasePageDenial} from '../features/releases/authority';
 import { auditAuthority } from '../features/audit/repository';
 import { receiveIntakeMail } from '../features/email-intake/inbound';
 import { SettingsError } from '../features/settings/repository';
+import { OWNER_CLAIM_STATUS_PATH } from '../../../vendor/base/demo/owner-claim-status.mjs';
+import { ownerStatus } from '../features/auth/owner-status.server';
 import { withDemo } from '../../../vendor/base/demo/index.mjs';
 import { withFirstRun } from '@runeditrun/rer/modules/first-run';
 import { applyCompanyContent, companyContent, installedCompany } from '../features/first-run/company';
@@ -157,10 +159,17 @@ export async function handleRequest(
   if (admitted) response.headers.append('Server-Timing', timings.join(', '));
   return response.headers.get("content-type")?.includes("text/html")?editorDocument(response,env):response;
 }
-export const documentWorker = withDemo(withFirstRun({
+const installation = withDemo(withFirstRun({
   fetch: handleRequest,
   scheduled,
 }, { content: companyContent, apply: applyCompanyContent }), { seed: seedDemo });
+export const documentWorker = {
+  ...installation,
+  fetch(request: Request, env: WorkerBindings, execution?: ExecutionContext) {
+    if (new URL(request.url).pathname === OWNER_CLAIM_STATUS_PATH) return ownerStatus(request, env);
+    return installation.fetch(request, env, execution);
+  },
+};
 export default {
   ...documentWorker,
   email: receiveIntakeMail,

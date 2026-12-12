@@ -2,6 +2,7 @@ import { deny } from '../errors.mjs';
 import { auditDomainRule } from './domain-audit.mjs';
 import { policyActorFence } from '../scheduled/fence.mjs';
 import { providerPinFence, recordProviderPin } from './provider-pin.mjs';
+import { recordOwnerMailbox } from './owner-mailbox.mjs';
 // D1 batches are transactions. All decisions that grant a session or mutate
 // operator authority are repeated inside the same database transaction.
 // RETURNING keys witness each write; D1 meta.changes also counts trigger writes.
@@ -32,6 +33,11 @@ export class AuthStore {
       ON CONFLICT(key) DO UPDATE SET window=excluded.window,count=CASE WHEN oa_limits.window=excluded.window THEN oa_limits.count+1 ELSE 1 END RETURNING count`, [key, window]]));
     return rows.map((r) => r.results[0].count);
   }
+  // A counter from an earlier window is reset on its next use; until then it
+  // only holds storage. A scheduled caller removes them.
+  async expireLimits(now, windowMs) {
+    await this.run('DELETE FROM oa_limits WHERE window<?', [Math.floor(now / windowMs)]);
+  }
   async bootstrap({ id, email, displayName, now, session }) {
     await this.batch([
       [`INSERT INTO oa_bootstrap(singleton,claim_id,claimed_at) SELECT 1,?,? WHERE NOT EXISTS(SELECT 1 FROM oa_operators) ON CONFLICT DO NOTHING`, [id, now]],
@@ -53,12 +59,18 @@ export class AuthStore {
       AND a.operator_version=ao.version AND ao.id=? AND ao.version=?
       AND (a.kind!='oidc' OR EXISTS(SELECT 1 FROM oa_provider_sessions p JOIN oa_auth_settings c ON c.singleton=1 AND c.idp_sign_in=1 AND c.generation=p.generation WHERE p.session_id=a.id)))`, args: [...pin.args, actor.hash, now, actor.operator.id, actor.operator.version] };
   }
-  async token(input, actor) {
+  async token(input, actor, ownerOnly = false) {
     let fence = { sql: '1', args: [] };
     if (actor) fence = this.actorFence(actor, input.now);
+    // A link's destination was authorized from one read of the operator: bind the
+    // insert to that exact address and version, so a link issued across an email
+    // change (which revokes earlier links) is never created for the old mailbox.
+    if (ownerOnly) fence = {sql: `id=(SELECT o.id FROM oa_operators o LEFT JOIN oa_bootstrap b ON b.claim_id=o.id
+      WHERE o.role='owner' AND o.status='active' ORDER BY b.claim_id IS NULL,o.created_at,o.id LIMIT 1)`, args: []};
+    const destination = input.email === undefined ? { sql: '', args: [] } : { sql: ' AND email=? AND version=?', args: [input.email, input.expectedVersion] };
     const result = await this.first(`INSERT INTO oa_tokens(id,token_hash,kind,operator_id,operator_version,return_to,created_at,expires_at)
-      SELECT ?,?,?,id,version,?,?,? FROM oa_operators WHERE id=? AND status='active' AND ${fence.sql} RETURNING id`,
-    [input.id, input.hash, input.kind, input.returnTo, input.now, input.expiresAt, input.operatorId, ...fence.args]);
+      SELECT ?,?,?,id,version,?,?,? FROM oa_operators WHERE id=? AND status='active'${destination.sql} AND ${fence.sql} RETURNING id`,
+    [input.id, input.hash, input.kind, input.returnTo, input.now, input.expiresAt, input.operatorId, ...destination.args, ...fence.args]);
     return result?.id === input.id;
   }
   invitationStatements({ operatorId, expectedVersion, reinviting = false, email, displayName, role, token, now }, actor, audit) {
@@ -116,7 +128,7 @@ export class AuthStore {
       WHERE t.token_hash=? AND t.consumed_at IS NULL AND t.revoked_at IS NULL AND t.expires_at>? AND t.operator_version=o.version
       AND (o.status='active' OR (o.status='invited' AND t.kind='invite'))`, [hash, now]);
   }
-  async consume(hash, now, session, allowedEmails, issuer, kind = null) {
+  async consume(hash, now, session, allowedEmails, issuer, kind = null, verifiedOwnerEmail) {
     const allow = allowedEmails === undefined ? { sql: '1', args: [] } : { sql: `o.email IN (${allowedEmails.map(() => '?').join(',') || 'NULL'})`, args: allowedEmails };
     // JS evaluated the configured policy on this issuer snapshot. Bind that
     // approval to the invitation and repeat its authority check in the session
@@ -133,6 +145,7 @@ export class AuthStore {
         AND (o.status='active' OR (o.status='invited' AND t.kind='invite')) AND ${allow.sql}
         AND (t.kind='magic' OR (${authority.sql}))`,
       [session.id, session.hash, kind, now, session.expiresAt, hash, now, ...allow.args, ...authority.args]],
+      ...await recordOwnerMailbox(this, session.id, verifiedOwnerEmail),
       // Only the session just admitted by the full token/issuer/allow-list
       // predicate witnesses acceptance. Removing its cancellation guard and
       // activating the operator are atomic with that admission; failures roll
@@ -178,7 +191,7 @@ export class AuthStore {
     return row?.operatorId === operatorId;
   }
   // A provider session exists only while its binding still names the operator.
-  async issueBound({ issuer, subject, sid = null, associated = false, establish = false, expectedGeneration = null, providerPin, operatorId, expectedVersion, session, now }) {
+  async issueBound({ issuer, subject, sid = null, associated = false, establish = false, expectedGeneration = null, providerPin, operatorId, expectedVersion, session, now, verifiedOwnerEmail }) {
     const pin = providerPinFence(providerPin);
     await this.batch([
       ...(establish ? [[`INSERT INTO oa_external_identities(issuer,subject,operator_id)
@@ -195,6 +208,7 @@ export class AuthStore {
         SELECT ?,?,?,?,generation FROM oa_auth_settings WHERE singleton=1 AND idp_sign_in=1
         AND EXISTS(SELECT 1 FROM oa_sessions WHERE id=?)`, [session.id, issuer, subject, sid, session.id]],
       ...recordProviderPin(providerPin, session.id),
+      ...await recordOwnerMailbox(this, session.id, verifiedOwnerEmail),
       [`UPDATE oa_sessions SET revoked_at=? WHERE operator_id=? AND kind='password' AND revoked_at IS NULL AND EXISTS(SELECT 1 FROM oa_sessions WHERE id=?)`,[now,operatorId,session.id]],
     ]);
     return this.session(session.hash, now);

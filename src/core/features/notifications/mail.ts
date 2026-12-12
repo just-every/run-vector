@@ -2,7 +2,6 @@ import { notificationSender } from './mail-sender';
 import { routePendingNotifications } from './channel-intents';
 import seed from "../../../../seed.json";
 // Pinned Base owns transport serialization, validation and single submission.
-// @ts-expect-error Base's native ESM facade has no TypeScript declarations.
 import * as baseMail from "../../../../vendor/base/mail/index.mjs";
 const { MailValidationError } = baseMail;
 import type { WorkerBindings } from "../../app/bindings";

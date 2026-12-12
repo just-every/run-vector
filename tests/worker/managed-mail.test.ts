@@ -9,7 +9,7 @@ it('[BASE-ACCESS-001 NOTIFY-006] Managed sign-in and assignment mail use Base re
   const remote = { ...bindings, APP_ORIGIN: 'https://vector.example.test', MAIL_MODE: 'production',
     MAIL_PROVIDER: 'rer', MAIL_RELAY_URL: 'https://rer.example.test/api/managed-mail/send',
     MAIL_API_KEY: 'test-only-installation-credential' }
-  const network = vi.spyOn(globalThis, 'fetch')
+  const network = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected outbound request'))
   try {
     network.mockResolvedValueOnce(new Response('{"accepted":true}', { status: 202 }))
     expect((await request('/auth/request', 'POST', { email: bindings.FIRST_OWNER_EMAIL }, '', remote)).status).toBe(202)
@@ -54,8 +54,7 @@ it('[BASE-ACCESS-001 NOTIFY-006] Managed sign-in and assignment mail use Base re
       .bind(issue.identifier).first()).toEqual({ status: 'accepted', attempts: 2 })
     vi.useRealTimers()
 
-    // Every relay refusal follows the public auth policy: retire the link and
-    // show the ordinary mail problem; neither provider payload nor key escapes.
+    // A definite refusal revokes the link. A server error can follow a successful delivery.
     for (const status of [302, 400, 401, 402, 403, 413, 429, 502, 503]) {
       await env.DB.prepare('DELETE FROM oa_limits').run()
       await env.DB.prepare('DELETE FROM access_rate_limits').run()
@@ -64,10 +63,20 @@ it('[BASE-ACCESS-001 NOTIFY-006] Managed sign-in and assignment mail use Base re
         status, headers: status === 302 ? { Location: 'https://redirect.example.test/forbidden' } : {},
       }))
       const failed = await request('/auth/request', 'POST', { email: bindings.FIRST_OWNER_EMAIL }, '', remote)
-      expect(failed.status).toBe(503)
-      expect(await failed.json()).toEqual({ error: 'mail_unavailable' })
       expect(network).toHaveBeenCalledTimes(calls + 1)
-      expect((await env.DB.prepare('SELECT revoked_at FROM oa_tokens ORDER BY created_at DESC,rowid DESC LIMIT 1').first())?.revoked_at).not.toBeNull()
+      const issued = await env.DB.prepare('SELECT revoked_at FROM oa_tokens ORDER BY created_at DESC,rowid DESC LIMIT 1').first()
+      expect(issued).not.toBeNull()
+      if (status >= 500) {
+        expect(failed.status).toBe(202)
+        expect(issued!.revoked_at).toBeNull()
+        const envelope = JSON.parse(String(network.mock.calls[calls][1]!.body))
+        const preview = new URL(envelope.text.match(/https:\/\/[^\s]+/)[0])
+        expect((await request(preview.pathname + preview.search, 'GET', undefined, '', remote)).status).toBe(200)
+      } else {
+        expect(failed.status).toBe(503)
+        expect(await failed.json()).toEqual({ error: 'mail_unavailable' })
+        expect(issued!.revoked_at).not.toBeNull()
+      }
     }
   } finally {
     vi.useRealTimers()

@@ -8,7 +8,8 @@ on:
         options: [full]
         default: full
   push:
-    branches: [main, 'cloud/**']
+    branches: [main, 'cloud/**', 'sd/cloud-12074-vector']
+    tags: ['v*']
   pull_request:
 permissions:
   contents: read

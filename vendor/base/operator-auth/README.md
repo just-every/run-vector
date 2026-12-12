@@ -112,12 +112,13 @@ version), domain rules in `oa_domain_rules`. `auth.accounts` exposes it and
 | Path | Method | Input / result |
 | --- | --- | --- |
 | `/auth/bootstrap` | POST | token, displayName, returnTo?; 303 with cookie and safe Location |
+| `/auth/owner-magic-link` | POST | `{email}`; the owner-only door used by `rer signin --mail`. Returns the same 202 for another valid address. Only the current active installation owner may receive a link here. |
 | `/auth/magic-link` | POST | email, returnTo?; 202 `{status:'accepted', requiredProvider?}` for admitted/unknown/disallowed address. A native HTML form post (URL-encoded) gets a 303 back to the sign-in page with `notice=sent` instead. |
 | `/auth/confirm?token=…` | GET/HEAD | 200 confirmation form, or 400 expired/invalid; **no writes, no session cookie** |
 | `/auth/confirm` | POST | token; consume once, create session and 303 to stored returnTo. A step-up link completes only in the session that asked for it and sets no new cookie. |
 | `/auth/session` | GET | session and operator, or 401 |
 | `/auth/signout` | POST | `{}`; revoke current session, clear cookie, 204 |
-| `/auth/invite` | POST | email, displayName, role? (member), returnTo?; mail invitation, 202 |
+| `/auth/invite` | POST | email, displayName, role? (member), returnTo?; mail invitation, 202 `{status}`. A local development mail provider sends nothing, so it adds `delivery: 'none'`, and for an owner who holds the local key also `signInUrl` (the key-gated one-click entry for the invited person); a seed must not say the invitation was sent then. When the mail is not delivered (no provider, a refusal, a send that threw, or a relay that mails only the owner) and the inviter is an owner, the link stays live and the response is `delivery: 'failed'` with `inviteUrl` (the same single-use confirmation link, same expiry) and `expiresAt`, returned once to that owner and never logged; the seed must show it for the owner to pass on, or say no invitation was sent. Whoever opens it first joins as the invited address, so the owner hands it only to that person. Any other inviter's failed send revokes the link and answers `mail_unavailable` |
 | `/auth/invite/cancel` | POST | operatorId; cancel pending invitation, return inactive operator, 200 |
 | `/auth/operators` | GET | authorized operator list |
 | `/auth/operator/status` | POST | operatorId, status (`active`/`inactive`) |
@@ -132,6 +133,8 @@ version), domain rules in `oa_domain_rules`. `auth.accounts` exposes it and
 | `/auth/oidc/<id>/start`, `/auth/oidc/<id>/callback` | POST / GET | each provider's own routes (see [identity/oidc](identity/oidc/README.md)) |
 | `/auth/owner-signin?token=…` | GET/HEAD | 200 owner sign-in confirmation for a live `rer signin` link, or 400 invalid/used/expired; **no writes** |
 | `/auth/owner-signin` | POST | token; consume once for the active owner it names, 303 with cookie; see "Owner sign-in without mail" |
+| `/auth/owner-key` | GET / POST | the signed-in active owner's key page; POST makes a new owner key (shown once, 201) and ends the earlier one; signed out, 303 to sign-in; see "The owner key" |
+| `/auth/owner-key/signin` | GET / POST | key; GET shows the form; POST mints a one-time owner grant and completes it (303 with cookie), or 400 `invalid_owner_key` |
 | `/auth/email` | POST | email; the signed-in operator's own sign-in email; fresh step-up proof; 409 `email_in_use` |
 | `/auth/display-name` | POST | displayName; the signed-in operator's own name (1-120 characters); no step-up |
 
@@ -169,10 +172,11 @@ Optional `config.branding` fields are independently defaulted and validated:
 | Field | Default | Validation |
 | --- | --- | --- |
 | `productName` | `your workspace` | At most 80 UTF-16 code units before trimming, with at least one visible letter, number, punctuation or symbol; rejects C0/C1 controls, U+2028/U+2029 and default-ignorable code points, except contextual script joiners and emoji presentation described below |
-| `accentColor` | `#334155` | Exactly six hexadecimal digits after `#` |
+| `accentColor` | `#334155` | Exactly six hexadecimal digits after `#`. A supplied colour (setup's, `src/branding.json` `primaryColor`) colours buttons over the theme's `--rer-accent`; the theme's applies only when none is supplied |
 | `signInPath` | `/signin` | Same-origin absolute path, at most 2048 characters; no scheme, network-path reference, backslash or control characters, including encoded variants |
 | `mark` | Omitted | Same-origin root-relative image pathname, 2–2048 characters from ASCII letters, digits, `/`, `.`, `_`, `~` and `-`; no doubled slashes or `.`/`..` path segments, schemes, encodings, query strings, fragments, whitespace, quotes or angle brackets |
 | `theme` | Omitted | Same-origin CSS pathname ending in `.css`; `/` followed by 1–200 ASCII letters, digits, `.`, `_`, `~`, `/` or `-` before the extension; no doubled slashes or `/.` |
+| `wording` | Omitted | The installation's customer-facing lines (`src/branding.json` `wording`): `signIn` is shown under the sign-in heading, `mail` closes both parts of sign-in, step-up and invitation mail. Each is one line, at most 280 characters after trimming, with no control or line-separator characters. Other keys (the Lobby's `lobby`) are ignored |
 
 Serve `mark` from the installation, for example `public/brand/mark.svg` at
 `/brand/mark.svg` (SVG or PNG). The shared sign-in, one-click owner entry and
@@ -340,8 +344,10 @@ and text part. Delivery results still control revocation as described below.
 
 Mail consumes actual IF-056-MAIL-v1 `createMailSender(config).send(message)`;
 `deliveryId` is the token record UUID. No parallel transport or implicit outbox
-exists. Missing/failing/uncertain transport revokes the link and reports
-`mail_unavailable`; retries require a new link. Explicit development results are
+exists. Missing or failing transport revokes the link and reports
+`mail_unavailable`; retries require a new link. An uncertain result keeps the link live, single use, and answers as
+sent. An owner's invitation is the one exception to revocation: its link stays live and is handed to that owner
+(see `/auth/invite`). Explicit development results are
 accepted only in local mode. Auth never claims mailbox receipt.
 
 Identity providers verify the whole protocol and hand the admission a verified
@@ -549,6 +555,34 @@ A name is corrected the same way, without a step-up: `POST /auth/display-name
 {displayName}`. First-run `/setup` shows the owner's name as an editable field
 that saves through it. Native accounts do not mount this route.
 
+## The owner key (sign-in without mail or rer)
+
+The owner's own durable way in, for an app with mail off, a new device, or an
+expired session: the signed-in owner opens `/auth/owner-key` and presses "Make an
+owner key". The page shows a 160-bit key once (eight groups of four Crockford
+base32 characters) to keep in a password manager. Later, the sign-in page's
+"Sign in with your owner key" (`/auth/owner-key/signin`) takes it; case, spaces
+and dashes do not matter. Making a new key ends the earlier one.
+
+The key never opens a session itself. It mints the one-time grant `rer signin`
+writes and completes it through `/auth/owner-signin`, so the session, its audit
+record (`owner:signin-link`) and its fresh step-up proof are exactly those of a
+`rer signin` link. Only the key's SHA-256 is stored, as a row of
+`oa_owner_signins` whose id starts with `owner-key:` and whose expiry is ten years
+away: every owner-signin consumer accepts only grants within 15 minutes and hashes
+under its own domain, so a key row is never usable as a link, and no seed needs a
+new table. The key admits only while its operator is an active owner in
+`oa_operators` (it sleeps while the owner is demoted or deactivated). The table
+is transient in archives: after a move the owner makes a new key.
+
+Base's composition serves both routes and puts the link on the sign-in page. A
+seed with its own auth mounts `createOwnerKeyHandler({db, config, owner, signIn})`
+ahead of its dispatcher: `owner(request)` returns the signed-in active owner's
+id, and `signIn(request, token)` passes `ownerSigninRequest(request, token)` to the
+seed's own `/auth/owner-signin` (omitted, the owner presses Confirm on the usual
+confirmation page). The seed links its sign-in page to `/auth/owner-key/signin`
+and its settings to `/auth/owner-key`.
+
 ## Local dev identity and the key gate
 
 `dev-gate.mjs` (exported as `devGate`, production-safe) is the per-checkout key
@@ -574,6 +608,22 @@ session does, while cross-site POSTs and subresource requests carry neither. Giv
 app shows the explicit mark, or the `--rer-logo` its theme declares, as an
 `<img>` with the product name as its alt text. With neither mark declaration,
 it shows the product name as text alone.
+
+Explicit `rer dev --as PERSONA` links carry a 15-minute grant signed with the
+checkout's key and bound to the origin and selected account. The same POST
+exchanges the grant for a dev session and a cookie that admits that session
+only. Persona switching and dev-minted credentials still require the
+checkout-wide gate. Reset invalidates both forms of local entry.
+
+If a seed implements its own dev owner-entry route, pass a `redeemPersona`
+callback to `gate.exchange(request, branding, { redeemPersona })` for
+`/__dev/key`, as Base's [dev wrapper](dev/index.mjs) does. The callback must
+validate the grant and issue the selected account's local session through the
+seed's own auth. `rer dev --as` reads the keyless `/__dev/key` page first: when
+its exchange script does not read a `rer-persona` fragment (a dev layer copied
+before these links), rer prints the checkout-key link with `as=` instead, which
+that page redeems through `/auth/dev/enter`. Refresh the copy to get the
+account-bound link.
 
 `dev/` is the dev layer: **server-only and local-only**. Import it only from a
 local-only Worker entry (a Vite-serve or local `wrangler dev` entry), never

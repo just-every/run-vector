@@ -1,5 +1,4 @@
 import type { WorkerBindings } from '../../app/bindings'
-// @ts-expect-error Base mail is native ESM.
 import { createMailSender } from '../../../../vendor/base/mail/index.mjs'
 import { createD1DevelopmentOutbox, DevelopmentOutboxError, type DevelopmentMessage } from '../../../../vendor/base/mail/src/development/index.mjs'
 import { devGate, devNotFound } from '../../../../vendor/base/operator-auth/index.mjs'

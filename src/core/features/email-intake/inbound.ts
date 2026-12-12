@@ -1,4 +1,3 @@
-// @ts-expect-error The pinned Base mail facade is native ESM.
 import { normalizeInbound } from '../../../../vendor/base/mail/index.mjs';
 // @ts-expect-error Native Base's address parser retains mailbox validation.
 import { addresses } from '../../../../vendor/base/mail/src/inbound/headers.mjs';

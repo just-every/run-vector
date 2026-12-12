@@ -1,4 +1,3 @@
-// @ts-expect-error Base's native ESM facade has no TypeScript declarations.
 import { MailValidationError } from '../../../../vendor/base/mail/index.mjs';
 import type { WorkerBindings } from '../../app/bindings';
 import { notificationEmailAvailable } from './context';

@@ -2488,5 +2488,38 @@
     "digest",
     "invite",
     "erasure_id"
+  ],
+  "agent_door_access_revocations": [
+    "issuer",
+    "origin",
+    "business",
+    "installation_id",
+    "token_id",
+    "token_exp"
+  ],
+  "agent_door_installer_grants": [
+    "id",
+    "token_hash",
+    "request_jti",
+    "kid",
+    "agent",
+    "agent_name",
+    "job",
+    "scopes",
+    "sponsor",
+    "issued_at",
+    "expires_at",
+    "revoked_at",
+    "revoked_by",
+    "revoked_person"
+  ],
+  "oa_local_mail_authority": [
+    "operator_id",
+    "operator_version"
+  ],
+  "oa_owner_mailboxes": [
+    "operator_id",
+    "operator_version",
+    "email"
   ]
 }

@@ -1,20 +1,18 @@
 // Base owns validation and transport; Vector owns configuration and queue timing.
-// @ts-expect-error Base mail is native ESM without declarations.
-import { createMailSender } from '../../../vendor/base/mail/index.mjs'
+import { createMailSender, type MailMessage } from '../../../vendor/base/mail/index.mjs'
 import type { WorkerBindings } from '../app/bindings'
 
-export function hostedMailConfigured(env: WorkerBindings) {
+export function hostedMailConfigured(env: WorkerBindings): env is WorkerBindings & { MAIL_PROVIDER: 'sendgrid' | 'resend' | 'rer' } {
   return Boolean(env.MAIL_API_KEY && ['sendgrid', 'resend', 'rer'].includes(env.MAIL_PROVIDER ?? '') &&
     (env.MAIL_PROVIDER !== 'rer' || env.MAIL_RELAY_URL))
 }
 
-type Message = { headers?: Record<string, string>; [name: string]: unknown }
 export function hostedMailSender(env: WorkerBindings, network: typeof fetch = (url, init) => globalThis.fetch(url, init)) {
-  if (env.MAIL_PROVIDER === 'none') return { async send(_message: Message) {
-    return { status: 'rejected' as const, code: 'mail_off', retryAfterSeconds: undefined }
+  if (env.MAIL_PROVIDER === 'none') return { async send(_message: MailMessage) {
+    return { status: 'rejected' as const, provider: 'none', providerMessageId: null, code: 'mail_off', retryAfterSeconds: undefined }
   } }
   if (!hostedMailConfigured(env)) return undefined
-  return { async send(message: Message) {
+  return { async send(message: MailMessage) {
     let retryAfterSeconds: number | undefined
     const provider = env.MAIL_PROVIDER
     const sender = createMailSender({ provider, mode: 'production', apiKey: env.MAIL_API_KEY,

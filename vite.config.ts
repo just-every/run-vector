@@ -29,7 +29,7 @@ const local = (name: string, as = name, fallback?: string) => {
 // Setting `deny` replaces Vite's own list. Keep installer state and private first-run answers outside browser file serving.
 const deny = ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.rer/**', '**/.seed/**', '**/.wrangler/**', '**/.dev.vars*', '**/exports/**', '**/*.rer', '**/first-run.json']
 // Native app modules import these Base libraries, the archive engine, sample data and seed limits.
-const allow = ['src', 'public', 'node_modules', 'vendor/base/agent-door', 'vendor/base/business-settings', 'vendor/foundation/runtime', 'vendor/base/demo', 'vendor/base/editor', 'vendor/base/mail', 'vendor/base/operator-auth', 'vendor/base/dependencies', 'vendor/base/owner-claim', 'vendor/base/import-kit', 'vendor/base/d1-transport', 'vendor/base/integrations', 'vendor/base/egress-service', 'node_modules/@runeditrun/rer/modules/portability', 'sample-data', 'seed.json', 'deploy-site.json', 'schema/api-v1.json']
+const allow = ['src', 'public', 'node_modules', 'vendor/base/agent-door', 'vendor/base/agent-access-revocation/index.ts', 'vendor/base/business-settings', 'vendor/foundation/runtime', 'vendor/base/demo', 'vendor/base/editor', 'vendor/base/mail', 'vendor/base/operator-auth', 'vendor/base/dependencies', 'vendor/base/owner-claim', 'vendor/base/import-kit', 'vendor/base/d1-transport', 'vendor/base/integrations', 'vendor/base/egress-service', 'node_modules/@runeditrun/rer/modules/portability', 'sample-data', 'seed.json', 'deploy-site.json', 'schema/api-v1.json']
 
 export default defineConfig(({ command }) => ({
   server: { fs: { strict: true, allow, deny } },

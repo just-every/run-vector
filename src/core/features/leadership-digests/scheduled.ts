@@ -58,7 +58,10 @@ export async function sendLeadershipDigests(env: WorkerBindings, now: Date, depe
       await settleLeadership(db,receipt,receipt.claim_token!,'suppressed',now,{reason:'no_longer_eligible'}); continue;
     }
     let result: MailResult;
-    try { result=await notificationSender(env,dependencies.fetch).send({deliveryId:receipt.id,from:env.MAIL_FROM!,to:[content.person.email],subject:'Weekly leadership digest',text:content.text}); }
+    try {
+      const sender = notificationSender(env, dependencies.fetch);
+      if (!sender) throw new Error('Missing notification sender');
+      result=await sender.send({deliveryId:receipt.id,from:env.MAIL_FROM!,to:[content.person.email],subject:'Weekly leadership digest',text:content.text}); }
     catch { await settleLeadership(db,receipt,receipt.claim_token!,'uncertain',now,{reason:'submission_uncertain'});continue; }
     await dependencies.afterSubmission?.();
     const rejected=result.status==='rejected'||result.status==='rate_limited';

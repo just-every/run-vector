@@ -44,7 +44,9 @@ Review restores access for future work; it never replays historical sends.
 
 Company-agent policy, credentials, pending reviews and door operation ledgers are
 installation state and are excluded. Native issue activity retains its agent
-attribution. Reconnect Business and adopt policy at the destination before agents
+attribution. Mailbox proofs and installer grants stay local to the installation.
+
+Same-installation archives carry Business access revocations. Before restoring an older backup, preserve later unexpired token revocations or keep Business access closed until those tokens expire. Reconnect Business and adopt policy at the destination before agents
 act there. Complete custody and restoration of retained door artifacts remain
 unscoped; see [Company agent access](AGENT-DOOR.md).
 
