@@ -454,7 +454,7 @@
       "executable": false
     },
     ".github/workflows/installer-journeys.yml": {
-      "sha256": "ca639fac8db259a1651a576cfdd8cf1486d1bad95219deeb9a31cc66de8b9b97",
+      "sha256": "caa9b3233dd7254513db08321e81633fb5a350b6d4fe80679faff95f81c8ae2b",
       "executable": false
     },
     ".github/workflows/rer-managed.yml": {
@@ -9214,7 +9214,7 @@
       "executable": false
     },
     "tests/e2e/public-development.mjs": {
-      "sha256": "8c8e54f48e6d05e36b3765635e2228ca4b3bc0aa88b213e90749e9e02cc2ed53",
+      "sha256": "197267d089e7539c40d5af1ccdd7b57d00180c99d085b5455b7337d15e5b90b2",
       "executable": false
     },
     "tests/e2e/public-site-runtime.mjs": {
@@ -9497,16 +9497,24 @@
       "sha256": "57fbdb328fb98d27f598202f6e0cfb34f9cc3c9a9f488e133d8d4dd9c6d94331",
       "executable": false
     },
+    "tests/installer/private-input.mjs": {
+      "sha256": "5ef18e53df727c19d2ceeaf299a1c01f5200bb759fc53cc7e579510d987c7edc",
+      "executable": false
+    },
+    "tests/installer/published-upgrade.mjs": {
+      "sha256": "2e314ba1911223b68536642dd7ee3f155c35888911d3c32f5fc8ff35f1c18877",
+      "executable": false
+    },
     "tests/installer/readme-archive.mjs": {
       "sha256": "19a3d7e5212feab8365f2742eb6c8688c9710af01fc2970f3d84d4fbd282257d",
       "executable": false
     },
     "tests/installer/readme.test.mjs": {
-      "sha256": "de32f675a45d03620b2213e6e678aba35a954b887edb2913203a41b7f641edf3",
+      "sha256": "0a09567ec6bac33e5d2fe8c3d3ffff3b604ee2579aee833d3c9166c58a434f91",
       "executable": false
     },
     "tests/installer/retained-archive.mjs": {
-      "sha256": "bcbd621340b892a124fc5822fa1417a420640785a7b525b864974dbc9877fdc8",
+      "sha256": "3e6d2566073c80da53e9252cd6d08512bb244604b7d53bd46e482e65429cadc2",
       "executable": false
     },
     "tests/installer/startup-fixture.mjs": {

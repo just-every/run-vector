@@ -91,7 +91,7 @@ test('README literal clone, own frozen install, optional setup and dev automatic
   await run('Export the restored installation','export','--target','local','--output','exports/restored-export.jsonl','--non-interactive');
   result.archive=await compareArchives(root,'exports/retained-export.jsonl','exports/restored-export.jsonl');
   await run('Configure fresh destination authority','setup','--owner-email',settings.FIRST_OWNER_EMAIL,'--port',String(port),'--non-interactive');
-  await development.start('Restored development');
+  await development.start('Restored development','rer',['dev']);
   const restoredPage=await browser.newPage();
   assert.equal((await restoredPage.request.get(settings.APP_ORIGIN+'/api/session')).status(),401);
   assert.equal((await page.request.get(settings.APP_ORIGIN+'/api/session')).status(),401,'the pre-reset dev session cannot authenticate the restored installation');
@@ -114,12 +114,17 @@ test('README literal clone, own frozen install, optional setup and dev automatic
   }
   result.restoredAttachments=files.length;
   result.restoredNativeOwnerProof=true;
+  await restoredPage.close();await page.close();
   await development.stop('Stop restored development');
   result.resetPreservedSourceExportsDeploy=true;
   result.status='passed';result.axeSerious=0;result.overflow=false;result.ownFrozenInstall=true;
  } finally {
-  try {await development?.stop('Stop README development during teardown');result.processGroupGone=true;}
-  finally {controller.abort();await browser?.close();await store?.closeCommands();}
-  await writeFile(join(evidence,'proof.json'),JSON.stringify(result,null,2)+'\n');await rm(work,{recursive:true,force:true});
+  try {
+   try {await development?.stop('Stop README development during teardown');result.processGroupGone=true;}
+   finally {controller.abort();try {await browser?.close();}finally {await store?.closeCommands();}}
+  } finally {
+   try {await writeFile(join(evidence,'proof.json'),JSON.stringify(result,null,2)+'\n');}
+   finally {await rm(work,{recursive:true,force:true});}
+  }
  }
 });

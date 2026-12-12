@@ -9,7 +9,7 @@ export function publicDevelopment(store,root,environment,origin) {
  let child,requested=false,groups=[];
  const launchers=[];
  return {
-  async start(label,command='pnpm',args=['run','dev']) {
+  async start(label,command,args) {
    assert(!requested,'Stop development before starting it again');
    requested=true;
    store.addSecrets([await readCheckoutKey(root)]);

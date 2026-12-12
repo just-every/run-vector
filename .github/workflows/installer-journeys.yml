@@ -61,6 +61,9 @@ jobs:
       - name: README setup from a fresh checkout
         if: matrix.journey == 'readme'
         run: pnpm test:readme
+      - name: Upgrade the v0.5.2 installation and verify private first-run input
+        if: matrix.journey == 'readme'
+        run: node tests/installer/published-upgrade.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

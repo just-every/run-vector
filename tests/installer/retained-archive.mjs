@@ -6,7 +6,7 @@ import {readArchive,excludedTable} from '@runeditrun/rer/modules/portability';
 // Retained synthetic backup from pr's listed-version installation: native
 // issues, comments, evidence, dependency, project, cycle, label and file bytes.
 // Compare its contents, rather than pinning a schema digest or version string.
-export async function compareRetainedArchive(archive,env,{auditActions=[]}={}) {
+export async function compareRetainedArchive(archive,env,{auditActions=[],stagedImport=false}={}) {
  let manifest;const rows=new Map(),objects=new Map();
  for await(const record of fileRecords(archive,readArchive)) {
   if(record.kind==='manifest')manifest=record;
@@ -23,8 +23,22 @@ export async function compareRetainedArchive(archive,env,{auditActions=[]}={}) {
    const originalIds=new Set((rows.get(table.name)??[]).map(row=>row.id));
    const additions=stored.filter(row=>!originalIds.has(row.id));
    assert.deepEqual(additions.map(row=>row.action).sort(),[...auditActions].sort(),'only the performed archive commands append audit history');
+   const staged=[];
    for(const row of additions) {
     const job=await env.DB.prepare('SELECT id,kind,phase,actor FROM rer_portability_jobs WHERE id=?').bind(row.subject_id).first();
+    // A forward upgrade first imports at the historical schema. Its temporary
+    // database is discarded, but the audit record travels with the data.
+    if(stagedImport&&!job) {
+     assert.equal(row.action,'archive.import.completed');
+     assert.equal(row.actor_kind,'automation');
+     assert.equal(row.actor_operator_id,'direct');
+     assert.equal(row.actor_reference,'automation:'+row.action);
+     assert.equal(row.id,'archive-complete:'+row.subject_id);
+     assert.equal(row.subject_identifier,row.subject_id);
+     assert(Number.isFinite(Date.parse(row.created_at)));
+     staged.push(row.id);
+     continue;
+    }
     assert(job,'each new audit event names a real archive command');
     const completed=row.action.endsWith('.completed');
     assert.equal(row.action,`archive.${job.kind}.${completed?'completed':'started'}`);
@@ -36,6 +50,7 @@ export async function compareRetainedArchive(archive,env,{auditActions=[]}={}) {
     // file is written; the immutable completion event survives that cleanup.
     if(completed)assert.equal(job.phase,job.kind==='export'?'aborted':'complete');
    }
+   assert.equal(staged.length,stagedImport?1:0);
    stored=stored.filter(row=>originalIds.has(row.id));
   }
   const normalize=row=>JSON.stringify(columns.map(name=>row[name]&&typeof row[name]==='object'?Array.from(row[name].blob?Buffer.from(row[name].blob,'base64'):new Uint8Array(row[name])):row[name]));
