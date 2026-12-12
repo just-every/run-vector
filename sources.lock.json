@@ -470,7 +470,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "f47ff67461490e048bf152b06ed84261ea5cd3a390f4334577ba2362ce5deed6",
+      "sha256": "774ed0d455b275e274f1d1057966739be9df57b054202e71df0ae81aca828f7d",
       "executable": false
     },
     ".gitignore": {
@@ -506,7 +506,7 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "1abdbc5b51da7ed09c1300bf905d9be3a61256ff3f5c27e55b485c952cc8d232",
+      "sha256": "8d7a9b0d919a5003db14d18569998cbfcb7a48fc7cd8bdc7251a387800d5bf60",
       "executable": false
     },
     "BASELINE.md": {
@@ -514,7 +514,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "98ea72bf56f921473848bc0297a2fe13e21103d3e96ce89a9254b319588c3ead",
+      "sha256": "ccba196844891b03008fbd5cd9bf9adb23e189810de8614913e4473dae898dfa",
       "executable": false
     },
     "CLAUDE.md": {
@@ -578,7 +578,7 @@
       "executable": false
     },
     "docs/BASE-ADOPTION.md": {
-      "sha256": "7fdf588530ba468988906e3f5dfb4ea2a197b1faa45d7e5890820b7268b030d2",
+      "sha256": "75b77185c7d4fc31e7bf0c2fb43c623113e400046516ba6946eb643e1b0db401",
       "executable": false
     },
     "docs/BRAND.md": {
@@ -2650,11 +2650,11 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "dbb710cbedfca8d7dc149a40c97aa171121fd18e4712de58f92aa7dc6cb2c638",
+      "sha256": "6c1f7312e93fdde7ca6aa85ad8250dee48054e72cc64cffd811f7bb18755596a",
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "249dff7abc4adf89186d01a01c5e8b05613aa66227f1fbb0a6ae3f4555da9827",
+      "sha256": "5465cfaa411351f87183be9e5fbc0d15fa956072e0aad329d862680cc454fa83",
       "executable": false
     },
     "public/brand/apple-touch-icon.png": {
@@ -2718,7 +2718,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "e9c6cb03fc12e9fbfea6c0ada9439acce3f535d9e101cf1f8476b66bcd75b727",
+      "sha256": "bd74754576ec3e6f58cd198b785f6fb99701d08c76988b7970cc9e75fa03ef3c",
       "executable": false
     },
     "rer-project.json": {
@@ -2798,11 +2798,15 @@
       "executable": false
     },
     "scripts/data/ledger.mjs": {
-      "sha256": "71ba8edf441bb100b004a82335d1e8eeef10e6a37c499c2a184cfc1be672239e",
+      "sha256": "a2b0b62dcdab59fa273087b5407b6763efbf9f0929661de4e6a633916b5fc9f0",
       "executable": false
     },
     "scripts/data/linear-api-file.mjs": {
       "sha256": "6c3caa4cba0cf6a8ba7af6fa85a30ea0eaba78e74dbaa2a190555a0b403d58c8",
+      "executable": false
+    },
+    "scripts/data/local-data-proxy.mjs": {
+      "sha256": "925dc244b1f2990e21d5f227218cd10c39335aac96bd8d55a5f993e57e1792b3",
       "executable": false
     },
     "scripts/data/local.mjs": {
@@ -2810,7 +2814,7 @@
       "executable": false
     },
     "scripts/data/preflight.mjs": {
-      "sha256": "5b6c3bca1c93701b9892562aa9afd2cca9bc4b49f23a215f4fe9c162c72dc697",
+      "sha256": "8d423a9f67819179b208f051e146931355798c5530f74250071e4daaf2ce5c95",
       "executable": false
     },
     "scripts/data/remote.mjs": {

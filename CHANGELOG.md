@@ -3,7 +3,8 @@
 ## 0.5.3 — 2026-12-12
 
 - Business can check the current installation owner after setup. Restores preserve token revocations and exclude installer grants and local mail proofs.
-- Pin rer 0.2.243 and refresh the shared Base agent door. The [agent guide](docs/agents.md) lists the scoped MCP tools for workspace access, search, issues, intake and retained title events.
+- Native Open signs the owner into preview and demo with rer 0.2.245. Local archive checks read the database and files without starting the restore coordinator.
+- Refresh the shared Base agent door. The [agent guide](docs/agents.md) lists the scoped MCP tools for workspace access, search, issues, intake and retained title events.
 - Set up a fresh workspace with its public support contact and private delivery projects from its offers. The signed-in wordmarks and title show the installed company name. Existing installations can deploy with their existing data and settings.
 - Use the inherited [agent instructions](AGENTS.md) to set up, adapt, verify and take later releases into a company checkout.
 - This release also includes reviewed Asana move-in and estimate scales per team. Back up before upgrading and apply migrations 0142–0149 in order. [Release metadata](RELEASE.json) lists each migration and its buyer steps.

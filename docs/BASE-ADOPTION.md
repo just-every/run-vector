@@ -1,10 +1,10 @@
 # Base adoption
 
-The CLI and agent door use Base revision `e26d9cc6697772b6444498cb0c417ba61ce10cd8`. Recorded byte copies track their declared source revisions; product adaptations are identified below. Base test files and fixtures are omitted from every seed distribution; Vector retains tests of its own commands and business flows.
+The CLI and agent door use Base revision `245a890c6cf6b3ea77b78566c0d9d3e53af58b6e`. Recorded byte copies track their declared source revisions; product adaptations are identified below. Base test files and fixtures are omitted from every seed distribution; Vector retains tests of its own commands and business flows.
 
 | Local selection | Source or role |
 | --- | --- |
-| @runeditrun/rer 0.2.243 | exact package pin for the public `rer` command, shared lifecycle runtime and archive engine |
+| @runeditrun/rer 0.2.245 | exact package pin for the public `rer` command, shared lifecycle runtime and archive engine |
 | scripts/installer | Vector's existing installer adapter using package exports |
 | src/base | Lobby, setup-state and run-site runtime, plus deployment health from Base rer 0.2.181 |
 | vendor/base/operator-auth, owner-claim, demo, mail, dependencies, editor, egress-service, integrations, import-kit, d1-transport | per-module revisions and file digests in `base-copies.json` |
