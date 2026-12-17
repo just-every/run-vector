@@ -13,14 +13,29 @@ export class NativeWebhookRepository extends IntegrationsRepository {
   return super.claim(id,now,leaseMs);
  }
  async recoverExpired(now:number){
-  // Historical restored sending/uncertain states retain the source's history.
-  // Only this installation's actual attempts may recover as uncertain.
-  const rows=await this.query(`SELECT id FROM integration_deliveries d WHERE d.namespace=? AND d.state='sending' AND d.claim_until<=? AND NOT EXISTS(SELECT 1 FROM vector_webhook_restore_holds h WHERE h.namespace=d.namespace AND h.id=d.id)`,[now]);
-  for(const row of rows){
-   await this.sql.batch([
-    {sql:"UPDATE integration_attempts SET finished_at=?,outcome=? WHERE namespace=? AND finished_at IS NULL AND id=(SELECT claim FROM integration_deliveries WHERE namespace=? AND id=? AND state='sending' AND claim_until<=?)",params:[now,JSON.stringify({kind:'uncertain',code:'claim_expired'}),this.namespace,this.namespace,String(row.id),now]},
-    {sql:"UPDATE integration_deliveries SET state='uncertain',claim=NULL,claim_until=NULL WHERE namespace=? AND id=? AND state='sending' AND claim_until<=?",params:[this.namespace,String(row.id),now]},
-   ]);
-  }return rows.map(row=>String(row.id));
+  // Base recovers before listing due work and again on each dispatch. Keep each
+  // pass to one page, excluding restored history and contradictory claims first.
+  const expired=`JOIN integration_attempts a
+    ON a.namespace=d.namespace AND a.id=d.claim AND a.delivery_id=d.id AND a.number=d.attempts
+    WHERE d.namespace=? AND d.state='sending' AND d.claim_until<=?
+      AND NOT EXISTS(SELECT 1 FROM vector_webhook_restore_holds h WHERE h.namespace=d.namespace AND h.id=d.id)`;
+  const unfinished='a.finished_at IS NULL AND a.outcome IS NULL';
+  const rows=await this.query(`SELECT d.id,d.claim FROM integration_deliveries d
+    ${expired} AND ${unfinished} ORDER BY d.next_at,d.rowid LIMIT 20`,[now]);
+  if(!rows.length)return [];
+
+  // Recheck the exact leases and holds inside one transaction. Clear only
+  // claims whose own attempt was closed as uncertain, never queue a retry.
+  const page=`WITH page(id,claim) AS (VALUES ${rows.map(()=>'(?,?)').join(',')})`;
+  const selected=`FROM page p JOIN integration_deliveries d ON d.id=p.id AND d.claim=p.claim ${expired}`;
+  const params=[this.namespace,...rows.flatMap(row=>[String(row.id),String(row.claim)]),this.namespace,now];
+  const outcome=JSON.stringify({kind:'uncertain',code:'claim_expired'});
+  const [,recovered]=await this.sql.batch([
+   {sql:`UPDATE integration_attempts SET finished_at=?,outcome=? WHERE namespace=?
+     AND id IN (${page} SELECT d.claim ${selected} AND ${unfinished})`,params:[now,outcome,...params]},
+   {sql:`UPDATE integration_deliveries SET state='uncertain',claim=NULL,claim_until=NULL WHERE namespace=?
+     AND id IN (${page} SELECT d.id ${selected} AND a.finished_at=? AND a.outcome=?) RETURNING id`,params:[...params,now,outcome]},
+  ]);
+  return recovered.map(row=>String(row.id));
  }
 }

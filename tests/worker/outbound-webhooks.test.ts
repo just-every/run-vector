@@ -30,6 +30,45 @@ it('[WEBHOOK-001 WEBHOOK-002] native mutations queue stable minimal events; expl
  expect((await f.call('/settings/integrations/deliveries/'+encodeURIComponent(uncertain!.id)+'/resolve','POST',{kind:'accepted',evidenceCode:'receiver-confirmed'})).status).toBe(200);
  await f.create({title:'Held native event'});const held=await env.DB.prepare('SELECT id FROM vector_webhook_events WHERE enqueued_at IS NULL').first<{id:string}>();await env.DB.prepare('INSERT INTO vector_webhook_restore_holds(namespace,id) VALUES(?,?)').bind(workspace,held!.id).run();await dispatchWebhooks(current);expect(sends).toBe(before);
  expect((await env.DB.prepare('PRAGMA foreign_key_check').all()).results).toEqual([]);
+
+ // Keep real Settings sends in flight at the receiver while an ordinary issue
+ // webhook waits for its retry. A later dispatcher must make progress on both.
+ const reply=Promise.withResolvers<void>(),inFlight=new Set<string>();
+ const pending=Array.from({length:50},()=>request('/api/settings/integrations/destinations/'+destination.id+'/test','POST',{},f.cookie,{
+  INTEGRATION_EGRESS_POLICY:current.INTEGRATION_EGRESS_POLICY,
+  INTEGRATION_EGRESS:{async send(wire){
+   inFlight.add(wire.headers['webhook-id']);
+   await reply.promise;
+   return {status:204,headers:{},body:''};
+  }},
+ }));
+ const history=async()=>{
+  const settings=await (await f.call('/settings/integrations')).json() as {deliveries:{id:string;state:string;attempts:number}[]};
+  return settings.deliveries;
+ };
+ try {
+  await vi.waitFor(()=>expect(inFlight.size).toBe(pending.length),{timeout:15000});
+  mode='retry';
+  await f.create({title:'Queued during a slow receiver response'});
+  await dispatchWebhooks(current);
+  const waiting=(await history()).find(d=>d.state==='queued')!;
+  const later=outboundService(current,workspace!,()=>Date.now()+120000);
+  mode='accepted';
+  expect(await later.dispatchDue(20)).toMatchObject([{id:waiting.id,state:'accepted',attempts:2}]);
+  const partial=(await history()).filter(d=>inFlight.has(d.id));
+  expect(partial.some(d=>d.state==='uncertain')).toBe(true);
+  expect(partial.some(d=>d.state==='sending')).toBe(true);
+  expect(await later.dispatchDue(20)).toEqual([]);
+ } finally {
+  reply.resolve();
+  await Promise.all(pending);
+ }
+ expect(sends).toBe(before+2);
+ const expired=(await history()).filter(d=>inFlight.has(d.id));
+ expect(expired).toHaveLength(pending.length);
+ expect(expired.every(d=>d.state==='uncertain'&&d.attempts===1)).toBe(true);
+ expect(await restarted.log(expired[0].id)).toMatchObject([{number:1,outcome:{kind:'uncertain',code:'claim_expired'}}]);
+
  await outboundCommentJourney(f);
  await outboundEmailCommentJourney(f);
  await outboundSubscriptionUpgrade();
