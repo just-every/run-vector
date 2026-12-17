@@ -1,3 +1,4 @@
+import { openDirectChannel } from '../integrations/slack-dm/open';
 import type { WorkerBindings } from '../../app/bindings';
 import type { WireRequest, WireResponse } from '../../../../vendor/base/integrations';
 import { providerSend } from '../integrations/channels/provider';
@@ -18,13 +19,8 @@ export async function sendLeadershipDirect(env: WorkerBindings, receipt: Leaders
   };
   const first = await admittedLeadership(env,receipt,now);
   if (!first?.person.slackUserId || !await live()) return refused();
-  let opened: WireResponse;
-  try { opened = await providerSend({url:'https://slack.com/api/conversations.open',headers,body:JSON.stringify({users:first.person.slackUserId})}); }
-  catch { return {status:409,headers:{'vector-dm-refusal':'open_unknown'},body:''}; }
-  let channel: string|undefined;
-  try { const value=JSON.parse(opened.body); if (opened.status===200 && value.ok===true && /^D[A-Z0-9]{2,30}$/.test(value.channel?.id)) channel=value.channel.id; }
-  catch { return {status:409,headers:{'vector-dm-refusal':'open_unknown'},body:''}; }
-  if (!channel) return {...opened,headers:{...opened.headers,'vector-dm-stage':'open'}};
+  const channel = await openDirectChannel(headers, first.person.slackUserId);
+  if (typeof channel !== 'string') return channel;
   const current = await admittedLeadership(env,receipt,now);
   if (!current || current.person.slackUserId!==first.person.slackUserId) return refused();
   // This is a guarded update of an existing receipt, never an insert after erasure.

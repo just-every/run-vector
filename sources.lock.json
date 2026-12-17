@@ -5782,7 +5782,7 @@
       "executable": false
     },
     "src/core/features/integrations/slack-dm/delivery.ts": {
-      "sha256": "8d709c1073a00ae4248eda3539d1baa723f3e73e2c1b7f8e16333ed9c7ef94b1",
+      "sha256": "dc3402f3440f9b2641f91cc4f2b89a9dac4bed581709362ce81308d917554ade",
       "executable": false
     },
     "src/core/features/integrations/slack-dm/intent.ts": {
@@ -5799,6 +5799,10 @@
     },
     "src/core/features/integrations/slack-dm/message.ts": {
       "sha256": "c3edccd032581dd26e65fb20d411140b13417a9653aae20a2651b6d83b5be562",
+      "executable": false
+    },
+    "src/core/features/integrations/slack-dm/open.ts": {
+      "sha256": "1f25fe1d1bfbf131f375d2f452ff83898acfcb016b8c299f28bf61bcba644455",
       "executable": false
     },
     "src/core/features/integrations/slack-dm/schema.ts": {
@@ -6498,7 +6502,7 @@
       "executable": false
     },
     "src/core/features/leadership-digests/scheduled.ts": {
-      "sha256": "bc4333424d92bcf217d582b7d9643da0a551c4de260b03fce9b523cbfe708cde",
+      "sha256": "7a3912e4f1f8674bfcbc599ed401745b460ea725d8aff451e8edc0a3a48c3506",
       "executable": false
     },
     "src/core/features/leadership-digests/schema.ts": {
@@ -6506,7 +6510,7 @@
       "executable": false
     },
     "src/core/features/leadership-digests/slack.ts": {
-      "sha256": "85b4991fde76052488976e390723b07f4a2bb89f2c72fac5b0724d3dc4fd1663",
+      "sha256": "fb4fad03e4443f2169760dfb6b063141c75dee6eedf2238af0c60c222b7c64ef",
       "executable": false
     },
     "src/core/features/links/preview-route.ts": {
@@ -9654,7 +9658,7 @@
       "executable": false
     },
     "tests/worker/channel-edge-fixture.ts": {
-      "sha256": "d469253a277127050c17c4046a87ae82539cdc4e54190c1dcdf27bdeed0ad9ed",
+      "sha256": "0ca551e129797b7191a7813e5f37d4515a758ab080f89a0f65c2d974a387cce7",
       "executable": false
     },
     "tests/worker/channel-notifications-scenario.ts": {
@@ -10343,6 +10347,10 @@
     },
     "tests/worker/slack-app-scenario.ts": {
       "sha256": "ba6b2c84fa568af3b76341352bd104615e868173625e5dd8cd3c467415dbb88f",
+      "executable": false
+    },
+    "tests/worker/slack-dm-delivery.test.ts": {
+      "sha256": "beaa1c6497ff9555beaf4b33e13d7c6556abfd3e1b73f61dd784be5920f0b50b",
       "executable": false
     },
     "tests/worker/slack-dm-scenario.ts": {

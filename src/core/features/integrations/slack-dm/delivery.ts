@@ -1,3 +1,4 @@
+import { openDirectChannel } from './open';
 import { sendLeadershipDirect } from '../../leadership-digests/slack';
 import type { LeadershipReceipt } from '../../leadership-digests/receipts';
 import type {WorkerBindings} from '../../../app/bindings';
@@ -71,11 +72,8 @@ export async function sendDirect(env:WorkerBindings,workspace:string,wire:WireRe
  const send=async()=>{
   const target=wire.body==='{}'?null:await directTarget(env,workspace,id);
   if(!target)return refused('suppressed');
-  let opened:WireResponse;
-  try{opened=await providerSend({url:'https://slack.com/api/conversations.open',headers,body:JSON.stringify({users:target.slackUserId})});}catch{return refused('open_unknown');}
-  let channel:string|null=null;
-  try{const value=JSON.parse(opened.body);if(opened.status===200&&value.ok===true&&typeof value.channel?.id==='string'&&/^D[A-Z0-9]{2,30}$/.test(value.channel.id))channel=value.channel.id;}catch{return refused('open_unknown');}
-  if(!channel)return {...opened,headers:{...opened.headers,'vector-dm-stage':'open'}};
+  const channel = await openDirectChannel(headers, target.slackUserId);
+  if (typeof channel !== 'string') return channel;
   const current=await directTarget(env,workspace,id);
   if(!current)return refused('suppressed');
   const expectedHeadline=kindHeadline(Boolean(current.assignment),Boolean(current.mention),JSON.parse(current.kindsJson));
