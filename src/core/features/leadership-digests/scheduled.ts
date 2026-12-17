@@ -73,7 +73,8 @@ export async function sendLeadershipDigests(env: WorkerBindings, now: Date, depe
 }
 async function deliverSlack(env: WorkerBindings, receipt: LeadershipReceipt, now: Date, dependencies: LeadershipDependencies) {
   if (await credentialProblem(env,'slack:'+receipt.workspace_id)) return;
-  const service=outboundService(env,receipt.workspace_id,()=>now.getTime());
+  // The scheduled instant selects the week and content. Claims and backoff use elapsed wall time.
+  const service=outboundService(env,receipt.workspace_id,Date.now,[],{id:receipt.id,scheduledTime:now});
   const existing=await env.DB.prepare('SELECT state FROM integration_deliveries WHERE namespace=? AND id=?').bind(receipt.workspace_id,receipt.id).first<{state:string}>();
   if (!existing) {
     await dependencies.beforeAdmission?.(receipt);

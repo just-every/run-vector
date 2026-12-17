@@ -18,8 +18,10 @@ import { deliveryOwnership } from './delivery-setup';
 export const egressConfigured=(env:WorkerBindings)=>env.RER_DEMO==='1'||env.INTEGRATION_EGRESS_POLICY==='public-dns-pinned-tls-v1'&&typeof env.INTEGRATION_EGRESS?.send==='function';
 export const deliveryConfigured=async(env:WorkerBindings,workspace:string)=>egressConfigured(env)||Boolean(await deliveryOwnership(env,workspace));
 const keyBytes=(value:string)=>new Uint8Array(value.match(/../g)!.map(part=>parseInt(part,16)));
-export function outboundService(env:WorkerBindings,workspace:string,now:()=>number=Date.now,skipDestinations:readonly string[]=[]){
+export function outboundService(env:WorkerBindings,workspace:string,now:()=>number=Date.now,skipDestinations:readonly string[]=[],
+ leadership?:{id:string;scheduledTime:Date}){
  const repository=new NativeWebhookRepository(new D1SqlDatabase(env.DB),workspace);repository.skipDestinations=skipDestinations;
+ repository.recoveryId=leadership?.id;
  const configuration=async(id:string)=>{
   const row=await env.DB.prepare(`SELECT d.url,k.encrypted FROM vector_webhook_destinations d JOIN vector_integration_secret_keys k ON k.identity='destination:'||d.id AND k.slot='current' WHERE d.id=? AND d.workspace_id=? AND d.enabled=1 AND d.revoked_at IS NULL`).bind(id,workspace).first<{url:string;encrypted:string}>();
   if(!row||await restoredEffectsHeld(env.DB))throw new IntegrationError(503,'outbound_destination_disabled');
@@ -48,20 +50,28 @@ export function outboundService(env:WorkerBindings,workspace:string,now:()=>numb
   const { demoEffect } = await import('../../../../vendor/base/demo/index.mjs');
   return demoEffect(send, () => ({status:204,headers:{},body:''}));
  }};
- return new DeliveryService({repository,protocols:[protocol,...channelProtocols(env,workspace),directProtocol(env,workspace),threadProtocol(env,workspace)],transport,now});
+ return new DeliveryService({repository,protocols:[protocol,...channelProtocols(env,workspace),directProtocol(env,workspace,leadership?.scheduledTime),threadProtocol(env,workspace)],transport,now});
 }
 /** A destination that cannot sign keeps its events queued, unsent, and is reported as held; every other destination proceeds. */
 export async function dispatchWebhooks(env:WorkerBindings){
  if(await restoredEffectsHeld(env.DB))return {configured:false,enqueued:0,dispatched:0,held:0};
- const workspaces=(await env.DB.prepare('SELECT workspace_id FROM vector_webhook_destinations WHERE enabled=1 AND revoked_at IS NULL UNION SELECT workspace_id FROM vector_slack_installations WHERE enabled=1 LIMIT 100').all<{workspace_id:string}>()).results;
+ // Revocation can remove the last sender while interrupted attempts still need recovery.
+ const workspaces=(await env.DB.prepare(`SELECT workspace_id FROM vector_webhook_destinations WHERE enabled=1 AND revoked_at IS NULL
+   UNION SELECT workspace_id FROM vector_slack_installations WHERE enabled=1
+   UNION SELECT w.id FROM workspace_settings w WHERE EXISTS(
+     SELECT 1 FROM integration_deliveries d WHERE d.namespace=w.id AND d.state='sending' AND d.claim_until<=?)
+   LIMIT 100`).bind(Date.now()).all<{workspace_id:string}>()).results;
  let enqueued=0,dispatched=0,held=0,configured=false;
  for(const {workspace_id:workspace} of workspaces){
-  const genericConfigured=await deliveryConfigured(env,workspace);
-  configured ||= genericConfigured;
   const destinations=(await env.DB.prepare("SELECT id,kind FROM vector_webhook_destinations WHERE workspace_id=? AND enabled=1 AND revoked_at IS NULL").bind(workspace).all<{id:string;kind:string}>()).results;
   // Slack direct messages (SLACK-004) share this queue under one per-workspace destination label.
   const direct=Boolean(await env.DB.prepare('SELECT 1 FROM vector_slack_installations WHERE workspace_id=? AND enabled=1').bind(workspace).first()),directHeld=direct&&await credentialProblem(env,'slack:'+workspace);
-  if(!genericConfigured&&!destinations.some(d=>d.kind!=='webhook')&&!direct)continue;
+  const genericConfigured=(direct||destinations.length>0)&&await deliveryConfigured(env,workspace);
+  configured ||= genericConfigured;
+  if(!genericConfigured&&!destinations.some(d=>d.kind!=='webhook')&&!direct){
+   await new NativeWebhookRepository(new D1SqlDatabase(env.DB),workspace).recoverExpired(Date.now());
+   continue;
+  }
   const blocked=[...(await destinationSigningProblems(env,workspace)).keys(),...(directHeld?[directDestination]:[])];
   for(const destination of destinations){
    if(destination.kind==='webhook'&&!genericConfigured&&!blocked.includes(destination.id))blocked.push(destination.id);

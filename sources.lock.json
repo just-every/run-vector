@@ -5698,11 +5698,11 @@
       "executable": false
     },
     "src/core/features/integrations/outbound-repository.ts": {
-      "sha256": "5a90ca0777abdd6fb7b6371d2963c53966af186e7c86e2841b09e03a386b2439",
+      "sha256": "d63ac8f6a05310c6bcb45d5b97e26d873e701091c62901e9dc22ce070b1ca63d",
       "executable": false
     },
     "src/core/features/integrations/outbound.ts": {
-      "sha256": "8a18c242158d46d0aa6faf38875bfec7faa6586614de92447a777e1bc035c1ca",
+      "sha256": "e088ec73bb6f9dacdf1ce018ce70ed197a84461a9a995a487fb65992c29ac056",
       "executable": false
     },
     "src/core/features/integrations/private-events.ts": {
@@ -5782,7 +5782,7 @@
       "executable": false
     },
     "src/core/features/integrations/slack-dm/delivery.ts": {
-      "sha256": "eea766aedc327ec32ec49c2039dcea87df43bd612d25608c33075ac103816ed7",
+      "sha256": "8d709c1073a00ae4248eda3539d1baa723f3e73e2c1b7f8e16333ed9c7ef94b1",
       "executable": false
     },
     "src/core/features/integrations/slack-dm/intent.ts": {
@@ -6498,7 +6498,7 @@
       "executable": false
     },
     "src/core/features/leadership-digests/scheduled.ts": {
-      "sha256": "7e7e60cc55260fde1353309a0f18704271bf62c42267707ea5158ed4e6e470f8",
+      "sha256": "bc4333424d92bcf217d582b7d9643da0a551c4de260b03fce9b523cbfe708cde",
       "executable": false
     },
     "src/core/features/leadership-digests/schema.ts": {
@@ -6506,7 +6506,7 @@
       "executable": false
     },
     "src/core/features/leadership-digests/slack.ts": {
-      "sha256": "e571644eceba9e12aa0ffc3d2d93b2e41f1b70e008aa758ee90f93a71f15eea1",
+      "sha256": "85b4991fde76052488976e390723b07f4a2bb89f2c72fac5b0724d3dc4fd1663",
       "executable": false
     },
     "src/core/features/links/preview-route.ts": {
@@ -10034,7 +10034,7 @@
       "executable": false
     },
     "tests/worker/leadership-digests.test.ts": {
-      "sha256": "a1c98eb8ea510874729c83b45bd5753154e0782e2c5dab3b604ec88c005687a9",
+      "sha256": "111efca01ebcef28c73ce617d4754b7892a0745f5bee2bcd392d9a03aec08151",
       "executable": false
     },
     "tests/worker/linear-api-import.test.ts": {
@@ -10111,6 +10111,10 @@
     },
     "tests/worker/outbound-email-comment-journey.ts": {
       "sha256": "298e8cfe30cfe3a0f80bc3cca34ad60a4112c67ca5e282ca48f1addca384d422",
+      "executable": false
+    },
+    "tests/worker/outbound-expiry.test.ts": {
+      "sha256": "eb9d54d5ac047d919697b1a6ea738eb1e777cd5b2f57e263ae03c5054fcb3dae",
       "executable": false
     },
     "tests/worker/outbound-subscription-upgrade.ts": {

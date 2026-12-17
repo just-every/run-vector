@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { setupAdministration } from './administration-fixture';
 import { actor, bindings, invite, request } from './base-auth-fixture';
 import { channelEdge } from './channel-edge-fixture';
@@ -124,9 +124,14 @@ it('weekly leadership delivery revalidates withdrawal, unlinking, disabled insta
     await tick('2027-01-11T09:01:00Z');expect(mailCount).toBe(2);expect(posts()).toHaveLength(1);
     await tick('2027-01-11T10:00:00Z');expect(mailCount).toBe(2);expect(posts()).toHaveLength(1);
     // Slack's definitive rate limit uses the existing durable delivery's retry claim.
-    edge.postMode('retry');await tick('2027-01-18T09:00:00Z');expect(posts()).toHaveLength(2);
-    edge.postMode('accepted');await tick('2027-01-18T09:01:00Z');expect(posts()).toHaveLength(3);
-    await tick('2027-01-18T10:00:00Z');expect(posts()).toHaveLength(3);
+    vi.useFakeTimers({toFake:['Date']});
+    try {
+      const slackTick=(at:string)=>{vi.setSystemTime(new Date(at));return tick(at);};
+      edge.postMode('retry');await slackTick('2027-01-18T09:00:00Z');expect(posts()).toHaveLength(2);
+      edge.postMode('accepted');await slackTick('2027-01-18T09:00:59Z');expect(posts()).toHaveLength(2);
+      await slackTick('2027-01-18T09:01:00Z');expect(posts()).toHaveLength(3);
+      await slackTick('2027-01-18T10:00:00Z');expect(posts()).toHaveLength(3);
+    } finally {vi.useRealTimers();}
     const beforeUnlink=posts().length;
     await tick('2027-01-25T09:00:00Z',async(receipt:any)=>{if(receipt.channel==='slack')await mine('/settings/notifications/slack/link','DELETE');});
     expect(posts()).toHaveLength(beforeUnlink);

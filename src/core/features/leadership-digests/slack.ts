@@ -7,8 +7,17 @@ const refused = (): WireResponse => ({status:409,headers:{'vector-dm-refusal':'s
 /** Rebuild after opening the DM: a withdrawn membership cannot leak a queued title. */
 export async function sendLeadershipDirect(env: WorkerBindings, receipt: LeadershipReceipt, wire: WireRequest, now: Date): Promise<WireResponse> {
   const headers = {...wire.headers}; delete headers['vector-dm-event']; delete headers['vector-dm-at'];
+  // Both admission and opening the DM can outlast the lease checked by Base.
+  const live = async () => {
+    const until = await env.DB.prepare(`SELECT claim_until FROM integration_deliveries d
+      WHERE d.namespace=? AND d.id=? AND d.state='sending' AND d.claim IS NOT NULL
+      AND NOT EXISTS(SELECT 1 FROM vector_webhook_restore_holds h WHERE h.namespace=d.namespace AND h.id=d.id)
+      AND NOT EXISTS(SELECT 1 FROM vector_webhook_erasures h WHERE h.namespace=d.namespace AND h.id=d.id)`)
+      .bind(receipt.workspace_id,receipt.id).first<number>('claim_until');
+    return until !== null && until > Date.now();
+  };
   const first = await admittedLeadership(env,receipt,now);
-  if (!first?.person.slackUserId) return refused();
+  if (!first?.person.slackUserId || !await live()) return refused();
   let opened: WireResponse;
   try { opened = await providerSend({url:'https://slack.com/api/conversations.open',headers,body:JSON.stringify({users:first.person.slackUserId})}); }
   catch { return {status:409,headers:{'vector-dm-refusal':'open_unknown'},body:''}; }
@@ -22,6 +31,6 @@ export async function sendLeadershipDirect(env: WorkerBindings, receipt: Leaders
   await env.DB.prepare("UPDATE leadership_digest_receipts SET snapshot_json=? WHERE id=? AND status='claimed'")
     .bind(JSON.stringify(current.snapshot),receipt.id).run();
   const final=await admittedLeadership(env,receipt,now);
-  if (!final || final.text!==current.text || final.person.slackUserId!==current.person.slackUserId) return refused();
+  if (!final || final.text!==current.text || final.person.slackUserId!==current.person.slackUserId || !await live()) return refused();
   return providerSend({url:wire.url,headers,body:leadershipDirectBody(channel,current.text)});
 }

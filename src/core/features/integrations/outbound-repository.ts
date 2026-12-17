@@ -3,10 +3,15 @@ import { IntegrationsRepository } from '../../../../vendor/base/integrations';
 export class NativeWebhookRepository extends IntegrationsRepository {
  /** Destinations that cannot sign right now: their queued deliveries wait unsent and never crowd out others. */
  skipDestinations:readonly string[]=[];
+ // A digest dispatch must settle its own expired claim even behind an older page.
+ recoveryId?:string;
  async due(now:number,limit=20){
   if(!Number.isSafeInteger(limit)||limit<1||limit>100)throw Error('Invalid native delivery bound');
   const skip=this.skipDestinations.length?` AND json_extract(d.envelope,'$.destinationId') NOT IN (${this.skipDestinations.map(()=>'?').join(',')})`:'';
-  return (await this.query(`SELECT d.id FROM integration_deliveries d WHERE d.namespace=? AND d.state='queued' AND d.next_at<=? AND d.attempts<d.max_attempts AND NOT EXISTS(SELECT 1 FROM vector_webhook_restore_holds h WHERE h.namespace=d.namespace AND h.id=d.id) AND NOT EXISTS(SELECT 1 FROM vector_webhook_erasures h WHERE h.namespace=d.namespace AND h.id=d.id)${skip} ORDER BY d.next_at,d.id LIMIT ?`,[now,...this.skipDestinations,limit])).map(row=>String(row.id));
+  // Only the leadership scheduler can supply the calendar slot for a digest retry.
+  return (await this.query(`SELECT d.id FROM integration_deliveries d WHERE d.namespace=? AND d.state='queued' AND d.next_at<=? AND d.attempts<d.max_attempts
+    AND json_extract(d.envelope,'$.event') IS NOT 'leadership.digest'
+    AND NOT EXISTS(SELECT 1 FROM vector_webhook_restore_holds h WHERE h.namespace=d.namespace AND h.id=d.id) AND NOT EXISTS(SELECT 1 FROM vector_webhook_erasures h WHERE h.namespace=d.namespace AND h.id=d.id)${skip} ORDER BY d.next_at,d.id LIMIT ?`,[now,...this.skipDestinations,limit])).map(row=>String(row.id));
  }
  async claim(id:string,now:number,leaseMs:number){
   if((await this.query('SELECT id FROM vector_webhook_restore_holds WHERE namespace=? AND id=? UNION ALL SELECT id FROM vector_webhook_erasures WHERE namespace=? AND id=?',[id,this.namespace,id])).length)return null;
@@ -20,8 +25,9 @@ export class NativeWebhookRepository extends IntegrationsRepository {
     WHERE d.namespace=? AND d.state='sending' AND d.claim_until<=?
       AND NOT EXISTS(SELECT 1 FROM vector_webhook_restore_holds h WHERE h.namespace=d.namespace AND h.id=d.id)`;
   const unfinished='a.finished_at IS NULL AND a.outcome IS NULL';
+  const target=this.recoveryId?' AND d.id=?':'';
   const rows=await this.query(`SELECT d.id,d.claim FROM integration_deliveries d
-    ${expired} AND ${unfinished} ORDER BY d.next_at,d.rowid LIMIT 20`,[now]);
+    ${expired} AND ${unfinished}${target} ORDER BY d.next_at,d.rowid LIMIT 20`,this.recoveryId?[now,this.recoveryId]:[now]);
   if(!rows.length)return [];
 
   // Recheck the exact leases and holds inside one transaction. Clear only

@@ -57,9 +57,9 @@ export async function enqueueDirectMessages(env:WorkerBindings,workspace:string,
  }
  return queued;
 }
-export function directProtocol(env:WorkerBindings,workspace:string):DeliveryProtocol{
+export function directProtocol(env:WorkerBindings,workspace:string,scheduledTime?:Date):DeliveryProtocol{
  return {id:'slack_dm',async prepare(envelope,at){
-  return {url:'https://slack.com/api/chat.postMessage',body:envelope.body,headers:{'Content-Type':'application/json; charset=utf-8',Authorization:'Bearer '+await slackToken(env,workspace),'vector-dm-event':envelope.id,'vector-dm-at':String(at)}};
+  return {url:'https://slack.com/api/chat.postMessage',body:envelope.body,headers:{'Content-Type':'application/json; charset=utf-8',Authorization:'Bearer '+await slackToken(env,workspace),'vector-dm-event':envelope.id,'vector-dm-at':String(scheduledTime?.getTime()??at)}};
  },classify:classifyDirect};
 }
 const refused=(reason:string):WireResponse=>({status:409,headers:{'vector-dm-refusal':reason},body:''});
