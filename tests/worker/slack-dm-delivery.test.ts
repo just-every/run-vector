@@ -52,14 +52,21 @@ async function setup(edge: ReturnType<typeof channelEdge>, twoDigests: boolean) 
   return { f, owner, peer };
 }
 
-it('assignment and leadership DMs respect Retry-After from the open reply regardless of the 429 body', async () => {
+it('assignment and leadership DMs respect Retry-After on open and post even when the 429 body fails', async () => {
   const edge = channelEdge('TFIXTURE');
   vi.useFakeTimers({ toFake: ['Date'] });
   try {
     let start = Date.parse('2027-01-04T10:00:00Z');
     vi.setSystemTime(start);
     const { f, peer } = await setup(edge, false);
-    for (const body of ['', 'slow down', '{"ok":false,"error":"ratelimited"}']) {
+    for (const [stage, body] of [
+      ['conversations.open', null],
+      ['chat.postMessage', ''],
+      ['chat.postMessage', null],
+      ['conversations.open', ''],
+      ['conversations.open', 'slow down'],
+      ['conversations.open', '{"ok":false,"error":"ratelimited"}'],
+    ] as const) {
       vi.setSystemTime(start);
       const sender = await signIn();
       const before = edge.calls.length;
@@ -69,9 +76,10 @@ it('assignment and leadership DMs respect Retry-After from the open reply regard
           .filter((c) => ['conversations.open', 'chat.postMessage'].includes(c.method))
           .map((c) => c.body.users ?? c.body.channel);
       edge.beforeCall(async (method) => {
-        if (method !== 'conversations.open') return;
+        if (method !== stage) return;
         vi.setSystemTime(Date.now() + 2_000);
-        return new Response(body, { status: 429, headers: { 'Retry-After': '180' } });
+        const stream = body ?? new ReadableStream({ pull(controller) { controller.error(Error('Lost body')); } });
+        return new Response(stream, { status: 429, headers: { 'Retry-After': '180' } });
       });
       await api(sender, '/issues', 'POST', {
         title: 'Weekly assignment',
@@ -94,7 +102,9 @@ it('assignment and leadership DMs respect Retry-After from the open reply regard
           code: 'provider_rate_limited',
         })),
       );
-      const opened = ['UASSIGNEE', 'UDIGEST1'];
+      const opened = stage === 'conversations.open'
+        ? ['UASSIGNEE', 'UDIGEST1']
+        : ['UASSIGNEE', 'DASSIGNEE', 'UDIGEST1', 'DDIGEST1'];
       expect(calls()).toEqual(opened);
       await tick(dmReply + 90_000);
       await tick(digestReply + 90_000);
@@ -116,7 +126,7 @@ it('assignment and leadership DMs respect Retry-After from the open reply regard
 
 it('turning off Slack after a leadership post preserves the live claim and the expired attempt in personal history', async () => {
   const edge = channelEdge('TFIXTURE');
-  const start = Date.parse('2027-02-01T10:00:00Z');
+  const start = Date.parse('2027-03-01T10:00:00Z');
   vi.useFakeTimers({ toFake: ['Date'] });
   try {
     vi.setSystemTime(start);
@@ -141,7 +151,7 @@ it('turning off Slack after a leadership post preserves the live claim and the e
             `SELECT r.id,r.status,d.state,d.attempts,d.claim=a.id claimed,a.finished_at,json_extract(a.outcome,'$.code') code
          FROM leadership_digest_receipts r JOIN integration_deliveries d ON d.namespace=r.workspace_id AND d.id=r.id
          JOIN integration_attempts a ON a.namespace=d.namespace AND a.delivery_id=d.id
-         WHERE r.slot='2027-02-01' AND r.channel='slack' ORDER BY r.recipient_id=?,a.number`,
+         WHERE r.slot='2027-03-01' AND r.channel='slack' ORDER BY r.recipient_id=?,a.number`,
           )
             .bind(b.id)
             .all()

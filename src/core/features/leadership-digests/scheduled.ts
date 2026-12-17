@@ -35,6 +35,7 @@ export async function sendLeadershipDigests(env: WorkerBindings, now: Date, depe
     ORDER BY created_at,id`).bind(at).all<LeadershipReceipt>()).results;
   let processed=0, recoveries=0;
   for (const receipt of due) {
+    let coolingDown=false;
     if (receipt.channel==='slack' && receipt.status==='claimed') {
       // A preference change can cancel queued work, but cannot tell us what happened to a post.
       // Leave live claims alone. Recover only this expired attempt, without dispatching a retry.
@@ -44,17 +45,18 @@ export async function sendLeadershipDigests(env: WorkerBindings, now: Date, depe
         await slackService(env,receipt,now).recoverExpired();
         await reconcileSlack(db,receipt,now);
       }
-      if (state) continue;
+      coolingDown=state==='cooldown';
+      if (state && !coolingDown) continue;
     }
     const person = await leadershipRecipient(db,receipt.recipient_id,receipt.channel);
     if (!person || person.revision!==receipt.preference_revision) {
-      await db.prepare("UPDATE leadership_digest_receipts SET status='suppressed',reason='no_longer_eligible',updated_at=? WHERE id=? AND status IN('pending','retry','claimed')").bind(at,receipt.id).run(); continue;
+      await suppressUnsent(db,receipt,at,'no_longer_eligible'); continue;
     }
     if (leadershipWeekIdentity(now,person)>receipt.slot) {
-      await db.prepare("UPDATE leadership_digest_receipts SET status='suppressed',reason='week_expired',claim_token=NULL,updated_at=? WHERE id=? AND status IN('pending','retry','claimed')").bind(at,receipt.id).run();continue;
+      await suppressUnsent(db,receipt,at,'week_expired'); continue;
     }
-    if (leadershipWeekSlot(now,person)!==receipt.slot || processed>=batchLimit) continue;
-    processed++;
+    // Future retries still need cancellation checks, but do not consume a dispatch slot.
+    if (coolingDown || leadershipWeekSlot(now,person)!==receipt.slot || processed>=batchLimit) continue;
     if (receipt.status!=='claimed') {
       const token=crypto.randomUUID();
       const claimed=await db.prepare(`UPDATE leadership_digest_receipts SET status='claimed',claim_token=?,claimed_at=?,attempts=attempts+1,updated_at=?
@@ -63,6 +65,7 @@ export async function sendLeadershipDigests(env: WorkerBindings, now: Date, depe
       if (!claimed.meta.changes) continue;
       receipt.claim_token=token;receipt.status='claimed';receipt.attempts++;
     }
+    processed++;
     if (receipt.channel==='slack') { await deliverSlack(env,receipt,now,dependencies); continue; }
     await dependencies.beforeAdmission?.(receipt);
     const content=await admittedLeadership(env,receipt,now);
@@ -83,6 +86,15 @@ export async function sendLeadershipDigests(env: WorkerBindings, now: Date, depe
        next:rejected&&!exhausted?new Date(now.getTime()+Math.max(receipt.attempts===1?60_000:300_000,(result.retryAfterSeconds??0)*1000)).toISOString():undefined});
   }
 }
+// A competing tick can claim a pending receipt or start a post under the same
+// receipt token. Check both ledgers in the write, including before first enqueue.
+async function suppressUnsent(db: D1Database, receipt: LeadershipReceipt, at: string, reason: 'no_longer_eligible'|'week_expired') {
+  await db.prepare(`UPDATE leadership_digest_receipts SET status='suppressed',reason=?,claim_token=NULL,updated_at=?
+    WHERE id=? AND status=? AND claim_token IS ? AND ${unheldReceipt} AND ${effectsAllowed}
+    AND NOT EXISTS(SELECT 1 FROM integration_deliveries d WHERE d.namespace=leadership_digest_receipts.workspace_id
+      AND d.id=leadership_digest_receipts.id AND d.state<>'queued')`)
+    .bind(reason,at,receipt.id,receipt.status,receipt.claim_token).run();
+}
 // The scheduled instant selects the week and content. Claims and backoff use elapsed wall time.
 function slackService(env: WorkerBindings, receipt: LeadershipReceipt, now: Date) {
   return outboundService(env,receipt.workspace_id,Date.now,[],{id:receipt.id,scheduledTime:now});
@@ -94,7 +106,7 @@ async function deliverSlack(env: WorkerBindings, receipt: LeadershipReceipt, now
   if (!existing) {
     await dependencies.beforeAdmission?.(receipt);
     if (!await admittedLeadership(env,receipt,now)) {
-      await settleLeadership(env.DB,receipt,receipt.claim_token!,'suppressed',now,{reason:'no_longer_eligible'});return;
+      await suppressUnsent(env.DB,receipt,now.toISOString(),'no_longer_eligible');return;
     }
     await service.enqueue({id:receipt.id,tenant:receipt.workspace_id,destinationId:directDestination,event:'leadership.digest',protocol:'slack_dm',body:'{"leadershipDigest":true}'},
       {maxAttempts:3,retryDelaysMs:[60_000,300_000]});
@@ -103,9 +115,10 @@ async function deliverSlack(env: WorkerBindings, receipt: LeadershipReceipt, now
   await reconcileSlack(env.DB,receipt,now);
 }
 async function reconcileSlack(db: D1Database, receipt: LeadershipReceipt, now: Date) {
-  const result=await db.prepare('SELECT state,attempts,claim_until FROM integration_deliveries WHERE namespace=? AND id=?')
-    .bind(receipt.workspace_id,receipt.id).first<{state:DeliveryState;attempts:number;claim_until:number|null}>();
-  if (!result || result.state==='queued') return null;
+  const result=await db.prepare('SELECT state,attempts,claim_until,next_at FROM integration_deliveries WHERE namespace=? AND id=?')
+    .bind(receipt.workspace_id,receipt.id).first<{state:DeliveryState;attempts:number;claim_until:number|null;next_at:number}>();
+  if (!result) return null;
+  if (result.state==='queued') return result.next_at>Date.now() ? 'cooldown' : null;
   if (result.state==='sending') {
     return result.claim_until!==null && result.claim_until<=Date.now() ? 'expired' : 'sending';
   }

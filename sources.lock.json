@@ -5546,7 +5546,7 @@
       "executable": false
     },
     "src/core/features/integrations/channels/provider.ts": {
-      "sha256": "e4ef92e17ad277f4124fb1d52501fe9c0eda0b0b8d6d007a24968e60b92503ba",
+      "sha256": "8bdab61d9af0eed4c98b02c73192a42007e78e99c356f5f49a729bbe719859bb",
       "executable": false
     },
     "src/core/features/integrations/channels/routes.ts": {
@@ -6502,7 +6502,7 @@
       "executable": false
     },
     "src/core/features/leadership-digests/scheduled.ts": {
-      "sha256": "7a3912e4f1f8674bfcbc599ed401745b460ea725d8aff451e8edc0a3a48c3506",
+      "sha256": "4aa7cdc5a8c1380ca24e3285b47fa64f59ad76086eac367105998525c841f0c4",
       "executable": false
     },
     "src/core/features/leadership-digests/schema.ts": {
@@ -10041,6 +10041,10 @@
       "sha256": "111efca01ebcef28c73ce617d4754b7892a0745f5bee2bcd392d9a03aec08151",
       "executable": false
     },
+    "tests/worker/leadership-slack.test.ts": {
+      "sha256": "c8a1c8c242d6f4651c43cda29704e191f3a5a47b8ec5137d88f28e4d0feaf0e2",
+      "executable": false
+    },
     "tests/worker/linear-api-import.test.ts": {
       "sha256": "ee4cf7e99e2e8087811cbd5ee255f95dc1cec390e606bed0393e1da25a66640c",
       "executable": false
@@ -10350,7 +10354,7 @@
       "executable": false
     },
     "tests/worker/slack-dm-delivery.test.ts": {
-      "sha256": "beaa1c6497ff9555beaf4b33e13d7c6556abfd3e1b73f61dd784be5920f0b50b",
+      "sha256": "bd0be792898478617ed7dbbe03b0c834a1f07e1e800d67d2f4267c41d167b53f",
       "executable": false
     },
     "tests/worker/slack-dm-scenario.ts": {

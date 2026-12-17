@@ -14,7 +14,13 @@ export async function providerSend(wire:WireRequest,method:'POST'|'GET'='POST'):
  if(!(url.origin==='https://slack.com'&&(/^\/api\/[a-zA-Z.]+$/.test(url.pathname)||url.pathname==='/api/oauth.v2.access')))discordUrl(wire.url,true);
  if(method==='GET')for(const [key,value] of Object.entries(JSON.parse(wire.body)))url.searchParams.set(key,String(value));
  const response=await fetch(url.href,{method,headers:wire.headers,...(method==='POST'?{body:wire.body}:{}),redirect:'manual',signal:AbortSignal.timeout(15000)});
- return {status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()};
+ // A failed body read cannot undo a definitive HTTP rate limit. Other failures
+ // still propagate so an unacknowledged post is never treated as retryable.
+ const body=await response.text().catch(error=>{
+  if(response.status!==429)throw error;
+  return '';
+ });
+ return {status:response.status,headers:Object.fromEntries(response.headers),body};
 }
 export async function slackToken(env:WorkerBindings,workspace:string){
  const row=await env.DB.prepare("SELECT k.encrypted FROM vector_integration_secret_keys k JOIN vector_slack_installations s ON k.identity='slack:'||s.workspace_id WHERE s.workspace_id=? AND s.enabled=1 AND k.slot='current'").bind(workspace).first<{encrypted:string}>();
