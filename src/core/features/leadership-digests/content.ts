@@ -12,7 +12,9 @@ export async function leadershipContent(db: D1Database, actor: string, workspace
   db = visibilityDatabase(db,actor);
   const initiatives = await recipientInitiatives(db,actor,workspace);
   if (!initiatives.length) return null;
-  const data = await loadWorkspaceSnapshot(db), snapshot: DigestSnapshot = {}, lines: string[] = ['Weekly leadership digest',''];
+  // An initiative with no visible projects needs no 18-statement workspace snapshot.
+  let data: Awaited<ReturnType<typeof loadWorkspaceSnapshot>> | undefined;
+  const snapshot: DigestSnapshot = {}, lines: string[] = ['Weekly leadership digest',''];
   const link = (path: string) => new URL(path,origin).href;
   for (const initiative of initiatives) {
     const key = 'initiative:'+initiative.id, old = previous[key];
@@ -20,9 +22,8 @@ export async function leadershipContent(db: D1Database, actor: string, workspace
     if (old?.targetDate && initiative.targetDate && initiative.targetDate>old.targetDate)
       lines.push('Target slipped: '+old.targetDate+' → '+initiative.targetDate+' · '+link('/app/initiatives/'+initiative.id));
     snapshot[key] = {targetDate: initiative.targetDate,risks: [],milestones: []};
-    const ids = (await db.prepare('SELECT project_id id FROM initiative_projects WHERE initiative_id=? ORDER BY project_id')
-      .bind(initiative.id).all<{id: string}>()).results;
-    for (const {id} of ids) {
+    for (const id of JSON.parse(initiative.projectIds) as string[]) {
+      data ??= await loadWorkspaceSnapshot(db);
       const project = getProjectDetail(data,id,now);
       if (!project) continue;
       const projectKey = 'project:'+id, prior = previous[projectKey], url = link('/app/projects/'+id);

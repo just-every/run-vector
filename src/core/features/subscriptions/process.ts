@@ -65,5 +65,7 @@ export async function processSubscriptionQueue(env:WorkerBindings){
  AND e.revision>COALESCE((SELECT subscription_revision FROM vector_restore_status WHERE id=1),0)
  AND NOT EXISTS(SELECT 1 FROM subscription_event_receipts r WHERE r.event_id=e.event_id AND r.operator_id=o.id))
  ORDER BY o.id LIMIT 25`).all<{id:string}>()).results;
- for(const member of members)await processMemberSubscriptions(env,member.id,visibilityDatabase(env.DB,member.id));
+ let processed=0;
+ for(const member of members)processed+=await processMemberSubscriptions(env,member.id,visibilityDatabase(env.DB,member.id));
+ return processed;
 }

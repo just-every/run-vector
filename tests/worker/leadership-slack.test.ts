@@ -9,8 +9,12 @@ const preferences = '/settings/notifications/leadership-digest';
 const rateLimit = () => new Response(null, { status: 429, headers: { 'Retry-After': '3600' } });
 const tick = (at: number) => scheduled({ scheduledTime: at }, bindings);
 
-async function subscribers(edge: ReturnType<typeof channelEdge>, group: string) {
-  const f = await setupIntegrations();
+async function subscribers(
+  edge: ReturnType<typeof channelEdge>,
+  group: string,
+  fixture?: Awaited<ReturnType<typeof setupIntegrations>>,
+) {
+  const f = fixture ?? (await setupIntegrations());
   expect((await f.call('/settings/integrations/slack', 'POST', { botToken: edge.token })).ok).toBe(true);
   const initiative = await f.call('/initiatives', 'POST', { name: group, ownerOperatorId: f.owner });
   expect(initiative.status).toBe(201);
@@ -184,6 +188,191 @@ it('a tick paused before enqueue cannot suppress a post made under the same rece
   } finally {
     reply.resolve();
     await other;
+    vi.useRealTimers();
+    edge.restore();
+  }
+});
+
+// Count executed statements, including every member of a batch. Observe the
+// actual D1 transaction boundary without replacing storage or delivery logic.
+function scheduledDatabase(beforeClaim?: () => Promise<void>) {
+  let calls = 0,
+    statements = 0;
+  const originals = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
+  const claims = new WeakSet<D1PreparedStatement>();
+  function wrap(statement: D1PreparedStatement, sql: string): D1PreparedStatement {
+    const observed = new Proxy(statement, {
+      get(target, key) {
+        if (key === 'bind') return (...values: unknown[]) => wrap(target.bind(...values), sql);
+        if (['run', 'first', 'all', 'raw'].includes(String(key)))
+          return (...args: unknown[]) => {
+            calls++;
+            statements++;
+            return Reflect.apply(Reflect.get(target, key), target, args);
+          };
+        return Reflect.get(target, key, target);
+      },
+    });
+    originals.set(observed, statement);
+    if (/UPDATE integration_deliveries .*SET state='sending'/i.test(sql)) claims.add(observed);
+    return observed;
+  }
+  const DB = new Proxy(env.DB, {
+    get(target, key) {
+      if (key === 'prepare') return (sql: string) => wrap(target.prepare(sql), sql);
+      if (key === 'batch')
+        return async (batch: D1PreparedStatement[]) => {
+          calls++;
+          statements += batch.length;
+          if (batch.some((s) => claims.has(s))) await beforeClaim?.();
+          return target.batch(batch.map((s) => originals.get(s)!));
+        };
+      return Reflect.get(target, key, target);
+    },
+  });
+  return {
+    DB,
+    check() {
+      expect(calls).toBeGreaterThan(0);
+      expect(calls).toBeLessThanOrEqual(1000);
+      expect(statements).toBeLessThanOrEqual(1000);
+    },
+  };
+}
+
+it('shares the scheduled D1 budget with an issue webhook and drains fresh digests and staggered retries once', async () => {
+  const edge = channelEdge('TFIXTURE');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    const start = Date.parse('2027-01-29T12:13:00Z');
+    vi.setSystemTime(start);
+    const f = await setupIntegrations();
+    const subscribe = await subscribers(edge, 'BUDGET', f);
+    const people = [];
+    const posts = () => edge.calls.filter((c) => c.method === 'chat.postMessage').map((c) => c.body.channel);
+    const webhooks: string[] = [];
+    const run = async (minute: number) => {
+      vi.setSystemTime(start + minute * 60_000);
+      const db = scheduledDatabase();
+      await scheduled(
+        { scheduledTime: Date.now() },
+        {
+          ...bindings,
+          DB: db.DB,
+          INTEGRATION_EGRESS_POLICY: 'public-dns-pinned-tls-v1',
+          INTEGRATION_EGRESS: {
+            async send(wire) {
+              webhooks.push(wire.headers['webhook-event']);
+              return { status: 204, headers: {}, body: '' };
+            },
+          },
+        },
+      );
+      db.check();
+    };
+    for (let i = 0; i < 20; i++) people.push(await subscribe(i));
+    edge.beforeCall(async (method) => {
+      if (method === 'chat.postMessage') return rateLimit();
+    });
+    await run(0);
+    const first = posts();
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.length).toBeLessThan(20);
+    await run(1);
+    const earlier = posts();
+    expect(new Set(earlier).size).toBe(20);
+    expect(earlier).toHaveLength(20);
+    edge.beforeCall();
+    // Invite the second cohort in the next confirmation window.
+    vi.setSystemTime(start + 180_000);
+    for (let i = 20; i < 31; i++) people.push(await subscribe(i));
+    expect(
+      (
+        await f.call('/settings/integrations/destinations', 'POST', {
+          name: 'Issue receiver',
+          url: 'https://receiver.example.com/events',
+        })
+      ).status,
+    ).toBe(201);
+    await f.create();
+    await run(3);
+    expect(webhooks).toEqual(['issue.created']);
+    expect(posts().length).toBeGreaterThan(20);
+    await run(4);
+    expect(posts()).toHaveLength(31);
+    await run(59);
+    expect(posts()).toHaveLength(31);
+    expect(new Set(posts()).size).toBe(31);
+    await run(60);
+    expect(posts().slice(31).sort()).toEqual([...first].sort());
+    await run(61);
+    await run(62);
+    expect(posts().slice(31).sort()).toEqual([...earlier].sort());
+    expect(webhooks).toEqual(['issue.created']);
+    expect(
+      (
+        await env.DB.prepare(
+          `SELECT r.status,r.attempts,d.state,d.attempts actual,count(*) n
+      FROM leadership_digest_receipts r JOIN integration_deliveries d ON d.namespace=r.workspace_id AND d.id=r.id
+      WHERE r.slot='2027-01-25' AND r.recipient_id IN (SELECT value FROM json_each(?))
+      GROUP BY r.status,r.attempts,d.state,d.attempts ORDER BY r.attempts`,
+        )
+          .bind(JSON.stringify(people.map((person) => person.id)))
+          .all()
+      ).results,
+    ).toEqual([
+      { status: 'accepted', attempts: 1, state: 'accepted', actual: 1, n: 11 },
+      { status: 'accepted', attempts: 2, state: 'accepted', actual: 2, n: 20 },
+    ]);
+    for (const person of people) await person.enable(false);
+  } finally {
+    vi.useRealTimers();
+    edge.restore();
+  }
+}, 60000);
+
+it('an opt-out before a due retry claim preserves the original 429 without a phantom failed attempt', async () => {
+  const edge = channelEdge('TFIXTURE');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime(Date.parse('2027-01-29T14:00:00Z'));
+    const subscribe = await subscribers(edge, 'WITHDRAW');
+    const early = await subscribe(1),
+      late = await subscribe(2);
+    edge.beforeCall(async (method) => {
+      if (method === 'chat.postMessage') return rateLimit();
+    });
+    await tick(Date.now());
+    edge.beforeCall();
+    vi.setSystemTime(Date.now() + 3_600_000);
+    await early.enable(false);
+    let claims = 0;
+    const db = scheduledDatabase(async () => {
+      claims++;
+      await late.enable(false);
+    });
+    await scheduled({ scheduledTime: Date.now() }, { ...bindings, DB: db.DB });
+    expect(claims).toBe(1);
+    await tick(Date.now() + 60_000);
+    expect(edge.calls.filter((c) => c.method === 'chat.postMessage')).toHaveLength(2);
+    for (const person of [early, late]) {
+      expect(await person.history()).toEqual([]);
+      expect(
+        (
+          await env.DB.prepare(
+            `SELECT r.status,d.state,d.attempts,a.number,json_extract(a.outcome,'$.code') code
+        FROM leadership_digest_receipts r JOIN integration_deliveries d ON d.namespace=r.workspace_id AND d.id=r.id
+        JOIN integration_attempts a ON a.namespace=d.namespace AND a.delivery_id=d.id
+        WHERE r.recipient_id=?`,
+          )
+            .bind(person.id)
+            .all()
+        ).results,
+      ).toEqual([
+        { status: 'suppressed', state: 'queued', attempts: 1, number: 1, code: 'provider_rate_limited' },
+      ]);
+    }
+  } finally {
     vi.useRealTimers();
     edge.restore();
   }

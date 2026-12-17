@@ -7,12 +7,13 @@ export type DigestBatch = {
 };
 export const effectsAllowed = `NOT EXISTS(SELECT 1 FROM vector_restore_status WHERE effects_held=1)
   AND NOT EXISTS(SELECT 1 FROM rer_portability_state WHERE applying=1)`;
-export async function digestRecipient(db: D1Database, id: string): Promise<DigestRecipient|null> {
-  const row = await db.prepare(`SELECT o.id,o.workspace_id workspace,p.revision,p.timezone personalTimezone,w.timezone workspaceTimezone,
+export const digestRecipients = `SELECT o.id,o.workspace_id workspace,p.revision,p.timezone personalTimezone,w.timezone workspaceTimezone,
     COALESCE(p.timezone,w.timezone) timezone,COALESCE(p.working_hours_start,'09:00') workingHoursStart,
     COALESCE(p.working_hours_end,'17:00') workingHoursEnd,COALESCE(p.working_days_json,'[1,2,3,4,5]') workingDays
     FROM operators o JOIN workspace_settings w ON w.id=o.workspace_id LEFT JOIN operator_personal_time p ON p.operator_id=o.id
-    WHERE o.id=? AND ${activeRecipient}`).bind(id).first<Omit<DigestRecipient,'workingDays'> & {workingDays: string}>();
+    WHERE ${activeRecipient}`;
+export async function digestRecipient(db: D1Database, id: string): Promise<DigestRecipient|null> {
+  const row = await db.prepare(`SELECT * FROM (${digestRecipients}) WHERE id=?`).bind(id).first<Omit<DigestRecipient,'workingDays'> & {workingDays: string}>();
   return row ? {...row,workingDays: JSON.parse(row.workingDays)} : null;
 }
 export async function formDigestBatches(db: D1Database, now: Date) {

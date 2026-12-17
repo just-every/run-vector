@@ -39,12 +39,16 @@ export async function scheduled(
     settleInterruptedEmailIntake(env, now),
   ]);
   await evaluateRules(env,now);
-  await processSubscriptionQueue(env);
+  const subscriptions = await processSubscriptionQueue(env);
   // Route notifications after scheduled Inbox producers finish, including SQL automation.
   await drainNotificationMail(env, { scheduled: true, now });
   await drainNotificationDigests(env, { now });
-  await sendLeadershipDigests(env,now,leadershipDependencies);
-  await dispatchWebhooks(env);
+  // Processing five events for each of 25 subscribers can spend nearly half
+  // the 1,000-query budget. Keep room for both queues and the jobs below.
+  const busy = subscriptions > 25;
+  const leadership = await sendLeadershipDigests(env, now, leadershipDependencies, busy);
+  const webhookLimit = busy ? 4 : (leadership || subscriptions) ? 5 : 20;
+  await dispatchWebhooks(env, webhookLimit);
   await reconcileRuleDeliveries(env,now);
   await runReportExports(env, now);
 }

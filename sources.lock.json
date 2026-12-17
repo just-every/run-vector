@@ -3918,7 +3918,7 @@
       "executable": false
     },
     "src/core/app/scheduled.ts": {
-      "sha256": "a01b250bbd822ce9a8c7f76bde208cdbb41df64b2632d696ca02746be8f396ac",
+      "sha256": "fa0fb3cf891bd9c7e946db275965f414fe0ff6c9ad4bef433c98dc2f63e69473",
       "executable": false
     },
     "src/core/app/secondary-refresh.ts": {
@@ -5698,11 +5698,11 @@
       "executable": false
     },
     "src/core/features/integrations/outbound-repository.ts": {
-      "sha256": "d63ac8f6a05310c6bcb45d5b97e26d873e701091c62901e9dc22ce070b1ca63d",
+      "sha256": "01849d4dc115d6e9d5e83482810f1b923e7392ecdf39c3c4dddfb012ea9e4aec",
       "executable": false
     },
     "src/core/features/integrations/outbound.ts": {
-      "sha256": "e088ec73bb6f9dacdf1ce018ce70ed197a84461a9a995a487fb65992c29ac056",
+      "sha256": "63e594c689ec9c132d039d23e4ea81e7eb9c061ceece6114b231062bc6c3af82",
       "executable": false
     },
     "src/core/features/integrations/private-events.ts": {
@@ -6486,11 +6486,15 @@
       "executable": false
     },
     "src/core/features/leadership-digests/content.ts": {
-      "sha256": "9a8c2d59e955739292346fc260b7e7c5863b219edaa5e64314f9c62f9e513ac8",
+      "sha256": "b0b267853ac11841ddf523926fa0a9219637e288385aef033101271729db2c51",
       "executable": false
     },
     "src/core/features/leadership-digests/preferences.ts": {
       "sha256": "992504b8f0188ffc7ac1172831a4af0cc3c35619b1ea2c7f59732d6548b8469f",
+      "executable": false
+    },
+    "src/core/features/leadership-digests/queue.ts": {
+      "sha256": "8a8511e0447d3187c342d92e9fdfed622c65b9bd0e227aa7251a537ee0284738",
       "executable": false
     },
     "src/core/features/leadership-digests/receipts.ts": {
@@ -6498,11 +6502,11 @@
       "executable": false
     },
     "src/core/features/leadership-digests/recipients.ts": {
-      "sha256": "02e1fb61beaf8a664c5b81da55d4008391a1ce8880775803ab98cbf170345f1a",
+      "sha256": "430f875dd4465740cdc0846917239a258c6385ca7415b5d2ff71c975d00a47f2",
       "executable": false
     },
     "src/core/features/leadership-digests/scheduled.ts": {
-      "sha256": "4aa7cdc5a8c1380ca24e3285b47fa64f59ad76086eac367105998525c841f0c4",
+      "sha256": "5f6e27c403a3fe33a12a8a05819521b8a74b9b22379ed5437f882b8210fb7a16",
       "executable": false
     },
     "src/core/features/leadership-digests/schema.ts": {
@@ -6694,7 +6698,7 @@
       "executable": false
     },
     "src/core/features/notifications/digest-repository.ts": {
-      "sha256": "d01bfaa48a2bc4f370ec3e2b42a9b61a2cc2fa461daf2f937a6fe9bee52ff0b9",
+      "sha256": "f7ed56f03219920b3ad52186a1ebafabdd1790625d510b59116aa348c50f8660",
       "executable": false
     },
     "src/core/features/notifications/digest-settlement.ts": {
@@ -7950,7 +7954,7 @@
       "executable": false
     },
     "src/core/features/subscriptions/process.ts": {
-      "sha256": "b2d83d5c6b206870b9d7dc630e572658f3fab4c0d74de8f9f502f68da5bc2a09",
+      "sha256": "cd3f4b9a151c7c2c0267678d8b94b2b30d79fe0b174eaa1991b0489ddfc7695a",
       "executable": false
     },
     "src/core/features/subscriptions/repository.ts": {
@@ -10042,7 +10046,7 @@
       "executable": false
     },
     "tests/worker/leadership-slack.test.ts": {
-      "sha256": "c8a1c8c242d6f4651c43cda29704e191f3a5a47b8ec5137d88f28e4d0feaf0e2",
+      "sha256": "8d921e76cdd1a48c2be39f241da8aea3cb4cee831d83bc9d4248563a444c1296",
       "executable": false
     },
     "tests/worker/linear-api-import.test.ts": {

@@ -21,7 +21,7 @@ const keyBytes=(value:string)=>new Uint8Array(value.match(/../g)!.map(part=>pars
 export function outboundService(env:WorkerBindings,workspace:string,now:()=>number=Date.now,skipDestinations:readonly string[]=[],
  leadership?:{id:string;scheduledTime:Date}){
  const repository=new NativeWebhookRepository(new D1SqlDatabase(env.DB),workspace);repository.skipDestinations=skipDestinations;
- repository.recoveryId=leadership?.id;
+ repository.leadershipId=leadership?.id;
  const configuration=async(id:string)=>{
   const row=await env.DB.prepare(`SELECT d.url,k.encrypted FROM vector_webhook_destinations d JOIN vector_integration_secret_keys k ON k.identity='destination:'||d.id AND k.slot='current' WHERE d.id=? AND d.workspace_id=? AND d.enabled=1 AND d.revoked_at IS NULL`).bind(id,workspace).first<{url:string;encrypted:string}>();
   if(!row||await restoredEffectsHeld(env.DB))throw new IntegrationError(503,'outbound_destination_disabled');
@@ -53,7 +53,7 @@ export function outboundService(env:WorkerBindings,workspace:string,now:()=>numb
  return new DeliveryService({repository,protocols:[protocol,...channelProtocols(env,workspace),directProtocol(env,workspace,leadership?.scheduledTime),threadProtocol(env,workspace)],transport,now});
 }
 /** A destination that cannot sign keeps its events queued, unsent, and is reported as held; every other destination proceeds. */
-export async function dispatchWebhooks(env:WorkerBindings){
+export async function dispatchWebhooks(env:WorkerBindings,limit=20){
  if(await restoredEffectsHeld(env.DB))return {configured:false,enqueued:0,dispatched:0,held:0};
  // Revocation can remove the last sender while interrupted attempts still need recovery.
  const workspaces=(await env.DB.prepare(`SELECT workspace_id FROM vector_webhook_destinations WHERE enabled=1 AND revoked_at IS NULL
@@ -81,7 +81,7 @@ export async function dispatchWebhooks(env:WorkerBindings){
   const service=outboundService(env,workspace,Date.now,blocked);
   const unsendable=blocked.length?` AND e.destination_id NOT IN (${blocked.map(()=>'?').join(',')})`:'';
   held+=blocked.length?(await env.DB.prepare(`SELECT count(*) AS n FROM vector_webhook_events e WHERE e.workspace_id=? AND e.enqueued_at IS NULL AND e.destination_id IN (${blocked.map(()=>'?').join(',')}) AND NOT EXISTS(SELECT 1 FROM vector_webhook_erasures h WHERE h.namespace=e.workspace_id AND h.id=e.id)`).bind(workspace,...blocked).first<{n:number}>())!.n:0;
-  const events=(await env.DB.prepare(`SELECT e.*,d.kind,b.channel_id FROM vector_webhook_events e JOIN vector_webhook_destinations d ON d.id=e.destination_id LEFT JOIN ${channelBindingSource} b ON b.destination_id=d.id WHERE e.workspace_id=? AND e.enqueued_at IS NULL AND d.enabled=1 AND d.revoked_at IS NULL${unsendable} AND NOT EXISTS(SELECT 1 FROM vector_webhook_restore_holds h WHERE h.namespace=e.workspace_id AND h.id=e.id) AND NOT EXISTS(SELECT 1 FROM vector_webhook_erasures h WHERE h.namespace=e.workspace_id AND h.id=e.id) ORDER BY e.created_at,e.id LIMIT 20`).bind(workspace,...blocked).all<{id:string;destination_id:string;event:string;body:string;kind:string;channel_id:string}>()).results;
+  const events=(await env.DB.prepare(`SELECT e.*,d.kind,b.channel_id FROM vector_webhook_events e JOIN vector_webhook_destinations d ON d.id=e.destination_id LEFT JOIN ${channelBindingSource} b ON b.destination_id=d.id WHERE e.workspace_id=? AND e.enqueued_at IS NULL AND d.enabled=1 AND d.revoked_at IS NULL${unsendable} AND NOT EXISTS(SELECT 1 FROM vector_webhook_restore_holds h WHERE h.namespace=e.workspace_id AND h.id=e.id) AND NOT EXISTS(SELECT 1 FROM vector_webhook_erasures h WHERE h.namespace=e.workspace_id AND h.id=e.id) ORDER BY e.created_at,e.id LIMIT ?`).bind(workspace,...blocked,limit).all<{id:string;destination_id:string;event:string;body:string;kind:string;channel_id:string}>()).results;
   for(const event of events){
    if(event.kind==='webhook'&&(!await publicWebhookEvent(env,workspace,event.body)||!await subscribedWebhookEvent(env,workspace,event.destination_id,event.event,event.body))){await env.DB.prepare('UPDATE vector_webhook_events SET enqueued_at=? WHERE id=?').bind(new Date().toISOString(),event.id).run();continue;}
    if(event.kind!=='webhook'&&!await channelMatches(env,workspace,event.destination_id,event.body)){await env.DB.prepare('UPDATE vector_webhook_events SET enqueued_at=? WHERE id=?').bind(new Date().toISOString(),event.id).run();continue;}
@@ -91,7 +91,7 @@ export async function dispatchWebhooks(env:WorkerBindings){
   }
   if(direct&&!directHeld)enqueued+=(await enqueueDirectMessages(env,workspace,service)).length;
   if(direct&&!directHeld)enqueued+=(await enqueueThreadMessages(env,workspace,service)).length;
-  dispatched+=(await service.dispatchDue(20)).length;
+  dispatched+=(await service.dispatchDue(limit)).length;
  }
  return {configured,enqueued,dispatched,held};
 }
