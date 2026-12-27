@@ -33,5 +33,75 @@ export function InitiativePage({id}:{id:string}){
  const writable=!!options.data && options.data.viewer.role!=='viewer';
  const saved=(value:Detail)=>{data.publishReceipt(()=>value);data.refreshAfterMutation();};
  if(!node)return <main className="initiative-page">{data.error?<p role="alert">{data.error.message}</p>:<p role="status">Loading initiative…</p>}</main>;
- return <main className="initiative-page"><header><Link to="/app/initiatives">← Initiatives</Link><h1>{node.name}</h1><p>{initiativeNames[node.status]} · Owner: {node.ownerName} · Target: {node.targetDate??'Not scheduled'}</p>{(options.data?.viewer.role==='owner'||options.data?.viewer.role==='admin')&&<InitiativeChannelLine id={id} revision={channelRevision}/>}<SubjectSubscribe subjectType="initiative" subjectId={id}/><p><Link to="/app/settings/notifications">Choose weekly leadership digest channels in Settings</Link></p><SafeMarkdown>{node.description||'No description recorded.'}</SafeMarkdown></header>{data.error&&<p role="alert">{data.error.message}</p>}{writable && <details className="initiative-section"><summary>Edit initiative</summary><InitiativeForm key={node.version} existing={node} onSaved={saved}/></details>}{writable && <ProjectEditor key={'projects:'+node.version} initiative={node} onSaved={saved}/>}{writable && <InitiativeChannel initiativeId={id} onChanged={()=>setChannelRevision(value=>value+1)}/>}<DocumentsSection parentKind="initiative" parentId={id}/><section className="initiative-section" aria-label="Nested initiative projects"><h2>Initiative hierarchy</h2>{node.nodes.map(n=><section key={n.id} className="initiative-node" data-depth={n.depth} aria-label={'Initiative '+n.name}><h3><Link to="/app/initiatives/$initiativeId" params={{initiativeId:n.id}}>{n.name}</Link></h3><p>Level {n.depth} · {initiativeNames[n.status]} · {n.ownerName}</p>{n.projects.length?<ul>{n.projects.map(p=><li key={p.id}><a href={'/app/projects/'+p.id}>{p.name}</a>{p.teams.length?' · '+p.teams.join(', '):''} · Visible issues: {p.issueCount}</li>)}</ul>:<p>No direct projects.</p>}</section>)}</section></main>;
+ return <main className="initiative-page"><header><Link to="/app/initiatives">← Initiatives</Link><h1>{node.name}</h1><p>{initiativeNames[node.status]} · Owner: {node.ownerName} · Target: {node.targetDate??'Not scheduled'}</p>{(options.data?.viewer.role==='owner'||options.data?.viewer.role==='admin')&&<InitiativeChannelLine id={id} revision={channelRevision}/>}<SubjectSubscribe subjectType="initiative" subjectId={id}/><p><Link to="/app/settings/notifications">Choose weekly leadership digest channels in Settings</Link></p><SafeMarkdown>{node.description||'No description recorded.'}</SafeMarkdown></header>{data.error&&<p role="alert">{data.error.message}</p>}{writable && <details className="initiative-section"><summary>Edit initiative</summary><InitiativeForm key={node.version} existing={node} onSaved={saved}/></details>}{writable && <ProjectEditor key={'projects:'+node.version} initiative={node} onSaved={saved}/>}{writable && <InitiativeChannel initiativeId={id} onChanged={()=>setChannelRevision(value=>value+1)}/>}<DocumentsSection parentKind="initiative" parentId={id}/><InitiativeHierarchy nodes={node.nodes}/></main>;
+}
+
+function addPlacement(groups: Map<string, string[]>, key: string, initiativeId: string) {
+  const group = groups.get(key);
+  if (group) group.push(initiativeId);
+  else groups.set(key, [initiativeId]);
+}
+
+function InitiativeHierarchy({ nodes }: Pick<Detail, 'nodes'>) {
+  const byName = new Map<string, string[]>();
+  const byProject = new Map<string, string[]>();
+  for (const node of nodes) {
+    // Match the whitespace readers see in the heading.
+    addPlacement(byName, node.name.trim().replace(/[ \t\r\n]+/g, ' '), node.id);
+    for (const project of node.projects) addPlacement(byProject, project.id, node.id);
+  }
+
+  // Distinguish namesakes consistently even when rows arrive in a different order.
+  const names = new Map<string, string>();
+  for (const [name, ids] of byName) {
+    ids.sort().forEach((id, i) => names.set(id, ids.length === 1 ? name : `${name} (${i + 1} of ${ids.length})`));
+  }
+
+  function otherPlacements(projectId: string, currentId: string) {
+    const ids = byProject.get(projectId);
+    if (!ids || ids.length < 2) return null;
+    // Don't repeat the full list in every row of a widely shared project.
+    const others: string[] = [];
+    for (const id of ids) {
+      if (id !== currentId) others.push(id);
+      if (others.length === 2) break;
+    }
+    const more = ids.length - 1 - others.length;
+    return (
+      <p>
+        Also in {others.map(id => names.get(id)).join(more ? ', ' : ' and ')}
+        {more > 0 && ` and ${more} more`}
+      </p>
+    );
+  }
+
+  return (
+    <section className="initiative-section" aria-label="Nested initiative projects">
+      <h2>Initiative hierarchy</h2>
+      <p>{byProject.size} distinct {byProject.size === 1 ? 'project' : 'projects'} in this hierarchy</p>
+      {nodes.map(node => (
+        <section key={node.id} className="initiative-node" data-depth={node.depth} aria-label={'Initiative ' + names.get(node.id)}>
+          <h3><Link to="/app/initiatives/$initiativeId" params={{ initiativeId: node.id }}>{names.get(node.id)}</Link></h3>
+          <p>
+            Level {node.depth}
+            {node.parentId && (names.has(node.parentId)
+              ? <> · under {names.get(node.parentId)}</>
+              : ' · parent outside this view')}
+            {' · '}{initiativeNames[node.status]} · {node.ownerName}
+          </p>
+          {node.projects.length ? (
+            <ul>
+              {node.projects.map(project => (
+                <li key={project.id}>
+                  <a href={'/app/projects/' + project.id}>{project.name}</a>
+                  {project.teams.length ? ' · ' + project.teams.join(', ') : ''} · Visible issues: {project.issueCount}
+                  {otherPlacements(project.id, node.id)}
+                </li>
+              ))}
+            </ul>
+          ) : <p>No direct projects.</p>}
+        </section>
+      ))}
+    </section>
+  );
 }

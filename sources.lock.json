@@ -5450,7 +5450,7 @@
       "executable": false
     },
     "src/core/features/initiatives/ui/initiatives.tsx": {
-      "sha256": "d8c24c91d265168857f5fdf6ff6d3c95f330c4c7d95470f7c5a99a8180b71626",
+      "sha256": "7d270a6828c386c1fe2f35284cdd2986dbd587f4a481443b01fe66b705af034d",
       "executable": false
     },
     "src/core/features/insights/build.ts": {
