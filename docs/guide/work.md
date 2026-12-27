@@ -36,6 +36,16 @@ Each issue keeps its description, comments, links, files, dependencies, parent a
 
 The **Board** shows one team's workflow at a time, a column per status. Choose **Move** on a card to change its status. On a phone, choose which column to see from the column selector.
 
+### Find a job from a paper label
+
+Choose the team and type or paste `Fit maple handle` in **Title or identifier**. If two cards have that title, check their status and issue numbers. Use the identifier on the job sheet, such as `JIG-41`, to narrow the search. If an accented word is hard to match, try another part of the title.
+
+On a phone, check **Board column**. If Review shows **0 on this page, 4 total**, keep Review selected and use **Next** or **Previous** to find those cards. If Review has no matches on any page, choose a column with cards.
+
+If nothing matches, check the filters shown with the empty result. For example, change **Priority** from **Urgent** to **All** to keep the title and include other priorities. Clearing the search leaves the other filters in place. **Reset controls** clears the search and restores the defaults.
+
+**Issues** and **Board** remember their own searches and filters. Switch to **List** and back to **Board** to return to the last Board search. In a saved view, reload to discard temporary changes and return to the saved settings.
+
 ## Saved views
 
 Save filters, sorting and grouping as a list or board, privately or shared with the workspace. Under **Saved views**, anyone who can see a shared view can open or copy it. Only the person who saved it can change or delete it.

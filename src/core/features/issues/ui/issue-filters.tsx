@@ -1,8 +1,97 @@
 import { BooleanFilters } from "./boolean-filters";
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { IssueListQuery } from "../list-schema";
 import type { WorkspaceOptions } from "../../../shared/workspace-options";
 import { defaultIssueListQuery } from "./issue-list-controls";
+
+export function EmptyIssueResults({ query, options }: {
+  query: IssueListQuery;
+  options: WorkspaceOptions | null;
+}) {
+  // Describe the applied filters, even if a restored choice is no longer available.
+  const filters: string[] = [];
+  const titleCase = (value: string) => value[0].toUpperCase() + value.slice(1);
+  function selected(
+    label: string,
+    value: string,
+    choices?: Array<{ id: string; name: string }>,
+    none?: string,
+  ) {
+    if (value === "all") return;
+    const name = value === "none" || value === "unassigned" ? none
+      : choices?.find((choice) => choice.id === value)?.name;
+    filters.push(name ? `${label} (${name})` : label);
+  }
+  if (query.expression) filters.push("Advanced filter");
+  if (query.category !== "all") filters.push(`Status category (${titleCase(query.category)})`);
+  selected("Status", query.status, options?.statuses);
+  if (query.priority !== "all") filters.push(`Priority (${query.priority === "none" ? "No priority" : titleCase(query.priority)})`);
+  selected("Assignee", query.assignee, options?.operators, "Unassigned");
+  selected("Team", query.team, options?.teams);
+  selected("Project", query.project, options?.projects, "No project");
+  selected("Cycle", query.cycle, options?.cycles, "No cycle");
+  selected("Label", query.label, options?.labels, "No labels");
+  if (query.start !== "all") filters.push("Start date");
+  if (query.due !== "all") filters.push("Due date");
+  if (query.blocked !== "all") filters.push(`Blocked state (${titleCase(query.blocked)})`);
+  if (query.parent !== "all") filters.push(`Parent (${query.parent === "none" ? "No parent" : query.parent})`);
+  return (
+    <div role="status">
+      <h2>{query.q ? <>No matches for “{query.q}”</> : "No matching issues"}</h2>
+      {filters.length > 0 && (
+        <p>Check {new Intl.ListFormat("en").format(filters)} above.{" "}
+          {query.q ? "Changing a filter keeps your search." : "Reset the controls to return to the defaults."}
+        </p>
+      )}
+      {query.q && <p>Try part of the title or the issue identifier. Resetting clears the search too.</p>}
+      {!query.q && !filters.length && <p>Try different controls, or create an issue.</p>}
+    </div>
+  );
+}
+
+function IssueSearch({ value, onChange }: {
+  value: string;
+  onChange: (q: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  const composing = useRef(false);
+  const applied = useRef(value);
+
+  // An update for the last word can arrive after its trailing space.
+  // Keep that draft, but follow resets and navigation to a different query.
+  useEffect(() => {
+    if (value === applied.current) return;
+    applied.current = value;
+    setDraft(value);
+  }, [value]);
+
+  function edit(text: string) {
+    setDraft(text);
+    const q = text.trim();
+    if (composing.current || q === applied.current) return;
+    applied.current = q;
+    onChange(q);
+  }
+
+  return (
+    <label>
+      Title or identifier
+      <input
+        type="search"
+        maxLength={200}
+        value={draft}
+        onChange={(e) => edit(e.currentTarget.value)}
+        onCompositionStart={() => { composing.current = true; }}
+        onCompositionEnd={(e) => {
+          composing.current = false;
+          edit(e.currentTarget.value);
+        }}
+        onBlur={() => setDraft((text) => text.trim())}
+        placeholder="Search issues"
+      />
+    </label>
+  );
+}
 
 export function IssueFilters({
   query,
@@ -84,16 +173,7 @@ export function IssueFilters({
     <>
       <BooleanFilters value={query.expression} onChange={expression => onChange({ expression })}/>
       <div className="issues-filters">
-        <label>
-          Title or identifier
-          <input
-            type="search"
-            maxLength={200}
-            value={query.q}
-            onChange={(e) => onChange({ q: e.target.value })}
-            placeholder="Search issues"
-          />
-        </label>
+        <IssueSearch value={query.q} onChange={(q) => onChange({ q })} />
         {choice(
           "category",
           "Status category",

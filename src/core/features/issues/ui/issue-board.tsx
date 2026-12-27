@@ -1,7 +1,7 @@
 import "./board-actions.css";
 import { ManualOrderControls } from '../../manual-order/ui/controls';
 import { useHydrated } from "../../../app/initial-resources";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, fetchJson } from "../../../app/api-client";
 import type { WorkspaceOptions } from "../../../shared/workspace-options";
 import { issueDetailSchema, type IssueDetailData } from "./data";
@@ -28,6 +28,7 @@ export function IssueBoard({
   onFocused,
   revision,
   refreshing,
+  searching,
   column,
   setColumn,
   notices,
@@ -43,6 +44,7 @@ export function IssueBoard({
   } | null;
   revision: string;
   refreshing: boolean;
+  searching: boolean;
   column: string;
   setColumn: (column: string) => void;
   notices: Map<string, string>;
@@ -109,10 +111,23 @@ export function IssueBoard({
   const active = statuses.some((s) => s.id === selectedColumn)
     ? selectedColumn
     : statuses[0]?.id;
-  const count = (statusId: string) =>
-    statusCounts.find((status) => status.key === statusId)?.count ?? 0;
-  const columnRows = (statusId: string) =>
-    rows.filter((row) => row.status.id === statusId);
+  const hintId = useId();
+  const columns = statuses.map((status) => ({
+    status,
+    cards: rows.filter((row) => row.status.id === status.id),
+    total: statusCounts.find((entry) => entry.key === status.id)?.count ?? 0,
+  }));
+  const current = columns.find(({ status }) => status.id === active);
+  const elsewhere = columns.filter(({ status, cards }) => status.id !== active && cards.length);
+  let hint: string | undefined;
+  if (current && !current.cards.length && current.total > 0) {
+    hint = `Keep ${current.status.name} selected. Use the page controls below to find its cards.`;
+  } else if (elsewhere.length && (searching || !current?.cards.length)) {
+    const names = elsewhere.map(({ status, cards }) => `${status.name} (${cards.length})`);
+    hint = current?.cards.length
+      ? `Also on this page — ${new Intl.ListFormat("en").format(names)}.`
+      : `No cards in this column. Choose ${new Intl.ListFormat("en", { type: "disjunction" }).format(names)}.`;
+  }
   return (
     <section className="issues-board" aria-label="Issue board">
       <div ref={noticesRegion}>
@@ -137,16 +152,18 @@ export function IssueBoard({
             Board column
             <select
               aria-label="Board column"
+              aria-describedby={hint ? hintId : undefined}
               disabled={!hydrated}
               value={active ?? ""}
               onChange={(e) => setColumn(e.target.value)}
             >
-              {statuses.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({count(s.id)})
+              {columns.map(({ status, cards, total }) => (
+                <option key={status.id} value={status.id}>
+                  {status.name} ({cards.length < total ? `${cards.length} on this page, ${total} total` : total})
                 </option>
               ))}
             </select>
+            {hint && <span className="issues-hint" id={hintId} role="status">{hint}</span>}
           </label>
           <div
             className="board-columns"
@@ -155,7 +172,7 @@ export function IssueBoard({
             role="region"
             aria-label="Workflow columns"
           >
-            {statuses.map((status) => (
+            {columns.map(({ status, cards, total }) => (
               <section
                 key={status.id}
                 className={`board-column${status.id === active ? " is-current" : ""}`}
@@ -164,10 +181,10 @@ export function IssueBoard({
                 onDrop={event => { if (!dragged.current || !ordinaryCategories.has(status.category)) return; event.preventDefault(); void dragged.current.change(status.id); dragged.current = null; }}
               >
                 <h2>
-                  {status.name} <span>{count(status.id)}</span>
+                  {status.name} <span>{total}</span>
                 </h2>
-                {columnRows(status.id).length < count(status.id) && <p>Showing {columnRows(status.id).length} of {count(status.id)}</p>}
-                {columnRows(status.id).map((row) => (
+                {cards.length < total && <p>Showing {cards.length} of {total}</p>}
+                {cards.map((row) => (
                   <BoardCard
                     key={row.id}
                     row={row}

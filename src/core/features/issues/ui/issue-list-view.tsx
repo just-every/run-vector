@@ -9,7 +9,7 @@ import { useHydrated } from '../../../app/initial-resources';
 import { workspaceOptionsSchema } from "../../../shared/workspace-options";
 import type { IssueListData, IssueListQuery } from "../list-schema";
 import { defaultIssueListQuery, issueListSearch } from "./issue-list-controls";
-import { IssueFilters } from "./issue-filters";
+import { EmptyIssueResults, IssueFilters } from "./issue-filters";
 import { IssueTimeline } from "../../calendar-view/timeline";
 import { IssueBoard } from "./issue-board";
 import { IssueTable } from "./issue-table";
@@ -96,8 +96,8 @@ export function IssueListView({
   const root = useRef<HTMLElement>(null);
   const ownedFocus = useIssueRowFocus(root);
   const [boardColumn, setBoardColumn] = useState("");
-  // On a phone, open a saved board at a card on this page until a column is chosen.
-  const firstColumn = query.orderView ? visible?.issues[0]?.status.id : undefined;
+  // Open searches and saved boards at a card on this page until a column is chosen.
+  const firstColumn = query.q || query.orderView ? visible?.issues[0]?.status.id : undefined;
   const [boardNotices, setBoardNotices] = useState(new Map<string, string>());
   const [move, setMove] = useState<{
     identifier: string;
@@ -236,7 +236,7 @@ export function IssueListView({
         </p>
       )}
       {loading && (
-        <p role="status">
+        <p role="status" className={!visible && query.q ? "issues-search-loading" : undefined}>
           {visible ? "Refreshing issues…" : "Loading issues…"}
         </p>
       )}
@@ -264,6 +264,7 @@ export function IssueListView({
           {timeline ? <IssueTimeline query={query}/> : layout === "board" ? (
             options ? (
               <IssueBoard
+                searching={!!query.q}
                 column={boardColumn || firstColumn || ""}
                 setColumn={setBoardColumn}
                 notices={boardNotices}
@@ -317,14 +318,14 @@ export function IssueListView({
           )}
           {!visible.issues.length && (
             <section className="issues-empty">
-              <h2>
-                {visible.total
-                  ? "No issues on this page"
-                  : query.category === "backlog"
-                    ? "Backlog is empty"
-                    : "No matching issues"}
-              </h2>
-              <p>Try different controls, or create an issue.</p>
+              {visible.total ? (
+                <>
+                  <h2>No issues on this page</h2>
+                  <p>Choose Previous to go back a page without changing your filters.</p>
+                </>
+              ) : (
+                <EmptyIssueResults query={query} options={options} />
+              )}
               <button
                 onClick={onReset ?? (() => onChange(defaultIssueListQuery))}
               >

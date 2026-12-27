@@ -135,6 +135,7 @@
 }
 .issues-empty {
   text-align: center;
+  overflow-wrap: anywhere;
   padding: 3rem 1rem;
   border: 1px solid var(--app-line-strong);
   border-radius: 6px;
@@ -164,6 +165,10 @@
   }
   .issues-filters label:first-child {
     grid-column: 1/-1;
+  }
+  /* Keep the last filter in view while the results below it are replaced. */
+  .issues-search-loading {
+    min-height: 100svh;
   }
   .issues-columns {
     display: none;
@@ -313,6 +318,7 @@
 }
 .board-column-picker {
   display: none;
+  overflow-wrap: anywhere;
 }
 .board-columns {
   display: grid;

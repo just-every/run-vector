@@ -21,6 +21,13 @@ import { StoredIssueControls } from "./issue-list-preferences";
 import { workspaceOptionsSchema } from "../../../shared/workspace-options";
 import "./issues-browser.css";
 
+// Keep the field or filter in view when refining a search on a short screen.
+// Paging still starts at the top, even with a search applied.
+function shouldResetScroll(current: IssueListQuery, next: IssueListQuery) {
+  if (current.q !== next.q) return false;
+  return !next.q || current.offset !== next.offset;
+}
+
 export function IssuesBrowser() {
   const query = useSearch({ from: "/app/issues" }),
     navigate = useNavigate();
@@ -37,7 +44,7 @@ export function IssuesBrowser() {
           params: { identifier: opened },
           search,
         })
-      : navigate({ to: "/app/issues", search }));
+      : navigate({ to: "/app/issues", search, resetScroll: shouldResetScroll(query, search) }));
   };
   return (
     <StoredIssueControls surface="issues" query={query} onChange={change}>
@@ -68,15 +75,14 @@ export function BoardBrowser() {
   const storedQuery = useSearch({ from: "/app/board" }),
     navigate = useNavigate();
   const query = issueListLayoutQuery(storedQuery, "board");
-  const change = (changes: Partial<IssueListQuery>) =>
-    void navigate({
-      to: "/app/board",
-      search: changeIssueListFilters(query, {
-        ...changes,
-        pageSize: 100,
-        grouping: "status",
-      }),
+  const change = (changes: Partial<IssueListQuery>) => {
+    const search = changeIssueListFilters(query, {
+      ...changes,
+      pageSize: 100,
+      grouping: "status",
     });
+    void navigate({ to: "/app/board", search, resetScroll: shouldResetScroll(query, search) });
+  };
   return (
     <IssueBrowserPane
       identifier={opened}

@@ -125,13 +125,23 @@ export async function boardJourney(page, context, base, record, capture) {
     assert.equal((await boardSnapshot(page, api, statuses)).total, fixture.issues.length);
   }
   await shot('board-team-switch-restored', 1440);
-  await page.getByLabel('Title or identifier', { exact: true }).fill(priorityQuery.q);
+  const titleFilter = page.getByLabel('Title or identifier', { exact: true });
+  await titleFilter.fill(priorityQuery.q);
   await readyBoard(page, { q: priorityQuery.q });
   await page.getByLabel('Sort', { exact: true }).selectOption('priority');
   await readyBoard(page, priorityQuery);
   const sorted = await boardSnapshot(page, api, statuses);
   assert.deepEqual(sorted.issues.map(row => row.priority), [...priorities, 'none']);
   assert.deepEqual(await boardColumn(page, status('backlog')).locator('.board-card-open small:first-child').allTextContents(), sorted.issues.map(row => row.identifier));
+  // Enter the same last word one key at a time, including its separator.
+  await titleFilter.fill(marker);
+  await readyBoard(page, { q: marker });
+  await titleFilter.press('End');
+  await titleFilter.press('Space');
+  assert.equal(await titleFilter.inputValue(), marker + ' ');
+  await titleFilter.pressSequentially('priority');
+  await readyBoard(page, priorityQuery);
+  assert.deepEqual(await page.locator('.board-card-open small:first-child').allTextContents(), sorted.issues.map(row => row.identifier));
   record('ISSUE-003', 'The public create API persists all five explicit priorities and omitted priority as none; ordinary-list and rendered-board priority sort place urgent, high, medium, low, then both No priority issues.');
 
   await page.getByLabel('Title or identifier', { exact: true }).fill(marker + ' route');

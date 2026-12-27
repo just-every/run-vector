@@ -650,7 +650,7 @@
       "executable": false
     },
     "docs/guide/work.md": {
-      "sha256": "808d55b7a963a36817b3e9841d28583b14898e9e0298818bb15c8744b904693e",
+      "sha256": "f897fd1254609af7db32eca9bc0de7961bb10ccfd8d0121cad8ec07418b3a6c1",
       "executable": false
     },
     "docs/HOSTED-UPGRADE.md": {
@@ -6318,7 +6318,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-board.tsx": {
-      "sha256": "e6b3b0e05a437acef5a460fe266f83e4e5e73527130cf97a2810ea7e41e2d0a1",
+      "sha256": "fc2be3a949cff7b451c684d765dee555c3c92069be7f209ae9d56e24545d1d19",
       "executable": false
     },
     "src/core/features/issues/ui/issue-browser-pane.tsx": {
@@ -6354,7 +6354,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-filters.tsx": {
-      "sha256": "3b624307800cb15a2b354fc9b8d6f9254f32f262489b22afb786265d1139d2eb",
+      "sha256": "576645560186ffa50af76d31349200b24d7427d1b266353b92b1e087a18c3493",
       "executable": false
     },
     "src/core/features/issues/ui/issue-keyboard-actions.ts": {
@@ -6414,7 +6414,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-list-view.tsx": {
-      "sha256": "efd1a48e36abf81db612fc78b827c80a424f19536dce03f7f9adb4a85232dd3a",
+      "sha256": "c3b407b134d3dad50a1b5c074d79f8325883fd7b1a7accf5c228619ad47826d1",
       "executable": false
     },
     "src/core/features/issues/ui/issue-parent-picker.tsx": {
@@ -6442,11 +6442,11 @@
       "executable": false
     },
     "src/core/features/issues/ui/issues-browser.css": {
-      "sha256": "4b2c87734b55a291665c9d6a97091208c2f68507a4507dbb9ae2b598a3e193fd",
+      "sha256": "057a053dfbe4bdbe8c09f128d07f4c57464abf44089a0081939708b879254148",
       "executable": false
     },
     "src/core/features/issues/ui/issues-browser.tsx": {
-      "sha256": "9012b9d423645dc05d2aa2f5c1883e8e504b7b125c0768e659155423a95739bb",
+      "sha256": "c66885e37abe55e77f7260bb1995e4d0520e230917db4ada9a6ac834f6062771",
       "executable": false
     },
     "src/core/features/issues/ui/issues.css": {
@@ -8718,7 +8718,7 @@
       "executable": false
     },
     "tests/e2e/core-board-journey.mjs": {
-      "sha256": "5def8bd706f060669622150700e853aa43a6314228c7b632bcd7e2dfd6cc3a66",
+      "sha256": "437d2ff2279cb5c40979479ecfad3fe78221db80f6aaa4a012e929fe0258a2f4",
       "executable": false
     },
     "tests/e2e/core-board-support.mjs": {
