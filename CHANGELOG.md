@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.4 — 2026-12-27
+
+- Relationships show which prerequisites are still open, with each linked issue's owner and status. Current names the unresolved dependency.
+- My work explains when filters hide an assignment or a bookmarked issue has moved to another owner. Resetting a saved Created or Subscribed view keeps its personal scope.
+- The [release handoff guide](docs/guide/work.md#hand-off-a-release-check) walks two teammates through assignment, resolution and reopening.
+- No new migrations. The rer pin remains 0.2.245. Back up and keep your existing deployment state when updating.
+
+To go back, serve v0.5.3 again on the same data and settings. Issues, links, assignments and saved views stay. The open blocker counts, linked owners and statuses, and the filter hints go away until you return to v0.5.4. Reload tabs left open across either switch.
+
 ## 0.5.3 — 2026-12-12
 
 - Business can check the current installation owner after setup. Restores preserve token revocations and exclude installer grants and local mail proofs.
