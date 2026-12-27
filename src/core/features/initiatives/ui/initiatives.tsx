@@ -43,18 +43,37 @@ function addPlacement(groups: Map<string, string[]>, key: string, initiativeId: 
 }
 
 function InitiativeHierarchy({ nodes }: Pick<Detail, 'nodes'>) {
+  const names = new Map<string, string>();
   const byName = new Map<string, string[]>();
   const byProject = new Map<string, string[]>();
   for (const node of nodes) {
-    // Match the whitespace readers see in the heading.
-    addPlacement(byName, node.name.trim().replace(/[ \t\r\n]+/g, ' '), node.id);
+    const name = node.name.trim().replace(/[ \t\r\n]+/g, ' ');
+    names.set(node.id, name);
+    // Pasted spaces and equivalent accent spellings can look identical.
+    addPlacement(byName, name.normalize().replace(/\s+/g, ' '), node.id);
     for (const project of node.projects) addPlacement(byProject, project.id, node.id);
   }
 
   // Distinguish namesakes consistently even when rows arrive in a different order.
-  const names = new Map<string, string>();
   for (const [name, ids] of byName) {
-    ids.sort().forEach((id, i) => names.set(id, ids.length === 1 ? name : `${name} (${i + 1} of ${ids.length})`));
+    if (ids.length === 1) continue;
+
+    // A real name can already include "(1 of 2)". Keep each group on one
+    // numbering scheme and reserve every real name, including branch labels.
+    const taken = (suffix: string) => byName.has(`${name} ${suffix}`);
+    const numbered = ids.map((_, i) => `(${i + 1} of ${ids.length})`);
+    const useBranches = numbered.some(taken);
+    let branch = 0;
+    ids.sort().forEach((id, i) => {
+      let suffix = numbered[i];
+      if (useBranches) {
+        do {
+          suffix = `(branch ${++branch})`;
+        } while (taken(suffix));
+      }
+      // Let long names wrap while keeping the short qualifier together.
+      names.set(id, `${name} ${suffix.replaceAll(' ', '\u00a0')}`);
+    });
   }
 
   function otherPlacements(projectId: string, currentId: string) {
@@ -69,7 +88,7 @@ function InitiativeHierarchy({ nodes }: Pick<Detail, 'nodes'>) {
     const more = ids.length - 1 - others.length;
     return (
       <p>
-        Also in {others.map(id => names.get(id)).join(more ? ', ' : ' and ')}
+        Also in {others.map(id => `“${names.get(id)}”`).join(more ? ', ' : ' and ')}
         {more > 0 && ` and ${more} more`}
       </p>
     );
