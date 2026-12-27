@@ -1,11 +1,11 @@
 {
-  "version": "0.5.4",
+  "version": "0.5.5",
   "date": "2026-12-27",
-  "previousVersion": "0.5.3",
+  "previousVersion": "0.5.4",
   "contractChanges": {},
   "extensionPointChanges": [],
   "migrations": [],
   "breaking": false,
-  "agentUpdateInstructions": "Back up the v0.5.3 installation and keep its private deployment state. Bring v0.5.4 into the company checkout and preserve local adaptations. Keep rer 0.2.245 and existing applied migrations. On a preview or restored test installation, replay the two-teammate release handoff with previously saved issues and views. Check that reassignment, clearing both blockers and reopening one survive a fresh session before rolling the update out. To go back, serve v0.5.3 again on the same data and settings. Issues, links, assignments and saved views stay. The open blocker counts, linked owners and statuses, and the filter hints go away until you return to v0.5.4. Reload tabs left open across either switch.",
-  "publicReleaseNotes": "Vector shows who owns a release check, which prerequisites still block it, and why an assignment left your queue. Resetting a Created or Subscribed view keeps its personal scope."
+  "agentUpdateInstructions": "Back up the v0.5.4 installation and keep its private deployment state. Bring v0.5.5 into the company checkout and preserve local adaptations. Keep rer 0.2.245 and existing applied migrations. On a preview or restored test installation, open a saved view, set a temporary filter, open a blocked issue and follow a prerequisite under Relationships. Check that Back to saved view returns to the same issue with the filter still set, at desktop and phone width, before rolling the update out. To go back, serve v0.5.4 again on the same data and settings. Projects, issues, links and saved views stay. In v0.5.4 a linked prerequisite closes to the general issue list, so reopen the saved view yourself from Saved views. Reload tabs left open across either switch.",
+  "publicReleaseNotes": "Following a prerequisite from a saved view now brings you back to the issue you started from, with your filters still in place."
 }

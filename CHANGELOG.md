@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.5 — 2026-12-27
+
+- Open a prerequisite from an issue in a saved view, and **Back to saved view** now returns you to the issue you started from. This also works after you follow several links. Before, the first link moved you to the general issue list.
+- Filters you set for the moment stay in place while an issue is open, also when you use the browser's Back. Reloading the page brings back the saved settings, as before.
+- The saved list refreshes after you change an issue you opened from it.
+- On a phone, a saved board opens on a column with matching work until you choose a column yourself.
+- Links outside a saved view work as before. No new migrations. The rer pin remains 0.2.245. Back up and keep your existing deployment state when updating.
+
+To go back, serve v0.5.4 again on the same data and settings. Projects, issues, links and saved views stay. In v0.5.4 a linked prerequisite closes to the general issue list, so reopen the saved view yourself from **Saved views**. Reload tabs left open across either switch.
+
 ## 0.5.4 — 2026-12-27
 
 - Relationships show which prerequisites are still open, with each linked issue's owner and status. Current names the unresolved dependency.
