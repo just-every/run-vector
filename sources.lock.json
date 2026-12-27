@@ -6318,7 +6318,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-board.tsx": {
-      "sha256": "fc2be3a949cff7b451c684d765dee555c3c92069be7f209ae9d56e24545d1d19",
+      "sha256": "90d8534b9d13a091c75d1be5f7fb4298be966ebb2d358c58e9736339b8807b86",
       "executable": false
     },
     "src/core/features/issues/ui/issue-browser-pane.tsx": {
@@ -6414,7 +6414,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-list-view.tsx": {
-      "sha256": "c3b407b134d3dad50a1b5c074d79f8325883fd7b1a7accf5c228619ad47826d1",
+      "sha256": "d5d4ec2907a4e54b884983cc417cc9e7eeb4e94897e8610f010fb971a69b5b2d",
       "executable": false
     },
     "src/core/features/issues/ui/issue-parent-picker.tsx": {
@@ -6446,7 +6446,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issues-browser.tsx": {
-      "sha256": "c66885e37abe55e77f7260bb1995e4d0520e230917db4ada9a6ac834f6062771",
+      "sha256": "91c133a44c7995fc391513fbfc6b09cea4ac55d3a4c9708085b031baba5d5cf6",
       "executable": false
     },
     "src/core/features/issues/ui/issues.css": {

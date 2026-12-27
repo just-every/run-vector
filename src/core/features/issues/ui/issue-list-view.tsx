@@ -1,5 +1,5 @@
 import { ManualOrderBoundary, ManualOrderNotice } from '../../manual-order/ui/context';
-import { useLocation, useNavigate } from '@tanstack/react-router';
+import { useLocation, useMatch, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from "react";
 import { ApiError, fetchJson, useApiResource } from "../../../app/api-client";
 import { preferenceSchema } from '../../views/schema';
@@ -96,6 +96,21 @@ export function IssueListView({
   const root = useRef<HTMLElement>(null);
   const ownedFocus = useIssueRowFocus(root);
   const [boardColumn, setBoardColumn] = useState("");
+  // On a phone, returning focus needs the opened card's column, even if
+  // widening the search added cards in an earlier column.
+  const listSearch = issueListSearch(query);
+  const openedCard = useMatch({
+    from: "/app/board/$identifier",
+    shouldThrow: false,
+    select: (match) => match.params.identifier,
+  });
+  const [returnCard, setReturnCard] = useState<{ identifier: string; search: string }>();
+  useEffect(() => {
+    if (openedCard) setReturnCard({ identifier: openedCard, search: listSearch });
+  }, [openedCard, listSearch]);
+  const returnColumn = returnCard?.search === listSearch
+    ? visible?.issues.find((row) => row.identifier === returnCard.identifier)?.status.id
+    : undefined;
   // Open searches and saved boards at a card on this page until a column is chosen.
   const firstColumn = query.q || query.orderView ? visible?.issues[0]?.status.id : undefined;
   const [boardNotices, setBoardNotices] = useState(new Map<string, string>());
@@ -139,7 +154,7 @@ export function IssueListView({
       ref={root}
       className="issues-browser"
       // The shown query and its load state, for assistive checks and tests.
-      data-list-query={issueListSearch(query)}
+      data-list-query={listSearch}
       data-list-state={loading ? "loading" : "ready"}
     >
       {before}
@@ -264,8 +279,8 @@ export function IssueListView({
           {timeline ? <IssueTimeline query={query}/> : layout === "board" ? (
             options ? (
               <IssueBoard
-                searching={!!query.q}
-                column={boardColumn || firstColumn || ""}
+                search={query.q}
+                column={boardColumn || returnColumn || firstColumn || ""}
                 setColumn={setBoardColumn}
                 notices={boardNotices}
                 onBoardNotice={(identifier, message) =>

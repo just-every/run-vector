@@ -28,7 +28,7 @@ export function IssueBoard({
   onFocused,
   revision,
   refreshing,
-  searching,
+  search,
   column,
   setColumn,
   notices,
@@ -44,7 +44,7 @@ export function IssueBoard({
   } | null;
   revision: string;
   refreshing: boolean;
-  searching: boolean;
+  search: string;
   column: string;
   setColumn: (column: string) => void;
   notices: Map<string, string>;
@@ -122,7 +122,7 @@ export function IssueBoard({
   let hint: string | undefined;
   if (current && !current.cards.length && current.total > 0) {
     hint = `Keep ${current.status.name} selected. Use the page controls below to find its cards.`;
-  } else if (elsewhere.length && (searching || !current?.cards.length)) {
+  } else if (elsewhere.length && (search || !current?.cards.length)) {
     const names = elsewhere.map(({ status, cards }) => `${status.name} (${cards.length})`);
     hint = current?.cards.length
       ? `Also on this page — ${new Intl.ListFormat("en").format(names)}.`
@@ -188,6 +188,7 @@ export function IssueBoard({
                   <BoardCard
                     key={row.id}
                     row={row}
+                    search={search}
                     statuses={statuses}
                     onOpen={onOpen}
                     onRefresh={onRefresh}
@@ -207,6 +208,7 @@ export function IssueBoard({
 }
 function BoardCard({
   row,
+  search,
   statuses,
   onOpen,
   onRefresh,
@@ -217,6 +219,7 @@ function BoardCard({
   onDrag: (change: ((status: string) => Promise<void>) | null) => void;
   onMoved: (updated: IssueDetailData, rejected?: boolean) => void;
   row: IssueRow;
+  search: string;
   statuses: WorkspaceOptions["statuses"];
   onOpen: (id: string) => void;
   onRefresh: () => void;
@@ -283,7 +286,24 @@ function BoardCard({
         disabled={!hydrated}
         className="board-card-open"
         id={`issue-row-${row.identifier}`}
-        onClick={() => onOpen(row.identifier)}
+        onMouseDown={(event) => {
+          // Blurring a composing search can remove the button before mouseup.
+          // Keep focus in the field until the user actually clicks the card.
+          const field = document.activeElement;
+          if (
+            event.button === 0 &&
+            field instanceof HTMLInputElement &&
+            field.type === "search" &&
+            field.value.trim() !== search &&
+            event.currentTarget.closest("main")?.contains(field)
+          ) {
+            event.preventDefault();
+          }
+        }}
+        onClick={(event) => {
+          event.currentTarget.focus({ preventScroll: true });
+          onOpen(row.identifier);
+        }}
       >
         <small>{row.identifier}</small>
         <strong>{current.title}</strong>

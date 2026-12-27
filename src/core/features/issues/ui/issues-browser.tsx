@@ -6,7 +6,7 @@ import {
   useNavigate,
   useSearch,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { IssueBrowserPane } from "./issue-browser-pane";
 import { useApiResource } from "../../../app/api-client";
 import { issueListSchema, type IssueListData, type IssueListQuery } from "../list-schema";
@@ -14,6 +14,7 @@ import {
   changeIssueListFilters,
   issueListApiUrl,
   issueListLayoutQuery,
+  issueListSearch,
 } from "./issue-list-controls";
 import { IssueListView } from "./issue-list-view";
 export { IssueListView } from "./issue-list-view";
@@ -66,7 +67,9 @@ export function IssuesBrowser() {
     </StoredIssueControls>
   );
 }
+
 export function BoardBrowser() {
+  const pendingSearch = useRef<{ target: string; identifier?: string } | null>(null);
   const detail = useMatch({
     from: "/app/board/$identifier",
     shouldThrow: false,
@@ -75,12 +78,50 @@ export function BoardBrowser() {
   const storedQuery = useSearch({ from: "/app/board" }),
     navigate = useNavigate();
   const query = issueListLayoutQuery(storedQuery, "board");
+  const currentSearch = issueListSearch(query);
+
+  function openCard(identifier: string, search = query) {
+    // An edit can precede the route render. Let the requested Board load
+    // before deciding whether the clicked card is still on the page.
+    const pending = pendingSearch.current;
+    if (pending && pending.target !== currentSearch) {
+      pending.identifier = identifier;
+      return;
+    }
+    pendingSearch.current = null;
+    void navigate({
+      to: "/app/board/$identifier",
+      params: { identifier },
+      search,
+      replace: opened === identifier,
+    });
+  }
+
+  function boardLoaded(data: IssueListData | null) {
+    const pending = pendingSearch.current;
+    if (!pending || pending.target !== currentSearch) return;
+    pendingSearch.current = null;
+    const { identifier } = pending;
+    if (identifier && data?.issues.some((row) => row.identifier === identifier)) {
+      openCard(identifier);
+    }
+  }
+
+  // Leaving a loading Board via browser Back cancels its queued selection.
+  useEffect(() => () => {
+    if (pendingSearch.current?.target === currentSearch) pendingSearch.current = null;
+  }, [currentSearch]);
+
   const change = (changes: Partial<IssueListQuery>) => {
     const search = changeIssueListFilters(query, {
       ...changes,
       pageSize: 100,
       grouping: "status",
     });
+    // Normalizing or restoring controls behind a deep link keeps it open.
+    if (opened) return openCard(opened, search);
+    const target = issueListSearch(search);
+    pendingSearch.current = target === currentSearch ? null : { target };
     void navigate({ to: "/app/board", search, resetScroll: shouldResetScroll(query, search) });
   };
   return (
@@ -97,15 +138,10 @@ export function BoardBrowser() {
           <IssueBrowserSurface
             query={query}
             layout="board"
+            onBoardLoaded={boardLoaded}
             onChange={onChange}
             onReset={onReset}
-            onOpen={(identifier) =>
-              void navigate({
-                to: "/app/board/$identifier",
-                params: { identifier },
-                search: query,
-              })
-            }
+            onOpen={openCard}
           />
         )}
       </StoredIssueControls>
@@ -124,6 +160,7 @@ export function IssueBrowserSurface({
   before,
   rowAction,
   switchLayout = true,
+  onBoardLoaded,
 }: {
   query: IssueListQuery;
   layout: "list" | "board";
@@ -136,6 +173,7 @@ export function IssueBrowserSurface({
   before?: React.ReactNode;
   rowAction?: (issue: IssueListData["issues"][number], refresh: () => void) => React.ReactNode;
   switchLayout?: boolean;
+  onBoardLoaded?: (data: IssueListData | null) => void;
 }) {
   const navigate = useNavigate();
   const optionResource = useApiResource("/api/options", workspaceOptionsSchema);
@@ -174,13 +212,18 @@ export function IssueBrowserSurface({
   const teamResolved = !!(options && administration);
   const teamError = needsTeam && !teamResolved ? optionResource.error || administrationResource.error : null;
   const waitingForTeam = needsTeam && !teamResolved;
+  const data = waitingForTeam || teamError ? null : resource.data;
+  const loading = !teamError && (waitingForTeam || resource.loading);
+  useEffect(() => {
+    if (!loading) onBoardLoaded?.(data);
+  }, [data, loading, onBoardLoaded]);
   return (
     <IssueListView
       query={shownQuery}
       {...resource}
-      data={waitingForTeam || teamError ? null : resource.data}
+      data={data}
       error={teamError || resource.error}
-      loading={!teamError && (waitingForTeam || resource.loading)}
+      loading={loading}
       // Row mutations also publish issues-changed. Join that draining refresh
       // instead of canceling its read with a second explicit reload.
       reload={() => {
