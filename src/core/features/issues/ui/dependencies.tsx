@@ -5,6 +5,12 @@ import { ApiError, fetchJson } from "../../../app/api-client";
 import { issueDetailSchema, type IssueDetailData } from "./data";
 import "./dependency-editor.css";
 
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    savedViewRow?: string;
+  }
+}
+
 type Direction = "blocks" | "blocked-by" | "related";
 type Failure = {
   message: string;
@@ -48,11 +54,13 @@ function directionLabel(direction: string, unresolved?: boolean) {
 
 export function Dependencies({
   issue: current,
+  viewId,
   onRefresh,
   writable = true,
 }: {
   writable?: boolean;
   issue: IssueDetailData;
+  viewId?: string;
   onRefresh: (receipt?: IssueDetailData) => void;
 }) {
   const headingId = useId();
@@ -243,6 +251,7 @@ export function Dependencies({
       {current.dependencies.length > 0 ? (
         <ul className="dependency-list">
           {current.dependencies.map((dependency) => {
+            const params = { identifier: dependency.identifier };
             const state = dependency.direction === "related"
               ? null
               : current.dependencyStates[dependency.identifier];
@@ -250,8 +259,11 @@ export function Dependencies({
               <li key={`${dependency.direction}-${dependency.identifier}`}>
                 <span>{directionLabel(dependency.direction, state?.unresolved)}</span>
                 <Link
-                  to="/app/issues/$identifier"
-                  params={{ identifier: dependency.identifier }}
+                  to={viewId ? "/app/views/$viewId/$identifier" : "/app/issues/$identifier"}
+                  params={viewId ? { viewId, ...params } : params}
+                  state={viewId ? (previous) => ({
+                    savedViewRow: previous.savedViewRow ?? current.identifier,
+                  }) : undefined}
                   aria-disabled={!writable || busy || undefined}
                   onClick={(event) => {
                     if (busy) event.preventDefault();

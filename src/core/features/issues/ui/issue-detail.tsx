@@ -9,7 +9,7 @@ import {IssueReleases} from '../../releases/ui/releases';
 import { IssueCopyAction } from "../../issue-copy/ui";
 import { Subissues } from "../../subissues/ui/subissues";
 import { IssueDescription } from "../../description-history/ui/description";
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useParams } from '@tanstack/react-router';
 import { DeleteIssue,type DeletionReceipt } from '../../issue-deletion/ui';
 import { IssueDuplicates } from '../../duplicates/ui';
 import { GithubBranch } from '../../integrations/ui/github-branch';
@@ -71,14 +71,10 @@ export function IssueDetail({
         return;
       event.preventDefault();
       onBack();
-      window.setTimeout(
-        () => document.getElementById(`issue-row-${identifier}`)?.focus(),
-        0,
-      );
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [identifier, onBack]);
+  }, [onBack]);
   if (detail.loading && detail.data === null)
     return (
       <div className="issue-state" aria-live="polite">
@@ -145,6 +141,7 @@ function IssueInspector({
   options: StreamOptions | null;
   optionsError: Error | null;
 }) {
+  const viewId = useParams({ from: "/app/views/$viewId", shouldThrow: false })?.viewId;
   const writable = !!options && options.operator.role !== 'viewer';
   const { formatInstant } = useViewerTime();
   const { date } = useDateFormat();
@@ -182,18 +179,9 @@ function IssueInspector({
               <button
                 type="button"
                 className="detail-back issue-back-to-list"
-                onClick={() => {
-                  onBack();
-                  window.setTimeout(
-                    () =>
-                      document
-                        .getElementById(`issue-row-${issue.identifier}`)
-                        ?.focus(),
-                    0,
-                  );
-                }}
+                onClick={onBack}
               >
-                ← Back to list
+                ← Back to {viewId ? "saved view" : "list"}
               </button>
             ) : null}
             <p className="detail-kicker">
@@ -325,6 +313,7 @@ function IssueInspector({
           <Dependencies writable={writable}
             key={issue.identifier + ":dependencies"}
             issue={issue}
+            viewId={viewId}
             onRefresh={onRefresh}
           />
         </details>

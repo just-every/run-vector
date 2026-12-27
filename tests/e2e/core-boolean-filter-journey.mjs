@@ -104,6 +104,27 @@ export async function booleanFilterJourney({ page, context, base, state, sql, ev
     const view = await response.json(); assert.equal(view.query.expression, canonical);
     await current.waitForURL(base + '/app/views/' + view.id);
     await rows(member, issues.slice(0, 2));
+
+    // Temporarily show a blocked job. Its prerequisite is outside this filter.
+    const job = issues[3], prerequisite = issues[2];
+    await bar.fill('blocked AND priority=high');
+    await bar.press('Enter');
+    const row = current.locator('#issue-row-' + job.identifier);
+    await row.waitFor();
+    const filters = await current.locator('.issues-browser').getAttribute('data-list-query');
+    await row.click();
+    await current.locator('details:has(> .dependency-editor) > summary').click();
+    await settleReads(current);
+    await current.locator(`.dependency-list a[href$="/${prerequisite.identifier}"]`).click();
+    await current.waitForURL(base + '/app/views/' + view.id + '/' + prerequisite.identifier);
+    await current.locator('.direct-issue-page .detail-kicker').filter({ hasText: prerequisite.identifier }).waitFor();
+    await settleReads(current);
+    await current.locator('.direct-issue-page .issue-back-to-list').click();
+    await current.waitForURL(base + '/app/views/' + view.id);
+    await current.waitForFunction(id => document.activeElement?.id === 'issue-row-' + id, job.identifier);
+    assert.equal(await current.locator('.issues-browser').getAttribute('data-list-query'), filters);
+    assert.deepEqual(await current.locator('.issues-row').evaluateAll(nodes => nodes.map(n => n.dataset.issueIdentifier)), [job.identifier]);
+
     await beforePrivateNavigation(current, current.url()); await current.reload();
     await rows(member, issues.slice(0, 2));
     assert.equal(await current.getByRole('combobox', { name: 'Filter expression', exact: true }).inputValue(), canonical);

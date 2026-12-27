@@ -13,25 +13,30 @@ export function focusIssueRow(identifier: string) {
 /** Keep the originating controls mounted while an issue is open. */
 export function IssueBrowserPane({
   identifier,
+  returnIdentifier,
+  onChanged,
   onClose,
   children,
 }: {
   identifier: string | null;
+  returnIdentifier?: string;
+  onChanged?: () => void;
   onClose: () => void | Promise<void>;
   children: ReactNode;
 }) {
   const pane = useRef<HTMLElement>(null);
+  const returnRow = useRef<string | null>(null);
   useEffect(() => {
     if (identifier) {
+      returnRow.current = returnIdentifier ?? identifier;
       window.scrollTo(0, 0);
       pane.current?.focus();
+    } else if (returnRow.current) {
+      // Restore focus when the list is visible, including after browser Back.
+      focusIssueRow(returnRow.current);
+      returnRow.current = null;
     }
-  }, [identifier]);
-  async function close() {
-    const id = identifier;
-    await onClose();
-    if (id) focusIssueRow(id);
-  }
+  }, [identifier, returnIdentifier]);
   return (
     <>
       <div hidden={identifier !== null}>{children}</div>
@@ -42,7 +47,7 @@ export function IssueBrowserPane({
           tabIndex={-1}
           aria-label={`Issue ${identifier}`}
         >
-          <IssueDetail identifier={identifier} onBack={close} />
+          <IssueDetail identifier={identifier} onBack={onClose} onChanged={onChanged} />
         </main>
       )}
     </>

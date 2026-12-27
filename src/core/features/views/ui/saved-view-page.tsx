@@ -1,6 +1,6 @@
 import {SubjectSubscribe} from '../../subscriptions/ui/subscriptions';
 import { useEffect, useState } from "react";
-import { useMatch, useNavigate, useParams } from "@tanstack/react-router";
+import { useMatch, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import {
   useApiResource,
   isUnavailableResourceError,
@@ -25,6 +25,10 @@ export function SavedViewPage() {
     shouldThrow: false,
   });
   const opened = detail?.params.identifier ?? null;
+  // A linked issue may be outside the filters or shared by several rows.
+  const returnRow = useRouterState({
+    select: (state) => state.resolvedLocation?.state.savedViewRow,
+  });
   const resource = useSavedViewResource(viewId),
     options = useApiResource("/api/options", workspaceOptionsSchema);
   const [local, setLocal] = useState<{
@@ -59,6 +63,8 @@ export function SavedViewPage() {
   return (
     <IssueBrowserPane
       identifier={opened}
+      returnIdentifier={returnRow}
+      onChanged={() => window.dispatchEvent(new Event("vector:issues-changed"))}
       onClose={() => navigate({ to: "/app/views/$viewId", params: { viewId } })}
     >
       <IssueBrowserSurface

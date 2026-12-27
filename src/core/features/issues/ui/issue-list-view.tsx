@@ -96,6 +96,8 @@ export function IssueListView({
   const root = useRef<HTMLElement>(null);
   const ownedFocus = useIssueRowFocus(root);
   const [boardColumn, setBoardColumn] = useState("");
+  // On a phone, open a saved board at a card on this page until a column is chosen.
+  const firstColumn = query.orderView ? visible?.issues[0]?.status.id : undefined;
   const [boardNotices, setBoardNotices] = useState(new Map<string, string>());
   const [move, setMove] = useState<{
     identifier: string;
@@ -262,7 +264,7 @@ export function IssueListView({
           {timeline ? <IssueTimeline query={query}/> : layout === "board" ? (
             options ? (
               <IssueBoard
-                column={boardColumn}
+                column={boardColumn || firstColumn || ""}
                 setColumn={setBoardColumn}
                 notices={boardNotices}
                 onBoardNotice={(identifier, message) =>

@@ -6274,7 +6274,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/dependencies.tsx": {
-      "sha256": "2db1074e691a244fd270e55cbae789fd31e459013a3457f798914f0b92b67ea9",
+      "sha256": "d77313af04b4e7b5df82ffb9c724e4325d1e76eca257807e408a2491cdf95789",
       "executable": false
     },
     "src/core/features/issues/ui/dependency-editor.css": {
@@ -6322,7 +6322,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-browser-pane.tsx": {
-      "sha256": "908e589774886db7e57e3f14508b55eb37ca9d3a711812785164d3edcadaa72e",
+      "sha256": "796715908cb31135b18878ac40661b853d5dcc26fda23e69c801cd7adbd984b3",
       "executable": false
     },
     "src/core/features/issues/ui/issue-bulk.tsx": {
@@ -6334,7 +6334,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-detail.tsx": {
-      "sha256": "73a154af901838c2582f7744a390dbc6fea4cf89d23bfcd3aff49c7bc30e19a7",
+      "sha256": "049134884788a12ce17b9e79c70ada1bc9b8c00e4bd1fce425287c923dc2c6fe",
       "executable": false
     },
     "src/core/features/issues/ui/issue-editor.css": {
@@ -6414,7 +6414,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-list-view.tsx": {
-      "sha256": "737b8868a9ef34176ad209cbb98e31c82d49443b6cb79c56edead95e2e48fccd",
+      "sha256": "efd1a48e36abf81db612fc78b827c80a424f19536dce03f7f9adb4a85232dd3a",
       "executable": false
     },
     "src/core/features/issues/ui/issue-parent-picker.tsx": {
@@ -8102,7 +8102,7 @@
       "executable": false
     },
     "src/core/features/views/ui/saved-view-page.tsx": {
-      "sha256": "bf7a9f2a930e8568f3a0a511c4e16bee08b993c6f291d110a48b9dd8b16fc911",
+      "sha256": "e4b9fdb472a9667d57b93de60d6e8059863ca36401ba782f336f073f441e43a1",
       "executable": false
     },
     "src/core/features/views/ui/saved-view-receipt.ts": {
@@ -8726,7 +8726,7 @@
       "executable": false
     },
     "tests/e2e/core-boolean-filter-journey.mjs": {
-      "sha256": "75ee3c620abd0e840d1a8e11679e3c385aff6b9c9bb7c93430235a50f4db5d8b",
+      "sha256": "c3022f79a99d06bc43600df3cd233c54a61f0f8fa289b2e9466a5d99cbb0cc29",
       "executable": false
     },
     "tests/e2e/core-confirmation-budget.mjs": {
