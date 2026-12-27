@@ -618,7 +618,7 @@
       "executable": false
     },
     "docs/guide/getting-started.md": {
-      "sha256": "c726492a6d528327b481ac521ed28ec1d712670c4f36e15833f50e4f559917e3",
+      "sha256": "24382aff8a03e0fb7f017e7e017f8a7e472223657041d1c6d77167062c9afdd3",
       "executable": false
     },
     "docs/guide/install.md": {
@@ -638,7 +638,7 @@
       "executable": false
     },
     "docs/guide/overview.md": {
-      "sha256": "c13f8ed8aec6e4ded3bd14de0d18aaef0e03db056efefb876ad7c260d4622abc",
+      "sha256": "a410f13a86e40abd50fc8a586f850e00bfb1a6bd2d7d5a732a0b11463356175c",
       "executable": false
     },
     "docs/guide/team.md": {
@@ -646,11 +646,11 @@
       "executable": false
     },
     "docs/guide/triage.md": {
-      "sha256": "dc283b1f624dff8fb54b802fe49e734f1a81936d875083a310c820c5d213dadd",
+      "sha256": "5236a3b40966368d647fcef6359dca7a89133c4fe4f9b158001da74375300b05",
       "executable": false
     },
     "docs/guide/work.md": {
-      "sha256": "b9555c2c4a666b97335333df67319db9a0626f27ec29b780f84110c9e573e09b",
+      "sha256": "808d55b7a963a36817b3e9841d28583b14898e9e0298818bb15c8744b904693e",
       "executable": false
     },
     "docs/HOSTED-UPGRADE.md": {
@@ -746,7 +746,7 @@
       "executable": false
     },
     "docs/VERIFICATION.md": {
-      "sha256": "c0004222fdc99f907333cc0499526c7757a3d4ab4a56278d6d7939924f3961fc",
+      "sha256": "dfec35e2a938ce1eec6fddf482c2cfa57d69ecac945360f20cd441726c2c6842",
       "executable": false
     },
     "edition.json": {
@@ -2714,7 +2714,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "9fe2ae343d3b9bc8d039bacc9deac9e648cd85046b348451bb8f8364ba12f1e2",
+      "sha256": "4bc9fe96ccb623f9b34baed7476a9a5f56d1d04e259aeafa1877354fe9561d53",
       "executable": false
     },
     "RELEASE.json": {
@@ -6246,7 +6246,7 @@
       "executable": false
     },
     "src/core/features/issues/service.ts": {
-      "sha256": "8df3bedc2278af208bdfe63c330df90c4b0b5f51b5a1f9da1eda035a9ab3ee61",
+      "sha256": "d5a7a2ade627a12a9346c5488edea9691d086b320bf8dd7fcb55c610d95de63a",
       "executable": false
     },
     "src/core/features/issues/ui/activity-changes.ts": {
@@ -6262,7 +6262,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/data.ts": {
-      "sha256": "076947d9d0d7478e7bdf584b27733a99bf78d0f1e63fd8f04de988f533994156",
+      "sha256": "50411be6437a64770d6af4b9df9d9b230850f146e52012dcfe68eb0d752afb17",
       "executable": false
     },
     "src/core/features/issues/ui/decision-confirmation.tsx": {
@@ -6274,11 +6274,11 @@
       "executable": false
     },
     "src/core/features/issues/ui/dependencies.tsx": {
-      "sha256": "035bf3ccce56767f93979d0eedac00f637e51fa1268498db4717027987cf635b",
+      "sha256": "2db1074e691a244fd270e55cbae789fd31e459013a3457f798914f0b92b67ea9",
       "executable": false
     },
     "src/core/features/issues/ui/dependency-editor.css": {
-      "sha256": "e15d807ede0ce8af6ec8addf04c91be191b0441b65264f6c1a3ec6ca6b9035f9",
+      "sha256": "c8eb75907eae2d59ce0d19b432a72331a33a1d63c88939d61348fd1589140467",
       "executable": false
     },
     "src/core/features/issues/ui/description-discussion.css": {
@@ -6334,7 +6334,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-detail.tsx": {
-      "sha256": "7a58b763a3ce8cb3e44a2699602ae3a4c58c8923beaf24ac954e34dd61160575",
+      "sha256": "73a154af901838c2582f7744a390dbc6fea4cf89d23bfcd3aff49c7bc30e19a7",
       "executable": false
     },
     "src/core/features/issues/ui/issue-editor.css": {
@@ -6406,7 +6406,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-list-controls.ts": {
-      "sha256": "0ad18be2df63d1e0565b0994d7246503c1435997489433f097d2ce90f7e4e650",
+      "sha256": "a69d9105cd8f23c2df61902d863f5b014c1013f0f1845c24380bd7d531b17380",
       "executable": false
     },
     "src/core/features/issues/ui/issue-list-preferences.tsx": {
@@ -7858,7 +7858,7 @@
       "executable": false
     },
     "src/core/features/streams/ui/condensed-rows.css": {
-      "sha256": "3469c841b95cb2aa5adf020e9981d520f2d9f75925c18a67e03cfb2a9d5a6f38",
+      "sha256": "ef716676ab2a232758579c68dc360e6f1cd270aca24be76d83da907e21840cf1",
       "executable": false
     },
     "src/core/features/streams/ui/data.ts": {
@@ -7874,7 +7874,7 @@
       "executable": false
     },
     "src/core/features/streams/ui/stream-list.tsx": {
-      "sha256": "029bddd2ecbb8d11757537195e6f06e1ac92b2749db2039ada0d7ef414339eab",
+      "sha256": "a2dba3f4ec7c6ac94d40c4c5f1ae3ba02cb4a0c1a380e8486c13f9063fdd18d8",
       "executable": false
     },
     "src/core/features/streams/ui/stream-planning-state.tsx": {
@@ -7882,11 +7882,11 @@
       "executable": false
     },
     "src/core/features/streams/ui/stream-states.tsx": {
-      "sha256": "3756b63080ea4c9450c20f21d62a49bebce0bba91416f1d86150e2bee80028dd",
+      "sha256": "4a544ece2526357a5932bcd90769547425fa7a07c8ff6f9fe232f5b72ad00523",
       "executable": false
     },
     "src/core/features/streams/ui/stream-workspace.tsx": {
-      "sha256": "e42a171e4373d9bf267e2dcce825ada8125e51f07742d49924fd855cd3775a68",
+      "sha256": "8c357f00923985d7671b537483823bd2ab57e1d9fdf1e3453fb005cd6969c5a2",
       "executable": false
     },
     "src/core/features/streams/ui/streams.css": {
@@ -8102,7 +8102,7 @@
       "executable": false
     },
     "src/core/features/views/ui/saved-view-page.tsx": {
-      "sha256": "a87817d6cb4fba35e5c50303a86e0c6a50020c27cb74fdd036ba7c57684f841d",
+      "sha256": "bf7a9f2a930e8568f3a0a511c4e16bee08b993c6f291d110a48b9dd8b16fc911",
       "executable": false
     },
     "src/core/features/views/ui/saved-view-receipt.ts": {
@@ -10219,6 +10219,10 @@
     },
     "tests/worker/related-issues.test.ts": {
       "sha256": "61bd1766af5c998c92c97968660448d27503acfaefedfa2ae81ff34b83b5174e",
+      "executable": false
+    },
+    "tests/worker/release-handoff.test.ts": {
+      "sha256": "b5f8c8139b9c2f462a4965b1606cc4a7447cf078864e7b2beb28c0030b48a41b",
       "executable": false
     },
     "tests/worker/release-notes.test.ts": {

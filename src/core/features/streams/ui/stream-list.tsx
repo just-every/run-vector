@@ -70,6 +70,13 @@ export function StreamList({
                 {group.items.map((item, index) => {
                   const absoluteIndex = groupOffset + index;
                   const estimate = item.estimate === null ? null : estimateLabel(item.team.estimateScale, item.estimate);
+                  const context = item.contextReasons.map(reasonLabel).join(" · ");
+                  const details = [
+                    item.status.name,
+                    hideAssignee ? null : item.assignee?.name ?? "Unassigned",
+                    item.priority !== "none" ? item.priority : null,
+                    item.dueDate ? date(item.dueDate) : relativeTime(item.updatedAt),
+                  ].filter(Boolean).join(" · ");
                   return (
                     <div className="stream-selectable" key={item.id}>
                     <label className="stream-selection">
@@ -109,17 +116,16 @@ export function StreamList({
                           );
                         }
                       }}
-                      aria-label={`${item.identifier}: ${item.title}. ${reasonLabel(item.primaryReason)}.${estimate ? ` Estimate: ${estimate}.` : ""}`}
+                      aria-label={`${item.identifier}: ${item.title}. ${reasonLabel(item.primaryReason)}.${estimate ? ` Estimate: ${estimate}.` : ""} ${details}${context ? `. ${context}` : ""}`}
                     >
                       <strong>{item.title}</strong>
                       <span className="stream-row-meta">
                         <span className="issue-identifier">{item.identifier}</span>
                         {estimate && <span title="Estimate">{estimate}</span>}
-                        <span className="stream-reason-summary"><span className="reason-pill reason-pill--primary">{reasonLabel(item.primaryReason)}</span>
-                          {item.contextReasons.length > 0 && <span aria-label={item.contextReasons.map(reasonLabel).join(", ")}>+{item.contextReasons.length}</span>}
-                        </span>
-                        <span className="stream-meta-details">{[item.status.name, item.priority !== "none" ? item.priority : null, !hideAssignee ? item.assignee?.name : null, item.dueDate ? date(item.dueDate) : relativeTime(item.updatedAt)].filter(Boolean).join(" · ")}</span>
+                        <span className="reason-pill reason-pill--primary">{reasonLabel(item.primaryReason)}</span>
+                        <span className="stream-meta-details">{details}</span>
                       </span>
+                      {context && <span className="stream-context-reasons">{context}</span>}
                     </button>
                     </div>
                   );

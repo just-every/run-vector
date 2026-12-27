@@ -24,7 +24,7 @@ import { DecisionConfirmation } from "./decision-confirmation";
 import { IssueEditor } from "./issue-editor";
 import { IssueFieldEditor } from "./issue-field-editor";
 import { TeamMove } from "./team-move";
-import { Dependencies } from "./dependencies";
+import { Dependencies, relationshipSummary } from "./dependencies";
 import { Discussion } from "./discussion";
 import { isSafeHttpsUrl } from "../../links/schema";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -321,7 +321,7 @@ function IssueInspector({
           </section>
         </details>
         <details className="secondary-section">
-          <summary>Relationships · {issue.dependencies.length}</summary>
+          <summary>{relationshipSummary(issue)}</summary>
           <Dependencies writable={writable}
             key={issue.identifier + ":dependencies"}
             issue={issue}

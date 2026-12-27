@@ -1,6 +1,13 @@
 import { issueListQuerySchema, type IssueListQuery } from "../list-schema.ts";
 
 export const defaultIssueListQuery = issueListQuerySchema.parse({});
+
+// Created and Subscribed identify the source of a saved view. Neither is a
+// filter the viewer can put back using the controls on that page.
+export function resetSavedViewQuery(query: IssueListQuery) {
+  return { ...defaultIssueListQuery, scope: query.scope };
+}
+
 export function issueListLayoutQuery(
   query: IssueListQuery,
   layout: "list" | "board",

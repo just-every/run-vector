@@ -35,6 +35,8 @@ Vector is a deployable, self-hosted issue tracker for one business. Evidence-led
 
 The application runs on a Cloudflare Worker with TanStack Start, React and Hono, D1 for records and R2 for files. Operators sign in by email; Settings provides invitations, removal, workspace timezone and daily reminder controls and administration for teams, workflows, labels, projects and cycles. The source is MIT licensed at [just-every/run-vector](https://github.com/just-every/run-vector).
 
+Planning your first release? [Hand off an issue and track what still blocks the release](docs/guide/work.md) with two teammates, one board and a saved view.
+
 ## Run it on your computer
 
 You need Git, on macOS, Linux or Windows with WSL2. The installer brings Node and pnpm. One line, the same as on [run-vector.com/run](https://run-vector.com/run), installs rer (the Run Edit Run command), clones Vector and starts it:

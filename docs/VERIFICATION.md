@@ -19,6 +19,26 @@ history; `test:collaboration` checks removal with loaded mobile Inbox
 pages. The core browser journey runs one representative accessibility and overflow pass.
 There are no separate foundation or removal suites to keep synchronized.
 
+## Check a release handoff
+
+Run `pnpm run test:worker tests/worker/release-handoff.test.ts` with the pinned tools.
+The local Worker uses sample teammates and disables notification email. For a
+second-person check, follow [the Cedar walkthrough](guide/work.md). Keep the
+launch In progress, reload the shared blocked board after each move and compare
+it with **My work → Assigned** for each person.
+
+| Checkpoint | Open blockers | Launch cards | Sarah's launch | Maya's device check |
+| --- | ---: | ---: | --- | --- |
+| Reassigned to Maya | 2 | 1 | Waiting | Next |
+| Device check started | 2 | 1 | Waiting | Now |
+| Device check done | 1 | 1 | Waiting | Out of Assigned |
+| Packaging cleared | 0 | 0 | Now | Out of Assigned |
+| Device check reopened | 1 | 1 | Waiting | Now |
+
+Find the completed check in **Current → Recently done** filtered to Maya. The
+automated case cancels packaging to exercise a different way a blocker clears.
+The test compares the board and list with the incoming dependency rows in D1.
+
 ## Scripts outside the wall
 
 These are intentional manual tools, not additional unattended acceptance gates.

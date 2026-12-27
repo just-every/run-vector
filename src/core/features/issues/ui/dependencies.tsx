@@ -18,33 +18,53 @@ const mutationSchema = z.object({
 });
 const identifierPattern = /^[A-Z]{2,10}-[1-9][0-9]*$/;
 
+export function relationshipSummary(issue: IssueDetailData) {
+  let incoming = 0;
+  let open = 0;
+  let blocking = 0;
+  for (const { direction, identifier } of issue.dependencies) {
+    if (direction === "blocked-by") {
+      incoming++;
+      if (issue.dependencyStates[identifier].unresolved) open++;
+    } else if (
+      direction === "blocks" && issue.dependencyStates[identifier].unresolved
+    ) {
+      blocking++;
+    }
+  }
+  const parts = [`Relationships · ${issue.dependencies.length}`];
+  if (incoming) {
+    parts.push(open ? `${open} open blocker${open === 1 ? "" : "s"}` : "No open blockers");
+  }
+  if (blocking) parts.push(`Blocks ${blocking} issue${blocking === 1 ? "" : "s"}`);
+  return parts.join(" · ");
+}
+
+function directionLabel(direction: string, unresolved?: boolean) {
+  if (direction === "blocked-by") return unresolved ? "Blocked by" : "Cleared blocker";
+  if (direction === "blocks") return unresolved ? "Blocks" : "No longer blocks";
+  return direction === "related" ? "Related" : direction;
+}
+
 export function Dependencies({
-  issue,
+  issue: current,
   onRefresh,
   writable = true,
 }: {
   writable?: boolean;
   issue: IssueDetailData;
-  onRefresh: () => void;
+  onRefresh: (receipt?: IssueDetailData) => void;
 }) {
   const headingId = useId();
   const [snapshot, setSnapshot] = useState<IssueDetailData | null>(null);
   const [identifier, setIdentifier] = useState("");
   const [direction, setDirection] = useState<Direction | "">("");
-  const [readReceipt, setReadReceipt] = useState<IssueDetailData | null>(null);
   const [pending, setPending] = useState<"add" | "remove" | "reload" | null>(
     null,
   );
   const [failure, setFailure] = useState<Failure | null>(null);
   const [receipt, setReceipt] = useState("");
   const busy = pending !== null;
-  // A validated mutation/reload receipt can arrive before the parent's refresh.
-  // It updates this list without replacing either the add or core-editor draft.
-  const current =
-    readReceipt?.identifier === issue.identifier &&
-    readReceipt.version > issue.version
-      ? readReceipt
-      : issue;
   const stale = snapshot !== null && current.version > snapshot.version;
   const blocked = failure?.denied || failure?.needsReload;
 
@@ -122,12 +142,11 @@ export function Dependencies({
         `/api/issues/${encodeURIComponent(current.identifier)}`,
         issueDetailSchema,
       );
-      setReadReceipt(loaded);
       if (snapshot) setSnapshot(structuredClone(loaded));
       // Keep the identifier/direction draft; the next submit resolves its related
       // version through a new authorized read rather than reusing a cached one.
       setFailure(null);
-      onRefresh();
+      onRefresh(loaded);
     } catch (cause) {
       reportFailure(cause, "reload");
     } finally {
@@ -164,7 +183,6 @@ export function Dependencies({
           }),
         },
       );
-      setReadReceipt(result.issue);
       const kind =
         method === "POST"
           ? (relationship === "related" ? "issue.related_added" : "issue.dependency_added")
@@ -173,12 +191,17 @@ export function Dependencies({
       const activity = result.issue.activity.find(
         (entry) => entry.kind === kind && !oldIds.has(entry.id),
       );
-      const relation = relationship === "related" ? "is related to" : relationship === "blocks" ? "blocks" : "is blocked by";
+      const [prerequisite, dependent] = relationship === "blocks"
+        ? [source.identifier, related.identifier]
+        : [related.identifier, source.identifier];
+      const relation = relationship === "related"
+        ? `a related link between ${source.identifier} and ${related.identifier}`
+        : `${prerequisite} as a prerequisite for ${dependent}`;
       setReceipt(
-        `${method === "POST" ? "Added" : "Removed"} ${relationship === "related" ? "related link" : "dependency"}: ${source.identifier} ${relation} ${related.identifier}${activity?.actor ? ` · ${activity.actor}` : " · actor recorded in History"}.`,
+        `${method === "POST" ? "Added" : "Removed"} ${relation} · ${activity?.actor ?? "actor recorded in History"}.`,
       );
       if (method === "POST") clearAdd();
-      onRefresh();
+      onRefresh(result.issue);
     } catch (cause) {
       reportFailure(cause, method === "POST" ? "add" : "remove");
     } finally {
@@ -219,55 +242,59 @@ export function Dependencies({
       </h2>
       {current.dependencies.length > 0 ? (
         <ul className="dependency-list">
-          {current.dependencies.map((dependency) => (
-            <li key={`${dependency.direction}-${dependency.identifier}`}>
-              <span>
-                {dependency.direction === "blocked-by"
-                  ? "Blocked by"
-                  : dependency.direction === "blocks"
-                    ? "Blocks"
-                    : dependency.direction === "related" ? "Related" : dependency.direction}
-              </span>
-              <Link
-                to="/app/issues/$identifier"
-                params={{ identifier: dependency.identifier }}
-                aria-disabled={!writable || busy || undefined}
-                onClick={(event) => {
-                  if (busy) event.preventDefault();
-                }}
-              >
-                <strong>{dependency.identifier}</strong> {dependency.title}
-              </Link>
-              <button
-                type="button"
-                disabled={!writable || busy || blocked}
-                aria-label={`Remove ${dependency.direction === "related" ? "related link" : "dependency"} ${dependency.identifier}`}
-                onClick={() => {
-                  if (
-                    dependency.direction !== "blocks" &&
-                    dependency.direction !== "blocked-by" &&
-                    dependency.direction !== "related"
-                  ) {
-                    reportFailure(
-                      new Error(
-                        "This dependency has an unavailable direction. Reload the issue.",
-                      ),
-                      "remove",
+          {current.dependencies.map((dependency) => {
+            const state = dependency.direction === "related"
+              ? null
+              : current.dependencyStates[dependency.identifier];
+            return (
+              <li key={`${dependency.direction}-${dependency.identifier}`}>
+                <span>{directionLabel(dependency.direction, state?.unresolved)}</span>
+                <Link
+                  to="/app/issues/$identifier"
+                  params={{ identifier: dependency.identifier }}
+                  aria-disabled={!writable || busy || undefined}
+                  onClick={(event) => {
+                    if (busy) event.preventDefault();
+                  }}
+                >
+                  <strong>{dependency.identifier}</strong> {dependency.title}
+                  {state && (
+                    <span className="dependency-progress">
+                      {state.status} · {state.assignee ?? "Unassigned"}
+                    </span>
+                  )}
+                </Link>
+                <button
+                  type="button"
+                  disabled={!writable || busy || blocked}
+                  aria-label={`Remove ${dependency.direction === "related" ? "related link" : "dependency"} ${dependency.identifier}`}
+                  onClick={() => {
+                    if (
+                      dependency.direction !== "blocks" &&
+                      dependency.direction !== "blocked-by" &&
+                      dependency.direction !== "related"
+                    ) {
+                      reportFailure(
+                        new Error(
+                          "This dependency has an unavailable direction. Reload the issue.",
+                        ),
+                        "remove",
+                      );
+                      return;
+                    }
+                    void write(
+                      "DELETE",
+                      current,
+                      dependency.identifier,
+                      dependency.direction,
                     );
-                    return;
-                  }
-                  void write(
-                    "DELETE",
-                    current,
-                    dependency.identifier,
-                    dependency.direction,
-                  );
-                }}
-              >
-                Remove
-              </button>
-            </li>
-          ))}
+                  }}
+                >
+                  Remove
+                </button>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
       <details

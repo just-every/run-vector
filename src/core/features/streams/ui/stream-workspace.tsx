@@ -155,6 +155,7 @@ function WorkspaceContent({
     items: filterItems(group.items, filters),
   })), [groups, filters]);
   const allItems = useMemo(() => filteredGroups.flatMap((group) => group.items), [filteredGroups]);
+  const total = groups.reduce((count, group) => count + group.items.length, 0);
   useEffect(() => {
     planning.setSelection(current => refreshIssueSelection(current, allItems));
   }, [allItems, planning.setSelection]);
@@ -174,6 +175,13 @@ function WorkspaceContent({
     });
   }
   const detailIdentifier = selectedIdentifier ?? allItems[0]?.identifier;
+  // A bookmarked detail stays open after reassignment, completion or a filter change.
+  const outsideAssigned =
+    surface === "my-work" && selectedIdentifier && !refreshError &&
+    !allItems.some(item => item.identifier === selectedIdentifier);
+  const hiddenAssignment = outsideAssigned && groups.some(group =>
+    group.items.some(item => item.identifier === selectedIdentifier),
+  );
   const open = (identifier: string) =>
     navigate({
       to:
@@ -233,6 +241,11 @@ function WorkspaceContent({
               onReset: preferences.reset,
             }}
           />
+          {surface === "my-work" && allItems.length < total && (
+            <p className="stream-empty" role="status">
+              Showing {allItems.length} of {total} open {total === 1 ? "assignment" : "assignments"}.
+            </p>
+          )}
           <div className="stream-planning">
             <IssueKeyboard root={root} rows={allItems} selection={planning.selection} focused={planning.focused}
               options={options.data} onRefresh={onRefresh} onSuccess={updatedSelection} />
@@ -255,6 +268,13 @@ function WorkspaceContent({
           className={`stream-detail${selectedIdentifier || !allItems.length ? "" : " stream-detail--default"}`}
           aria-label="Issue detail"
         >
+          {outsideAssigned && (
+            <p role="status" className="stream-empty">
+              {hiddenAssignment
+                ? "This assignment is hidden by your filters. Choose Back to list, then Reset filters."
+                : "This issue is outside your open assignments. Check its status and assignee below."}
+            </p>
+          )}
           {detailIdentifier ? (
             <IssueDetail
               identifier={detailIdentifier}
@@ -264,7 +284,9 @@ function WorkspaceContent({
           ) : (
             <EmptyState
               surface={surface}
-              filtered={Object.values(filters).some((value) => value !== "all")}
+              filtered={surface === "my-work"
+                ? total > 0
+                : Object.values(filters).some((value) => value !== "all")}
             />
           )}
         </section>

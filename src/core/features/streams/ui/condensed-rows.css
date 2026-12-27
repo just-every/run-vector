@@ -1,5 +1,5 @@
 .stream-row.stream-row--condensed { min-height: 0; gap: .35rem; }
-.stream-row--condensed .stream-row-meta { text-overflow: ellipsis; }
+.stream-row--condensed .stream-row-meta { flex-wrap: wrap; }
 .stream-row--condensed .stream-row-meta > span { flex: none; }
 .stream-row--condensed .stream-row-meta .reason-pill::after { content: none; }
 @media (hover: hover) {
@@ -11,5 +11,6 @@
  .stream-selection { display: none; }
 }
 .stream-row--condensed .stream-row-meta span::after { content: none; }
-.stream-row--condensed .stream-reason-summary { display: inline-flex; align-items: center; gap: .35rem; }
-.stream-row--condensed .stream-row-meta .stream-meta-details { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.stream-row--condensed .stream-row-meta .stream-meta-details,
+.stream-row--condensed .stream-context-reasons { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.stream-row--condensed .stream-context-reasons { color: var(--app-body); font-size: var(--app-text-small); }

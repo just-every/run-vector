@@ -20,4 +20,4 @@ Run this in each new terminal, or add it to your shell's startup file to keep it
 
 To start Vector again later, run the same line from the same folder, or `cd run-vector && rer dev`. `rer dev --stop` stops it.
 
-Next: [Run it on your computer](install.md) covers choosing your owner and settings, and putting Vector on your own Cloudflare account.
+Check the workspace, time zone and first team, then choose **Open my workspace**. Try [planning a release](work.md) to create and assign your first issue. [Run it on your computer](install.md) covers choosing your owner and settings and putting Vector on your own Cloudflare account.

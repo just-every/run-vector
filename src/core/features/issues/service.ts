@@ -9,6 +9,7 @@ import { evidenceChanges,type EvidenceChange } from '../integrations/evidence-ch
 import { parentRelationsStatement, parentRelationsProjection, type ParentRelationRow } from "../parents/projection";
 import { evidenceMetadataStatement, type EvidenceMetadata } from "../operator-intake/repository";
 import { categoryByStatus, projectHealthForIssue } from "../projects";
+import { isTerminalCategory } from "../projects/facts";
 import { loadWorkspaceSnapshot, type WorkspaceSnapshot } from "../streams";
 import { issueFieldsStatement, fieldProjection } from "../custom-fields/read";
 
@@ -112,25 +113,45 @@ export function buildIssueDetail(
       return label;
     })
     .map((label) => ({ id: label.id, name: label.name, color: label.color }));
+  // Preserve the link records. A change to the other endpoint can change the
+  // state of a dependency without changing this issue's version.
+  const dependencyStates: Record<
+    string,
+    { unresolved: boolean; status: string; assignee: string | null }
+  > = {};
   const linkedIssues = snapshot.dependencies.flatMap((dependency) => {
     if (
       dependency.blockedIssueId !== issue.id &&
       dependency.blockingIssueId !== issue.id
     )
       return [];
-    const relatedId =
-      dependency.blockedIssueId === issue.id
-        ? dependency.blockingIssueId
-        : dependency.blockedIssueId;
+    const incoming = dependency.blockedIssueId === issue.id;
+    const relatedId = incoming
+      ? dependency.blockingIssueId
+      : dependency.blockedIssueId;
     const related = snapshot.issues.find((item) => item.id === relatedId);
     if (!related)
       throw new Error(
         `Issue ${identifier} has a dependency on a missing issue`,
       );
+    const relatedStatus = snapshot.statuses.find(
+      (row) => row.id === related.statusId,
+    );
+    if (!relatedStatus)
+      throw new Error(`Missing status for ${related.identifier}`);
+    // Show the linked issue's details in either direction. Only the
+    // prerequisite's category determines whether the link still blocks.
+    const blockerStatus = incoming ? relatedStatus : status;
+    dependencyStates[related.identifier] = {
+      unresolved: !isTerminalCategory(blockerStatus.category),
+      status: relatedStatus.name,
+      assignee: snapshot.operators.find(
+        (row) => row.id === related.assigneeOperatorId,
+      )?.name ?? null,
+    };
     return [
       {
-        direction:
-          dependency.blockedIssueId === issue.id ? "blocked-by" : "blocks",
+        direction: incoming ? "blocked-by" : "blocks",
         identifier: related.identifier,
         title: related.title,
       },
@@ -269,6 +290,7 @@ export function buildIssueDetail(
     },
     labels,
     dependencies: linkedIssues,
+    dependencyStates,
     evidence,
     decisions,
     activity,

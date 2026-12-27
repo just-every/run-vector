@@ -28,6 +28,10 @@
   color: var(--app-cobalt-ink);
   overflow-wrap: anywhere;
 }
+.dependency-editor .dependency-progress {
+  display: block;
+  color: var(--app-muted);
+}
 .dependency-actions {
   display: flex;
   flex-wrap: wrap;

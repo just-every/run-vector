@@ -50,19 +50,19 @@ export function EmptyState({
   return (
     <div className="stream-empty-detail">
       <h2>
-        {surface === "my-work"
-          ? "You're all caught up"
-          : filtered
-            ? "No issues match these filters"
+        {filtered
+          ? "No issues match these filters"
+          : surface === "my-work"
+            ? "You're all caught up"
             : first
               ? "Create your first issue"
               : "No work needs attention"}
       </h2>
       <p>
-        {surface === "my-work"
-          ? "Nothing assigned to you needs attention right now."
-          : filtered
-            ? "Adjust a filter to see the rest of the stream."
+        {filtered
+          ? "Choose Reset filters to see the rest of the stream."
+          : surface === "my-work"
+            ? "For finished work, open Current, filter by your name and look in Recently done."
             : "Start with an issue or bring evidence into intake to decide what happens next."}
       </p>
       <a href="/app/new-issue">Create issue →</a>

@@ -12,7 +12,7 @@ import { IssueBrowserPane } from "../../issues/ui/issue-browser-pane";
 import { IssueBrowserSurface } from "../../issues/ui/issues-browser";
 import {
   changeIssueListFilters,
-  defaultIssueListQuery,
+  resetSavedViewQuery,
 } from "../../issues/ui/issue-list-controls";
 import { useSavedViewResource } from "./saved-view-resource";
 import { SavedViewActions } from "./saved-views";
@@ -79,7 +79,11 @@ export function SavedViewPage() {
           })
         }
         onReset={() =>
-          setLocal({ id: view.id, query: defaultIssueListQuery, layout })
+          setLocal({
+            id: view.id,
+            query: resetSavedViewQuery(view.query),
+            layout,
+          })
         }
         onOpen={(identifier) =>
           void navigate({

@@ -77,6 +77,14 @@ export const issueDetailSchema = z.object({
       title: z.string(),
     }),
   ),
+  dependencyStates: z.record(
+    z.string(),
+    z.object({
+      unresolved: z.boolean(),
+      status: z.string(),
+      assignee: z.string().nullable(),
+    }),
+  ),
   parent: issueBriefSchema.nullable(),
   children: z.array(issueBriefSchema),
   canonical: z.object({identifier:z.string(),title:z.string()}).nullable(),
