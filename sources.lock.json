@@ -9754,7 +9754,7 @@
       "executable": false
     },
     "tests/worker/data-http-audit-recovery.test.ts": {
-      "sha256": "08b1a6f33f0b88787ed84ac734bd4c4aa89f99a2d11e3bbeb1ae9ef7286b89e1",
+      "sha256": "3f70c85d8f006d8277539286bc2f7a38956d85fcaff16de9abf280f1a6feb166",
       "executable": false
     },
     "tests/worker/data-http-collision.test.ts": {

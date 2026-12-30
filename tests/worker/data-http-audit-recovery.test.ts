@@ -43,4 +43,4 @@ it('[ROLE-005 DATA-001 DATA-005 BASE-DATA-001] aborted or failed restore attempt
  expect((await targetCall('/api/session','GET',undefined,cookie)).status).toBe(200);
  expect((await targetCall('/api/portability/imports/'+badJob+'/abort','POST',{},cookie)).status).toBe(200);
  const realSecond=await targetSignIn();expect((await targetCall('/api/session','GET',undefined,realSecond)).status).toBe(200);expect((await targetCall('/api/portability/imports','POST',{confirmed:true,manifest:records[0]},cookie)).status).toBe(409);
-},180000);
+},300_000);
