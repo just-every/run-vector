@@ -34,7 +34,7 @@ Each issue keeps its description, comments, links, files, dependencies, parent a
 
 ## The Board
 
-The **Board** shows one team's workflow at a time, a column per status. Choose **Move** on a card to change its status. On a phone, choose which column to see from the column selector.
+The **Board** shows one team's workflow at a time, a column per status. Choose **Move** on a card to change its status. If you open a card and change its status there, going back shows the card in its new column. On a phone, choose which column to see from the column selector.
 
 ## Saved views
 

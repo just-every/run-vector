@@ -40,7 +40,8 @@ import { useViewerTime } from "../../../app/viewer-time";
 type IssueDetailProps = {
   identifier: string;
   onBack?: () => void;
-  onChanged?: () => void;
+  /** Called after each save, with the saved issue when the save returned one. */
+  onChanged?: (saved?: IssueDetailData) => void;
 };
 
 export function IssueDetail({
@@ -99,7 +100,7 @@ export function IssueDetail({
       );
     }
     detail.refreshAfterMutation();
-    onChanged?.();
+    onChanged?.(receipt);
   };
   return (
     <>

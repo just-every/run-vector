@@ -1,10 +1,11 @@
 import "./board-actions.css";
 import { ManualOrderControls } from '../../manual-order/ui/controls';
 import { useHydrated } from "../../../app/initial-resources";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useContext, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, fetchJson } from "../../../app/api-client";
 import type { WorkspaceOptions } from "../../../shared/workspace-options";
 import { issueDetailSchema, type IssueDetailData } from "./data";
+import { BoardReturn, type CardReturn } from "./issue-browser-pane";
 import type { IssueRow } from "./issue-selection";
 import type { IssueListData } from "../list-schema";
 
@@ -62,6 +63,26 @@ export function IssueBoard({
       .filter((s) => s.teamId === team)
       .sort((a, b) => a.position - b.position) || [];
   const region = useRef<HTMLDivElement>(null);
+  const [returning, setReturning] = useState<CardReturn | null>(null);
+  useImperativeHandle(useContext(BoardReturn), () => setReturning, []);
+  useLayoutEffect(() => {
+    if (!returning) return;
+    const row = rows.find((row) => row.identifier === returning.identifier);
+    const card = region.current?.querySelector<HTMLElement>(`#issue-row-${returning.identifier}`);
+    const focused = document.activeElement;
+    // A card the list no longer has, or a person who has moved on, ends the return.
+    if (!row || (focused && focused !== document.body && focused !== card)) {
+      setReturning(null);
+      return;
+    }
+    if (row.status.id !== column) {
+      setColumn(row.status.id); // Focus once this column is shown.
+      return;
+    }
+    card?.focus();
+    // The list can still be older than the save. Follow the card until it has caught up.
+    if (row.version >= returning.version) setReturning(null);
+  }, [returning, rows, column, setColumn]);
   const dragged = useRef<{ change: (status: string) => Promise<void> } | null>(null);
   const noticesRegion = useRef<HTMLDivElement>(null);
   const [focusNotice, setFocusNotice] = useState<string | null>(null);

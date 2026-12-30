@@ -80,6 +80,7 @@ export function BoardBrowser() {
   return (
     <IssueBrowserPane
       identifier={opened}
+      onChanged={() => window.dispatchEvent(new Event("vector:issues-changed"))}
       onClose={() => navigate({ to: "/app/board", search: query })}
     >
       <StoredIssueControls

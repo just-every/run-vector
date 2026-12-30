@@ -650,7 +650,7 @@
       "executable": false
     },
     "docs/guide/work.md": {
-      "sha256": "808d55b7a963a36817b3e9841d28583b14898e9e0298818bb15c8744b904693e",
+      "sha256": "d0a5ed22a6562929fff498b7c13427d406989a6403f2d779931d155071ca6544",
       "executable": false
     },
     "docs/HOSTED-UPGRADE.md": {
@@ -6318,11 +6318,11 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-board.tsx": {
-      "sha256": "e6b3b0e05a437acef5a460fe266f83e4e5e73527130cf97a2810ea7e41e2d0a1",
+      "sha256": "7785127e7a041bf7a9fb168944db4c5a7d8475e15f21a0577aa879d381bc7402",
       "executable": false
     },
     "src/core/features/issues/ui/issue-browser-pane.tsx": {
-      "sha256": "796715908cb31135b18878ac40661b853d5dcc26fda23e69c801cd7adbd984b3",
+      "sha256": "e5b6b924acbceb08a066321dcc93658eb793ebde7a1f30b2cbf0a08c021b892b",
       "executable": false
     },
     "src/core/features/issues/ui/issue-bulk.tsx": {
@@ -6334,7 +6334,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issue-detail.tsx": {
-      "sha256": "049134884788a12ce17b9e79c70ada1bc9b8c00e4bd1fce425287c923dc2c6fe",
+      "sha256": "8ddb85dceb39f24916ecac293d37bc7708c09dc3fd375f3b4ce326f4886a1d4a",
       "executable": false
     },
     "src/core/features/issues/ui/issue-editor.css": {
@@ -6446,7 +6446,7 @@
       "executable": false
     },
     "src/core/features/issues/ui/issues-browser.tsx": {
-      "sha256": "9012b9d423645dc05d2aa2f5c1883e8e504b7b125c0768e659155423a95739bb",
+      "sha256": "c5f73ba689315e81de236424fd5bd44a120f746678b2ed07e532ce1eaf2ffb96",
       "executable": false
     },
     "src/core/features/issues/ui/issues.css": {
@@ -8722,7 +8722,7 @@
       "executable": false
     },
     "tests/e2e/core-board-return.mjs": {
-      "sha256": "1ca782c684fdb8520f1609348cad3e3db511ae3973b23441966bb9416e7e1dd2",
+      "sha256": "3bbcf5aa8689e0b7acee2f30f77750ad74066d8cdfdb8296b6d17d7dfe24ba0f",
       "executable": false
     },
     "tests/e2e/core-board-support.mjs": {

@@ -2,18 +2,20 @@ import assert from 'node:assert/strict';
 import { navigate, settleReads } from './collaboration-navigation.mjs';
 import { readyBoard } from './core-board-support.mjs';
 
-// Keep the real list reads waiting, so the board still shows the rows from before a move.
-async function holdListReads(page) {
+// Delay real requests; never replace what the server answers.
+async function holdRequests(page, method, path) {
   let open;
   const gate = new Promise(resolve => { open = resolve; });
-  const list = url => url.pathname === '/api/issues';
+  const matches = url => url.pathname === path;
   const hold = async route => {
-    if (route.request().method() === 'GET') await gate;
+    if (route.request().method() === method) await gate;
     await route.continue();
   };
-  await page.route(list, hold);
-  return async () => { open(); await page.unroute(list, hold); };
+  await page.route(matches, hold);
+  return async () => { open(); await page.unroute(matches, hold); };
 }
+// Without its list reads the board still shows the rows from before a move.
+const holdListReads = page => holdRequests(page, 'GET', '/api/issues');
 
 // A card moved on its own page is focused in its new column when the reader goes back to the board.
 export async function boardReturnJourney(page, base, api, team, shot) {
@@ -23,13 +25,17 @@ export async function boardReturnJourney(page, base, api, team, shot) {
   const card = issue => page.locator('#issue-row-' + issue.identifier);
   const isFocused = issue => page.evaluate(id => document.activeElement?.id === id, 'issue-row-' + issue.identifier);
   const show = width => page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
-  const move = async issue => {
+  const open = async issue => {
     if (page.viewportSize().width < 800) await picker.selectOption(backlog.id);
     await card(issue).click();
     await page.waitForURL(url => url.pathname.endsWith('/' + issue.identifier));
+  };
+  const start = () => page.getByRole('region', { name: 'Issue properties' }).getByLabel('Issue status', { exact: true }).selectOption(started.id);
+  const move = async issue => {
+    await open(issue);
     const [saved] = await Promise.all([
       page.waitForResponse(response => response.url() === base + '/api/issues/' + issue.identifier && response.request().method() === 'PATCH'),
-      page.getByRole('region', { name: 'Issue properties' }).getByLabel('Issue status', { exact: true }).selectOption(started.id),
+      start(),
     ]);
     assert.equal(saved.status(), 200);
   };
@@ -72,6 +78,21 @@ export async function boardReturnJourney(page, base, api, team, shot) {
     await settleReads(page);
     await shot('board-return-before-refresh', width);
   }
+
+  // It can even win the race with the save.
+  await show(390);
+  const lids = await create('Replace sample lids');
+  await page.evaluate(() => window.dispatchEvent(new Event('vector:issues-changed')));
+  await card(lids).waitFor({ state: 'attached' });
+  const save = await holdRequests(page, 'PATCH', '/api/issues/' + lids.identifier);
+  try {
+    await open(lids);
+    await Promise.all([page.waitForRequest(request => request.method() === 'PATCH'), start()]);
+    await back(lids);
+    await focusedIn(lids, backlog);
+  } finally { await save(); }
+  await focusedIn(lids, started);
+  await settleReads(page);
 
   // A filter that now hides the card ends the return. It does not take focus when the card shows again.
   await show(390);
