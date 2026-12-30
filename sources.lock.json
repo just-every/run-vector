@@ -8718,7 +8718,11 @@
       "executable": false
     },
     "tests/e2e/core-board-journey.mjs": {
-      "sha256": "5def8bd706f060669622150700e853aa43a6314228c7b632bcd7e2dfd6cc3a66",
+      "sha256": "b7e345b905cbbaad5a60c2bef3ecba9ca2abe5e6947711194cdad52e6b97d202",
+      "executable": false
+    },
+    "tests/e2e/core-board-return.mjs": {
+      "sha256": "1ca782c684fdb8520f1609348cad3e3db511ae3973b23441966bb9416e7e1dd2",
       "executable": false
     },
     "tests/e2e/core-board-support.mjs": {

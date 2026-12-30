@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { settleReads } from './collaboration-navigation.mjs';
+import { boardReturnJourney } from './core-board-return.mjs';
 import {
   boardApi, boardFixture, boardColumn, boardSnapshot, cardSelector,
   chooseSourceColumn, moveBoardCard, openBoard, ordinaryCategories, priorities,
@@ -212,6 +213,7 @@ export async function boardJourney(page, context, base, record, capture) {
   assert(await cardSelector(page, completed).isVisible());
   assert(await cardSelector(page, hidden).isVisible());
   await shot('board-completed-explicitly-shown', 390);
+  await boardReturnJourney(page, base, api, empty, shot);
   await settleReads(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   record('VIEW-005', '1440/390 browser board uses an explicit team, authored empty columns, matching full-result totals and 100-card paging; card moves are version checked, real stale409s preserve the server issue and restore destination focus/column, including a hidden completed receipt; decision cards open detail and completed work appears only when requested.');
