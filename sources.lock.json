@@ -8722,7 +8722,7 @@
       "executable": false
     },
     "tests/e2e/core-board-return.mjs": {
-      "sha256": "3bbcf5aa8689e0b7acee2f30f77750ad74066d8cdfdb8296b6d17d7dfe24ba0f",
+      "sha256": "c75b5a6333615ec12b33c8b2c8546d0350beeec78f6fefe3ca67f64f127ac302",
       "executable": false
     },
     "tests/e2e/core-board-support.mjs": {

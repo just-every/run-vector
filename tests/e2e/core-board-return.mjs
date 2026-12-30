@@ -9,7 +9,7 @@ async function holdRequests(page, method, path) {
   const matches = url => url.pathname === path;
   const hold = async route => {
     if (route.request().method() === method) await gate;
-    await route.continue();
+    await route.fallback();
   };
   await page.route(matches, hold);
   return async () => { open(); await page.unroute(matches, hold); };
@@ -50,6 +50,7 @@ export async function boardReturnJourney(page, base, api, team, shot) {
 
   await show(390);
   const labels = await create('Check sample labels');
+  const [trays, racks] = [await create('Sort sample trays'), await create('Clean sample racks')];
   const view = await api('/views', 'POST', { name: 'Sample trays', layout: 'board',
     query: { team: team.id, sort: 'priority', grouping: 'status', pageSize: 100 } });
   await navigate(page, base + '/app/views/' + view.id);
@@ -62,10 +63,7 @@ export async function boardReturnJourney(page, base, api, team, shot) {
   await focusedIn(labels, started);
   await shot('board-return-moved-card', 390);
 
-  // Back can win the race with the refreshed list, on the regular Board and at both widths.
-  const [trays, racks] = [await create('Sort sample trays'), await create('Clean sample racks')];
-  await navigate(page, base + '/app/board?' + new URLSearchParams({ team: team.id }));
-  await readyBoard(page, { team: team.id });
+  // A saved view reads its list by itself, so Back can win the race with the refreshed rows.
   for (const [width, issue] of [[390, trays], [1440, racks]]) {
     await show(width);
     const release = await holdListReads(page);
@@ -79,11 +77,18 @@ export async function boardReturnJourney(page, base, api, team, shot) {
     await shot('board-return-before-refresh', width);
   }
 
-  // It can even win the race with the save.
+  // The regular Board gets its rows with each page move, so Back shows the new column at once.
+  const [jars, lids] = [await create('Rinse sample jars'), await create('Replace sample lids')];
+  await navigate(page, base + '/app/board?' + new URLSearchParams({ team: team.id }));
+  await readyBoard(page, { team: team.id });
+  await show(1440);
+  await move(jars);
+  await back(jars);
+  await focusedIn(jars, started);
+  await settleReads(page);
+
+  // Back can even win the race with the save.
   await show(390);
-  const lids = await create('Replace sample lids');
-  await page.evaluate(() => window.dispatchEvent(new Event('vector:issues-changed')));
-  await card(lids).waitFor({ state: 'attached' });
   const save = await holdRequests(page, 'PATCH', '/api/issues/' + lids.identifier);
   try {
     await open(lids);
@@ -110,13 +115,14 @@ export async function boardReturnJourney(page, base, api, team, shot) {
   await card(shelves).waitFor({ state: 'attached' });
   assert.equal(await isFocused(shelves), false);
 
-  // Leaving the board while its list is still loading ends the return too.
+  // Leaving the board before the save arrives ends the return too.
   const doors = await create('Check sample doors');
   await page.evaluate(() => window.dispatchEvent(new Event('vector:issues-changed')));
   await card(doors).waitFor({ state: 'attached' });
-  const release = await holdListReads(page);
+  const release = await holdRequests(page, 'PATCH', '/api/issues/' + doors.identifier);
   try {
-    await move(doors);
+    await open(doors);
+    await Promise.all([page.waitForRequest(request => request.method() === 'PATCH'), start()]);
     await back(doors);
     await page.getByRole('navigation', { name: 'Issue list', exact: true }).getByRole('button', { name: 'List', exact: true }).click();
     await page.waitForURL(url => url.pathname === '/app/issues');
